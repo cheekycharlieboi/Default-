@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>7×7 Board</title>
-<meta name="claude:search" content="A 3D seven-by-seven grid of light grey and light red squares floating on a dark background that you can orbit, pan and zoom like a CAD viewer, with floating pipe and cable ladder pieces. Choose straight, 90 degree bend or tee pieces, click a square to place them, rotate them in 90 degree steps and remove them. Similar to a pipe-connecting puzzle board.">
+<meta name="claude:search" content="A 3D dice-drafting board game on a seven-by-seven grid you can spin, pan and zoom like a CAD model. Each round six dice show pipe and cable ladder pieces, including transitions and a tray-over-pipe cross; place each one, rotating or mirroring it, so it joins a depot at the board edge or your existing network. Seven rounds, with an Armstrong logo block in the centre. A roll-and-write style route-building puzzle.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a clean modelling viewport, calm and technical.
-   IDEA: floating grey and red squares with galvanised pipe and cable ladder parts, inspected like a CAD model.
-   PICTURE: the board itself, full screen, with a view cube toolbar like a modelling tool.
-   COLOUR and TYPE: slate background, light grey and light red squares, galvanised steel, gold accent #d9a441; Cinzel titles, Inter labels.
-   LAYOUT: full-bleed 3D canvas; title top-left, view toolbar top-right, help and selection readout along the bottom. */
-:root{color-scheme:light dark;--bg:light-dark(#2f343a,#24282d);--ink:#f2ead9;--muted:#b9b09c;--panel:rgba(20,23,27,.74);--line:rgba(242,234,217,.16);--accent:#d9a441}
+/* VOICE: a clean modelling viewport for a tabletop game, calm and technical.
+   IDEA: an engineering layout board: depots at the edge, galvanised pipe and cable ladder routed between them.
+   PICTURE: the floating grid itself, full screen; the dice tray across the top like a parts bin.
+   COLOUR and TYPE: slate background, light grey squares, Armstrong red centre, galvanised steel, gold accent #d9a441; Cinzel titles, Inter labels.
+   LAYOUT: full-bleed 3D canvas; round counter, dice and undo/restart in one top bar; placement controls float beside the piece; status line at the bottom. */
+:root{color-scheme:light dark;--bg:light-dark(#2f343a,#24282d);--ink:#f2ead9;--muted:#b4b8bd;--panel:rgba(20,23,27,.78);--line:rgba(242,234,217,.16);--accent:#d9a441;--ok:#3fae63;--bad:#d9534f}
 :root[data-theme=light]{color-scheme:light;--bg:#2f343a}:root[data-theme=dark]{color-scheme:dark;--bg:#24282d}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -21,122 +21,117 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-u
 #stage{position:fixed;inset:0;touch-action:none;cursor:grab}
 #stage.dragging{cursor:grabbing}
 #stage canvas{display:block;width:100%;height:100%}
-.hud{position:fixed;pointer-events:none;z-index:2}
-.hud>*{pointer-events:auto}
-.title{top:16px;left:16px}
-h1{font:700 clamp(24px,3.4vw,34px)/1.05 Cinzel,Georgia,serif;margin:0;letter-spacing:.02em;text-shadow:0 2px 12px rgba(0,0,0,.5)}
-.title p{margin:6px 0 0;color:var(--muted);font-size:14px}
-.views{top:16px;right:16px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:calc(100vw - 32px)}
-button{font:500 14px/1 Inter,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:border-color .15s,background .15s}
-button:hover{border-color:var(--accent)}
+button{font:600 14px/1 Inter,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:border-color .15s,background .15s,opacity .15s}
+button:hover:not(:disabled){border-color:var(--accent)}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-button.on{background:var(--accent);color:#1a140a;border-color:var(--accent)}
-.bottom{left:16px;right:16px;bottom:16px;display:flex;gap:10px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.help{display:grid;grid-template-columns:auto auto;gap:2px 14px;font-size:13px;color:var(--muted)}
-.help b{color:var(--ink);font-weight:600;white-space:nowrap}
-.sel{font-size:14px;min-width:170px;text-align:right}
-.sel strong{display:block;font:700 26px/1.1 Cinzel,Georgia,serif;color:var(--accent)}
-.palette{top:96px;left:16px;width:232px;display:grid;gap:8px;padding:12px}
-.pal-h{margin:0;font-size:12px;color:var(--muted)}
-.seg,.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.seg button{padding:0 8px}
-.tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;font-size:13px}
-.tools svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:5}
-.tools .ld{stroke-width:2.2}
+button:disabled{opacity:.38;cursor:default}
+button.primary{background:var(--accent);color:#1a140a;border-color:var(--accent)}
+
+.top{position:fixed;top:12px;left:12px;right:12px;z-index:3;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;pointer-events:none}
+.top>*{pointer-events:auto}
+.round{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap}
+.round small{display:block;font-size:12px;color:var(--muted)}
+.round b{font:700 24px/1.1 Cinzel,Georgia,serif;color:var(--accent)}
+.round span{font:600 16px/1.1 Cinzel,Georgia,serif;color:var(--muted)}
+#dice{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.die{position:relative;width:68px;height:68px;padding:0;border-radius:14px;background:#eceef0;border:2px solid #c5c9cd;box-shadow:0 3px 0 #9aa0a6,0 6px 14px rgba(0,0,0,.35);display:grid;place-items:center}
+.die img{width:56px;height:56px;display:block;pointer-events:none}
+.die i{position:absolute;top:3px;left:6px;font:700 11px/1 Inter,sans-serif;font-style:normal;color:#6b7178}
+.die:hover:not(:disabled){border-color:var(--accent)}
+.die.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent),0 6px 14px rgba(0,0,0,.35);transform:translateY(-2px)}
+.die.used{opacity:.28;filter:grayscale(1);box-shadow:none}
+.die.nofit{opacity:.5;filter:grayscale(1)}
+.die.nofit::after{content:"No fit";position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);font:700 10px/1 Inter,sans-serif;background:var(--bad);color:#fff;border-radius:6px;padding:3px 5px;white-space:nowrap}
+.die.rolling img{animation:wob .12s linear infinite alternate}
+@keyframes wob{from{transform:rotate(-12deg) scale(.92)}to{transform:rotate(12deg) scale(1.02)}}
 .acts{display:flex;gap:6px}
-.acts button{flex:1;padding:0 6px;font-size:13px}
-.sel .acts{margin-top:10px;justify-content:flex-end}
-.sel .acts button{flex:none}
-button:disabled{opacity:.4;cursor:default;border-color:var(--line)}
-kbd{font:600 11px/1 Inter,sans-serif;border:1px solid var(--line);border-radius:4px;padding:2px 4px;margin-left:4px;opacity:.75}
+
+#place{position:fixed;z-index:4;display:none;gap:6px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transform:translate(-50%,0)}
+#place.show{display:flex}
+#place button{padding:0;width:46px;height:46px;display:grid;place-items:center}
+#place svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#place #ok{background:var(--ok);border-color:var(--ok);color:#fff}
+#place #ok:disabled{background:var(--panel);border-color:var(--line);color:var(--ink)}
+
+.bottom{position:fixed;left:12px;right:12px;bottom:12px;z-index:3;display:flex;justify-content:center;pointer-events:none}
+.status{pointer-events:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:640px;text-align:center}
+.status p{margin:0}
+.status button{display:none}
+.status.done button{display:inline-flex;align-items:center}
+.hint{position:fixed;right:12px;bottom:12px;z-index:2;font-size:12px;color:var(--muted);text-align:right;line-height:1.4;pointer-events:none}
+
+#over{position:fixed;inset:0;z-index:6;display:none;place-items:center;background:rgba(10,12,14,.55);padding:16px}
+#over.show{display:grid}
+.sheet{background:#1b1f23;border:1px solid var(--line);border-radius:16px;padding:24px;width:min(420px,100%)}
+.sheet h2{font:700 30px/1.05 Cinzel,Georgia,serif;margin:0 0 6px}
+.sheet p{color:var(--muted);margin:0 0 16px}
+.sheet dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:0 0 20px}
+.sheet dt{color:var(--muted)}
+.sheet dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);z-index:1}
-@media(max-width:900px){.help{display:none}}
-@media(max-width:600px){
-  .title p{display:none}
-  .views{top:60px;left:16px;right:16px;justify-content:flex-start;gap:4px}
-  .views button{min-height:38px;padding:0 10px;font-size:13px}
-  .palette{top:auto;bottom:8px;left:8px;right:8px;width:auto;grid-template-columns:minmax(0,1fr);padding:8px}
-  .palette .pal-h{display:none}
-  .tools{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .tools svg{width:24px;height:24px}
-  .bottom{bottom:auto;top:116px;left:auto;right:8px}
-  .sel{text-align:left;min-width:0;padding:8px 10px}
-  .sel strong{font-size:20px}
+
+@media(max-width:1100px){.hint{display:none}}
+@media(max-width:760px){
+  .top{grid-template-columns:auto auto;justify-content:space-between}
+  #dice{grid-column:1/-1;grid-row:2;gap:6px}
+  .die{width:52px;height:52px;border-radius:11px}
+  .die img{width:44px;height:44px}
+  .acts button{padding:0 10px;font-size:13px}
 }
-@media(prefers-reduced-motion:reduce){button{transition:none}}
+@media(prefers-reduced-motion:reduce){button{transition:none}.die.rolling img{animation:none}}
 </style>
 </head>
 <body>
 <div id="loading">Setting up the board…</div>
 <div id="stage" aria-label="3D game board viewport"></div>
 
-<div class="hud title">
-  <h1>7 × 7 Board</h1>
-  <p>Spin it, move it, zoom in, like a CAD model</p>
-</div>
-
-<div class="hud views" role="toolbar" aria-label="Camera views">
-  <button data-view="iso" class="on">Iso</button>
-  <button data-view="top">Top</button>
-  <button data-view="front">Front</button>
-  <button data-view="side">Side</button>
-  <button id="spin" aria-pressed="false">Auto-spin</button>
-  <button data-view="reset">Reset</button>
-</div>
-
-<div class="hud palette card" aria-label="Pieces">
-  <p class="pal-h">Category</p>
-  <div class="seg" role="group" aria-label="Category">
-    <button data-cat="pipe" class="on" aria-pressed="true">Pipe</button>
-    <button data-cat="ladder" aria-pressed="false">Cable ladder</button>
-  </div>
-  <p class="pal-h">Pick a piece, then click a square</p>
-  <div class="tools" role="group" aria-label="Tool">
-    <button data-tool="select" class="on" aria-pressed="true"><svg viewBox="0 0 34 34" class="ld"><path d="M9 4v24l7-6 5 9 4-2-5-9h9z"/></svg>Select</button>
-    <button data-tool="straight" aria-pressed="false"><svg viewBox="0 0 34 34"><path d="M17 1v32"/></svg>Straight</button>
-    <button data-tool="bend" aria-pressed="false"><svg viewBox="0 0 34 34"><path d="M17 1v6a10 10 0 0 0 10 10h6"/></svg>90° bend</button>
-    <button data-tool="tee" aria-pressed="false"><svg viewBox="0 0 34 34"><path d="M1 17h32M17 17v16"/></svg>Tee</button>
-  </div>
+<header class="top">
+  <div class="round" aria-live="polite"><small>Round</small><b id="roundNo">1</b> <span>of 7</span></div>
+  <div id="dice" role="group" aria-label="This round's dice"></div>
   <div class="acts">
     <button id="undo" disabled>Undo</button>
-    <button id="examples">Examples</button>
-    <button id="clear">Clear</button>
+    <button id="restart" disabled>Restart round</button>
   </div>
+</header>
+
+<div id="place" role="group" aria-label="Place piece">
+  <button id="ccw" title="Rotate anticlockwise (Shift+R)" aria-label="Rotate anticlockwise"><svg viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.6 14a8 8 0 1 0 1.9-8.3L4 10"/></svg></button>
+  <button id="cw" title="Rotate clockwise (R)" aria-label="Rotate clockwise"><svg viewBox="0 0 24 24"><path d="M20 4v6h-6"/><path d="M19.4 14a8 8 0 1 1-1.9-8.3L20 10"/></svg></button>
+  <button id="mirror" title="Mirror (M)" aria-label="Mirror"><svg viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 3"/><path d="M9 7 3 17h6z"/><path d="m15 7 6 10h-6z"/></svg></button>
+  <button id="ok" title="Place piece (Enter)" aria-label="Confirm placement"><svg viewBox="0 0 24 24" style="stroke-width:3"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>
+  <button id="cancel" title="Cancel (Esc)" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </div>
 
-<div class="hud bottom">
-  <div class="card help">
-    <b>Left-drag</b><span>Orbit / spin</span>
-    <b>Right-drag or Shift+drag</b><span>Pan / move</span>
-    <b>Scroll or pinch</b><span>Zoom to cursor</span>
-    <b>Click a square</b><span>Select or place a piece</span>
-    <b>R / Delete</b><span>Rotate 90° / remove piece</span>
-    <b>Ctrl+Z / Esc</b><span>Undo / back to Select</span>
-  </div>
-  <div class="card sel" aria-live="polite">
-    <span id="selLabel">Nothing selected</span><strong id="selCoord">—</strong>
-    <div class="acts">
-      <button id="rotate" disabled>Rotate 90°<kbd>R</kbd></button>
-      <button id="remove" disabled>Remove</button>
-    </div>
+<div class="bottom">
+  <div class="status" id="status" aria-live="polite"><p id="msg">Rolling the dice…</p><button id="next" class="primary">Next round</button></div>
+</div>
+<div class="hint">Drag to spin · Right-drag to move · Scroll to zoom<br>R rotate · M mirror · Enter place · Ctrl+Z undo</div>
+
+<div id="over" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+  <div class="sheet">
+    <h2 id="overTitle">Game over</h2>
+    <p>All 7 rounds are played. Scoring will be added once the rules are set; here is what you built.</p>
+    <dl id="stats"></dl>
+    <div class="acts"><button id="review">View board</button><button id="newGame" class="primary">New game</button></div>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
-const N = 7, TILE = 1, GAP = 0.04, BORDER = 0.7;
+const N = 7, TILE = 1, GAP = 0.04, ROUNDS = 7;
 const HALF = N * TILE / 2;
+const FILES = 'ABCDEFG';
+const LOGO_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANoAAAArCAMAAAApDWZVAAAABlBMVEX////+/v46op6MAAAAAXRSTlMAQObYZgAAAipJREFUaN7t19tywyAMRVH0/z/dy4wbJO2DZNdJak95qmMMLCQuHePaxai8e1Anybo/Xq0Iww1sknB52yfgpraFzNnC5iJ2G/djrrI9pA1Lbl7p8+0RWrb4aQWPlkhzTS5pj+cFDZvznWYaTkyVci2a6EI8lbScGb6JSBMnVpcWPzaj0bhnHleHZtBFzIn8awr5q2iuckXjBdmi2Vk0tbqO0VxroEWaQcWDtJj2PZpTpIUzoDWYvNygHEmmmRnS0qxgatS0qU2mxfhhhpiuB1Fp0abTo6ZhLvmumrSRm+R6nHAd2thBsxBoS0PYTbPn03ySiLUWadnGtDT0Hg1kw7xK0HI7GA6nETQ7hWZ6SI8T/3c039xiBPmWCDSKSpuWO3gCbZ4/+qKm8dt56l5HGzVNXLyI5lKUabmDYzSYS4BVNL65AG0UNNxOerTZh/c1nOYGDXf0Jc36NH0b+akoaRQ1isqChneMvAExbXV050iHO2JBm6fV8mCWNGvR8OCEA2E/bfZN76NMnT+xO3/VayQk7VNNmroeG9C2HohmmKN4QwnR7dEwVaBTUxM/RYWG/xba+uRcxTTJxNCnDyta86/c+YoGtqFofMTGXFzSVOacSxP/R6h3XK9Bs/l9tSgyaCANzgGxM4q7mfo6yA7SbDct7V9qt/TV5NNqnvq0q5Z/2hXLP+2KxVa279d2tdKxFfC/Whpx267rFy7CdgOZJNxAJhC3kMm19lU+AJBOD9cQd+/jAAAAAElFTkSuQmCC';
+const LOGO_RED = '#bf1925';
 const stage = document.getElementById('stage');
-const selCoord = document.getElementById('selCoord');
-const selLabel = document.getElementById('selLabel');
+const $ = id => document.getElementById(id);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 if (!window.THREE) {
-  document.getElementById('loading').textContent = '3D library could not load. Check your connection and reload.';
+  $('loading').textContent = '3D library could not load. Check your connection and reload.';
 } else {
-document.getElementById('loading').remove();
+$('loading').remove();
 
 /* ---------- renderer, scene, camera ---------- */
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -151,34 +146,30 @@ stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x24282d);
 scene.fog = new THREE.Fog(0x24282d, 30, 70);
-
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
 
-/* ---------- lights ---------- */
 scene.add(new THREE.HemisphereLight(0xfff1d6, 0x1b2a22, 0.55));
 const lamp = new THREE.DirectionalLight(0xffe2b0, 1.15);
 lamp.position.set(6, 14, 8);
 lamp.castShadow = true;
 lamp.shadow.mapSize.set(2048, 2048);
-Object.assign(lamp.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
+Object.assign(lamp.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 });
 lamp.shadow.bias = -0.0005;
 scene.add(lamp);
 const rim = new THREE.DirectionalLight(0x9fc4ff, 0.25);
 rim.position.set(-8, 6, -10);
 scene.add(rim);
 
-/* ---------- floor: invisible, only catches the shadows ---------- */
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: 0.28 }));
 floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
 scene.add(floor);
 
-/* ---------- board: the squares float on their own, no backing board ---------- */
 const board = new THREE.Group();
 scene.add(board);
 const FRAME_H = 0.45;                                   // height of the playing surface
 
-/* ---------- coordinate labels on the rim ---------- */
+/* ---------- coordinate labels, outside the depots ---------- */
 function labelMesh(text) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d');
@@ -190,80 +181,306 @@ function labelMesh(text) {
   m.rotation.x = -Math.PI / 2;
   return m;
 }
-const FILES = 'ABCDEFG';
-const labelOff = HALF + BORDER * 0.55;
+const labelOff = HALF + 1.35;
 for (let i = 0; i < N; i++) {
   const p = -HALF + TILE * (i + 0.5);
   for (const s of [1, -1]) {
-    const f = labelMesh(FILES[i]); f.position.set(p, FRAME_H + 0.003, s * labelOff);
+    const f = labelMesh(FILES[i]); f.position.set(p, FRAME_H, s * labelOff);
     if (s < 0) f.rotation.z = Math.PI; board.add(f);
-    const r = labelMesh(String(i + 1)); r.position.set(s * labelOff, FRAME_H + 0.003, -p);
+    const r = labelMesh(String(i + 1)); r.position.set(s * labelOff, FRAME_H, -p);
     if (s < 0) r.rotation.z = Math.PI; board.add(r);
   }
 }
 
-/* ---------- tiles ---------- */
-const TILE_GREY = 0xd3d6d9, TILE_RED = 0xeea3a3;
-const tiles = [];
-const tileGeo = new THREE.BoxGeometry(TILE - GAP, 0.08, TILE - GAP);
+/* ---------- tiles: light grey, with the Armstrong logo across the centre 3×3 ---------- */
+const logoCanvas = document.createElement('canvas'); logoCanvas.width = logoCanvas.height = 768;
+const logoTex = new THREE.CanvasTexture(logoCanvas);
+logoTex.encoding = THREE.sRGBEncoding; logoTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+{
+  const g = logoCanvas.getContext('2d');
+  g.fillStyle = LOGO_RED; g.fillRect(0, 0, 768, 768);
+  const img = new Image();
+  img.onload = () => {
+    const w = 700, h = w * img.height / img.width;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, (768 - w) / 2, (768 - h) / 2, w, h);
+    logoTex.needsUpdate = true;
+  };
+  img.src = LOGO_PNG;
+}
+const greyMat = () => new THREE.MeshStandardMaterial({ color: new THREE.Color(0xd3d6d9).convertSRGBToLinear(), roughness: 0.7 });
+const logoMat = new THREE.MeshStandardMaterial({ map: logoTex, roughness: 0.6 });
+const tiles = [], grid = [];
+const isLogo = (r, c) => r >= 2 && r <= 4 && c >= 2 && c <= 4;
 for (let row = 0; row < N; row++) {
+  grid.push([]);
   for (let col = 0; col < N; col++) {
-    const isLight = (row + col) % 2 === 0;
-    const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(isLight ? TILE_GREY : TILE_RED).convertSRGBToLinear(), roughness: 0.7, metalness: 0 });
-    const t = new THREE.Mesh(tileGeo, mat);
+    const logo = isLogo(row, col), gap = logo ? 0.004 : GAP;   // logo squares sit almost seamless so the word reads whole
+    const geo = new THREE.BoxGeometry(TILE - gap, 0.08, TILE - gap);
+    let mat;
+    if (logo) {
+      // top face (vertices 8–11) shows this tile's ninth of the logo; the sides take the plain red
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) {
+        if (i >= 8 && i < 12) uv.setXY(i, (col - 2 + uv.getX(i)) / 3, (row - 2 + uv.getY(i)) / 3);
+        else uv.setXY(i, 0.004, 0.004);
+      }
+      mat = logoMat;
+    } else mat = greyMat();
+    const t = new THREE.Mesh(geo, mat);
     t.position.set(-HALF + TILE * (col + 0.5), FRAME_H + 0.04, HALF - TILE * (row + 0.5));
-    t.castShadow = true; t.receiveShadow = true;
-    t.userData = { row, col, coord: FILES[col] + (row + 1), baseY: t.position.y, baseColor: mat.color.clone() };
-    board.add(t); tiles.push(t);
+    t.castShadow = t.receiveShadow = true;
+    t.userData = { row, col, coord: FILES[col] + (row + 1) };
+    board.add(t); tiles.push(t); grid[row].push(t);
   }
 }
+const tileByCoord = Object.fromEntries(tiles.map(t => [t.userData.coord, t]));
 
-// hover outline + selection marker
-const hoverRing = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.46, 4, 1, Math.PI / 4),
-  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }));
-hoverRing.rotation.x = -Math.PI / 2; hoverRing.scale.setScalar(1.28); hoverRing.visible = false; board.add(hoverRing);
-const selRing = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.47, 4, 1, Math.PI / 4),
-  new THREE.MeshBasicMaterial({ color: 0xd9a441, transparent: true, opacity: 0.95, depthWrite: false }));
-selRing.rotation.x = -Math.PI / 2; selRing.scale.setScalar(1.28); selRing.visible = false; board.add(selRing);
+// rings: hover, pending placement, and the green "you can place here" markers
+function squareRing(color, opacity, inner = 0.38, outer = 0.46) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 4, 1, Math.PI / 4),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.scale.setScalar(1.28); m.visible = false; board.add(m);
+  return m;
+}
+const hoverRing = squareRing(0xffffff, 0.6);
+const pendRing = squareRing(0xd9a441, 0.95);
+const marks = new Map(tiles.map(t => {
+  const m = squareRing(0x3fae63, 0.85, 0.40, 0.45);
+  m.position.set(t.position.x, t.position.y + 0.045, t.position.z);
+  return [t, m];
+}));
+
+/* ---------- pieces ----------
+   Built in a canonical orientation inside a 1×1 square, each connection ending on the square's edge.
+   P = pipe, T = cable tray (ladder). Mirroring flips east and west, then rotation turns clockwise. */
+const DIRS = ['N', 'E', 'S', 'W'];
+const OPP = { N: 'S', S: 'N', E: 'W', W: 'E' };
+const DIR_ANGLE = { N: 0, E: -Math.PI / 2, S: Math.PI, W: Math.PI / 2 };
+const STEP = { N: [1, 0], S: [-1, 0], E: [0, 1], W: [0, -1] };   // [row, col]
+const TYPES = {
+  'pipe-straight':  { name: 'Pipe straight',        conn: { N: 'P', S: 'P' } },
+  'pipe-bend':      { name: 'Pipe 90° bend',        conn: { N: 'P', E: 'P' } },
+  'pipe-tee':       { name: 'Pipe tee',             conn: { W: 'P', E: 'P', S: 'P' } },
+  'tray-straight':  { name: 'Tray straight',        conn: { N: 'T', S: 'T' } },
+  'tray-bend':      { name: 'Tray 90° bend',        conn: { N: 'T', E: 'T' } },
+  'tray-tee':       { name: 'Tray tee',             conn: { W: 'T', E: 'T', S: 'T' } },
+  'trans-straight': { name: 'Straight transition',  conn: { N: 'P', S: 'T' } },
+  'trans-angle':    { name: 'Angled transition',    conn: { N: 'P', E: 'T' } },
+  'cross':          { name: 'Tray over pipe',       conn: { N: 'T', S: 'T', E: 'P', W: 'P' } },
+};
+// 6 dice × 6 faces: every piece 4 times, never twice on one die; each die has 2 pipe, 2 tray, 2 mixed faces
+const DICE = [
+  ['pipe-straight', 'pipe-bend', 'tray-bend', 'tray-tee', 'trans-straight', 'cross'],
+  ['pipe-bend', 'pipe-tee', 'tray-straight', 'tray-tee', 'trans-straight', 'trans-angle'],
+  ['pipe-straight', 'pipe-tee', 'tray-straight', 'tray-bend', 'trans-angle', 'cross'],
+  ['pipe-straight', 'pipe-bend', 'tray-bend', 'tray-tee', 'trans-angle', 'cross'],
+  ['pipe-bend', 'pipe-tee', 'tray-straight', 'tray-tee', 'trans-straight', 'cross'],
+  ['pipe-straight', 'pipe-tee', 'tray-straight', 'tray-bend', 'trans-straight', 'trans-angle'],
+];
+function orient(conn, rot, mir) {
+  const out = {};
+  for (const [d, t] of Object.entries(conn)) {
+    let i = DIRS.indexOf(d);
+    if (mir && (d === 'E' || d === 'W')) i = (i + 2) % 4;
+    out[DIRS[(i + rot) % 4]] = t;
+  }
+  return out;
+}
+
+const M = THREE.Mesh, MSM = THREE.MeshStandardMaterial;
+function makeMats(icon) {
+  return [new MSM({ color: icon ? 0x6f7a84 : 0xc7cdd3, metalness: 0.6, roughness: 0.4 }),   // galvanised body
+          new MSM({ color: icon ? 0x56606a : 0x9aa3ab, metalness: 0.55, roughness: 0.5 }),  // flanges, rungs
+          new MSM({ color: 0x141414, metalness: 0.2, roughness: 0.45 })];                   // transition cube
+}
+
+// pipe
+const PR = 0.12;
+function pipeArm(g, dir, mats, withPipe = true) {
+  const a = new THREE.Group(); a.rotation.y = DIR_ANGLE[dir];
+  if (withPipe) {
+    const c = new M(new THREE.CylinderGeometry(PR, PR, 0.5, 24), mats[0]);
+    c.rotation.x = Math.PI / 2; c.position.z = -0.25; a.add(c);
+  }
+  const f = new M(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 24), mats[1]);
+  f.rotation.x = Math.PI / 2; f.position.z = -0.475; a.add(f);
+  g.add(a); return a;
+}
+function pipeBend(g, mats) {
+  const holder = new THREE.Group(); holder.rotation.y = Math.PI; holder.position.set(0.5, 0, -0.5);
+  const t = new M(new THREE.TorusGeometry(0.5, PR, 18, 32, Math.PI / 2), mats[0]);
+  t.rotation.x = -Math.PI / 2; holder.add(t); g.add(holder);
+  pipeArm(g, 'N', mats, false); pipeArm(g, 'E', mats, false);
+}
+
+// cable ladder: two side rails 0.45 apart with rungs underneath
+const LW = 0.225, RH = 0.12, RT = 0.025;
+function rail(g, w, d, x, z, mat) {
+  const m = new M(new THREE.BoxGeometry(w, RH, d), mat); m.position.set(x, 0, z); g.add(m);
+}
+function arcRail(g, cx, cz, r, a0, a1, mat) {
+  const s = new THREE.Shape(), n = 20;
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + (a1 - a0) * i / n, R = r + RT / 2;
+    i ? s.lineTo(cx + R * Math.cos(a), -(cz + R * Math.sin(a))) : s.moveTo(cx + R * Math.cos(a), -(cz + R * Math.sin(a)));
+  }
+  for (let i = n; i >= 0; i--) {
+    const a = a0 + (a1 - a0) * i / n, R = r - RT / 2;
+    s.lineTo(cx + R * Math.cos(a), -(cz + R * Math.sin(a)));
+  }
+  const m = new M(new THREE.ExtrudeGeometry(s, { depth: RH, bevelEnabled: false }), mat);
+  m.rotation.x = -Math.PI / 2; m.position.y = -RH / 2; g.add(m);
+}
+function rung(g, x, z, len, ang, mat, y = -RH / 2 + 0.015) {
+  const m = new M(new THREE.BoxGeometry(len, 0.02, 0.035), mat);
+  m.position.set(x, y, z); m.rotation.y = ang; g.add(m);
+}
+function trayArm(g, dir, [railM, rungM]) {             // half-length ladder from the centre to one edge
+  const a = new THREE.Group(); a.rotation.y = DIR_ANGLE[dir];
+  rail(a, RT, 0.5, -LW, -0.25, railM); rail(a, RT, 0.5, LW, -0.25, railM);
+  for (const z of [-0.4, -0.2]) rung(a, 0, z, LW * 2, 0, rungM);
+  g.add(a); return a;
+}
+function trayStraight(g, [railM, rungM]) {
+  rail(g, RT, 1, -LW, 0, railM); rail(g, RT, 1, LW, 0, railM);
+  for (const z of [-0.4, -0.2, 0, 0.2, 0.4]) rung(g, 0, z, LW * 2, 0, rungM);
+}
+function trayBend(g, [railM, rungM]) {
+  arcRail(g, 0.5, -0.5, 0.5 - LW, Math.PI / 2, Math.PI, railM);
+  arcRail(g, 0.5, -0.5, 0.5 + LW, Math.PI / 2, Math.PI, railM);
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI / 2 + (i + 0.5) / 5 * Math.PI / 2;
+    rung(g, 0.5 + 0.5 * Math.cos(a), -0.5 + 0.5 * Math.sin(a), LW * 2, -a, rungM);
+  }
+}
+function trayTee(g, [railM, rungM]) {
+  rail(g, 1, RT, 0, -LW, railM);
+  arcRail(g, -0.5, 0.5, 0.5 - LW, -Math.PI / 2, 0, railM);
+  arcRail(g, 0.5, 0.5, 0.5 - LW, Math.PI, Math.PI * 1.5, railM);
+  for (const x of [-0.4, -0.2, 0, 0.2, 0.4]) rung(g, x, 0, LW * 2, Math.PI / 2, rungM);
+  rung(g, 0, 0.42, LW * 2, 0, rungM);
+}
+// tray that rises over a pipe crossing beneath it, level again at both edges
+const HUMP = 0.27, humpY = z => HUMP * (1 + Math.cos(2 * Math.PI * z)) / 2;
+function trayHump(g, [railM, rungM]) {
+  for (const x of [-LW, LW]) {
+    const s = new THREE.Shape(), n = 32;
+    for (let i = 0; i <= n; i++) { const z = -0.5 + i / n; i ? s.lineTo(z, humpY(z) + RH / 2) : s.moveTo(z, humpY(z) + RH / 2); }
+    for (let i = n; i >= 0; i--) { const z = -0.5 + i / n; s.lineTo(z, humpY(z) - RH / 2); }
+    const m = new M(new THREE.ExtrudeGeometry(s, { depth: RT, bevelEnabled: false }), railM);
+    m.rotation.y = -Math.PI / 2; m.position.x = x + RT / 2; g.add(m);
+  }
+  for (const z of [-0.4, -0.2, 0, 0.2, 0.4]) rung(g, 0, z, LW * 2, 0, rungM, humpY(z) - RH / 2 + 0.015);
+}
+function cube(g, mats) {
+  const c = new M(new THREE.BoxGeometry(0.38, 0.38, 0.38), mats[2]); g.add(c);
+}
+
+function buildType(type, mats) {
+  const g = new THREE.Group();
+  switch (type) {
+    case 'pipe-straight': pipeArm(g, 'N', mats); pipeArm(g, 'S', mats); break;
+    case 'pipe-bend': pipeBend(g, mats); break;
+    case 'pipe-tee': for (const d of 'WES') pipeArm(g, d, mats);
+      g.add(new M(new THREE.SphereGeometry(PR * 1.02, 24, 16), mats[0])); break;
+    case 'tray-straight': trayStraight(g, mats); break;
+    case 'tray-bend': trayBend(g, mats); break;
+    case 'tray-tee': trayTee(g, mats); break;
+    case 'trans-straight': cube(g, mats); pipeArm(g, 'N', mats); trayArm(g, 'S', mats); break;
+    case 'trans-angle': cube(g, mats); pipeArm(g, 'N', mats); trayArm(g, 'E', mats); break;
+    case 'cross': pipeArm(g, 'E', mats); pipeArm(g, 'W', mats); trayHump(g, mats); break;
+  }
+  return g;
+}
+// a placed or pending piece: outer group turns, inner group mirrors
+function makePiece(type, rot, mir) {
+  const mats = makeMats(false);
+  const obj = new THREE.Group(), flip = new THREE.Group();
+  flip.add(buildType(type, mats)); flip.scale.x = mir ? -1 : 1; obj.add(flip);
+  obj.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  obj.rotation.y = -rot * Math.PI / 2;
+  obj.userData = { flip, target: obj.rotation.y, phase: Math.random() * 6.28, drop: 0 };
+  return { obj, mats };
+}
+function disposeObj(obj) {
+  obj.traverse(o => { if (o.isMesh) { o.geometry.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); } });
+}
+const PIECE_Y = FRAME_H + 0.08 + 0.24;
+
+/* ---------- depots: 12 half-length stubs just outside the board edge ---------- */
+const depots = new Map();          // "row,col,dir" -> { kind }
+const DEPOT_SPEC = [
+  ...[[1, 'P'], [3, 'T'], [5, 'P']].flatMap(([c, k]) => [[6, c, 'N', k], [0, c, 'S', k]]),   // columns B, D, F
+  ...[[1, 'T'], [3, 'P'], [5, 'T']].flatMap(([r, k]) => [[r, 0, 'W', k], [r, 6, 'E', k]]),   // rows 2, 4, 6
+];
+const padMat = new THREE.MeshStandardMaterial({ color: 0x3a4149, roughness: 0.8 });
+for (const [row, col, dir, kind] of DEPOT_SPEC) {
+  depots.set(`${row},${col},${dir}`, { kind, row, col, dir });
+  const t = grid[row][col], [dr, dc] = STEP[dir];
+  const x = t.position.x + dc, z = t.position.z - dr;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.04, 0.86), padMat);
+  pad.position.set(x, FRAME_H + 0.02, z); pad.receiveShadow = true; board.add(pad);
+  const mats = makeMats(false), g = new THREE.Group();
+  if (kind === 'P') {
+    pipeArm(g, 'N', mats);
+    const cap = new M(new THREE.SphereGeometry(PR, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mats[1]);
+    cap.rotation.x = Math.PI / 2; g.add(cap);
+  } else {
+    trayArm(g, 'N', mats);
+    const plate = new M(new THREE.BoxGeometry(LW * 2 + RT, RH, RT), mats[0]); g.add(plate);
+  }
+  g.rotation.y = DIR_ANGLE[OPP[dir]];               // point back into the board
+  g.position.set(x, PIECE_Y, z);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  board.add(g);
+}
+
+/* ---------- dice face pictures: render each piece from above ---------- */
+const ICONS = {};
+{
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setSize(160, 160, false); r.outputEncoding = THREE.sRGBEncoding;
+  const s = new THREE.Scene();
+  s.add(new THREE.HemisphereLight(0xffffff, 0x777777, 0.9));
+  const d = new THREE.DirectionalLight(0xffffff, 0.9); d.position.set(2, 6, 3); s.add(d);
+  const cam = new THREE.OrthographicCamera(-0.6, 0.6, 0.6, -0.6, 0.1, 10);
+  cam.position.set(0, 5, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0);
+  for (const type of Object.keys(TYPES)) {
+    const g = buildType(type, makeMats(true));
+    s.add(g); r.render(s, cam); ICONS[type] = r.domElement.toDataURL('image/png');
+    s.remove(g); disposeObj(g);
+  }
+  r.dispose(); r.forceContextLoss && r.forceContextLoss();
+}
 
 /* ---------- CAD-style camera controller ---------- */
 const target = new THREE.Vector3(0, FRAME_H, 0);
-const sph = { theta: Math.PI / 4, phi: 0.95, r: 13 };        // azimuth, polar, distance
-const vel = { theta: 0, phi: 0 };                              // orbit inertia
+const sph = { theta: Math.PI / 4, phi: 0.95, r: 14.5 };
+const vel = { theta: 0, phi: 0 };
 const LIMITS = { rMin: 3, rMax: 40, phiMin: 0.001, phiMax: Math.PI / 2 - 0.02 };
-let anim = null, autoSpin = false;
-
+let anim = null, framed = false;
 const VIEWS = {
-  iso:   { theta: Math.PI / 4, phi: 0.95, r: 13 },
-  top:   { theta: 0, phi: 0.001, r: 13 },
-  front: { theta: 0, phi: Math.PI / 2 - 0.08, r: 12 },
-  side:  { theta: Math.PI / 2, phi: Math.PI / 2 - 0.08, r: 12 },
+  iso:   { theta: Math.PI / 4, phi: 0.95, r: 14.5 },
+  top:   { theta: 0, phi: 0.001, r: 14.5 },
 };
-
 function applyCamera() {
   sph.phi = Math.min(LIMITS.phiMax, Math.max(LIMITS.phiMin, sph.phi));
   sph.r = Math.min(LIMITS.rMax, Math.max(LIMITS.rMin, sph.r));
   const sp = Math.sin(sph.phi);
-  camera.position.set(
-    target.x + sph.r * sp * Math.sin(sph.theta),
-    target.y + sph.r * Math.cos(sph.phi),
-    target.z + sph.r * sp * Math.cos(sph.theta));
+  camera.position.set(target.x + sph.r * sp * Math.sin(sph.theta), target.y + sph.r * Math.cos(sph.phi), target.z + sph.r * sp * Math.cos(sph.theta));
   camera.up.set(0, 1, 0);
   camera.lookAt(target);
 }
-
 function flyTo(v, tgt = new THREE.Vector3(0, FRAME_H, 0)) {
   vel.theta = vel.phi = 0;
-  // take the shortest way round
   let dT = (v.theta - sph.theta) % (Math.PI * 2);
   if (dT > Math.PI) dT -= Math.PI * 2; if (dT < -Math.PI) dT += Math.PI * 2;
   anim = { t: 0, dur: reduceMotion ? 1 : 650,
     from: { theta: sph.theta, phi: sph.phi, r: sph.r, tg: target.clone() },
     to: { theta: sph.theta + dT, phi: v.phi, r: v.r, tg: tgt } };
 }
-
 function panBy(dx, dy) {
-  // move the target in the camera's screen plane; scale so the board tracks the cursor
   const h = renderer.domElement.clientHeight;
   const worldPerPx = 2 * sph.r * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / h;
   const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
@@ -273,7 +490,6 @@ function panBy(dx, dy) {
   target.z = Math.max(-15, Math.min(15, target.z));
   target.y = Math.max(-2, Math.min(8, target.y));
 }
-
 const ndc = new THREE.Vector2(), ray = new THREE.Raycaster();
 const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -FRAME_H);
 function setNdc(x, y) {
@@ -282,22 +498,16 @@ function setNdc(x, y) {
   ray.setFromCamera(ndc, camera);
 }
 function zoomAt(factor, x, y) {
-  // zoom toward the point under the cursor, like CAD tools
   setNdc(x, y);
-  const hit = new THREE.Vector3();
-  const oldR = sph.r;
+  const hit = new THREE.Vector3(), oldR = sph.r;
   sph.r = Math.min(LIMITS.rMax, Math.max(LIMITS.rMin, sph.r * factor));
-  if (ray.ray.intersectPlane(ground, hit)) {
-    const k = 1 - sph.r / oldR;
-    target.lerp(hit, k);
-  }
+  if (ray.ray.intersectPlane(ground, hit)) target.lerp(hit, 1 - sph.r / oldR);
   anim = null;
 }
 
 /* ---------- pointer input ---------- */
 const pointers = new Map();
 let mode = null, last = { x: 0, y: 0 }, moved = 0, pinch = null;
-
 stage.addEventListener('contextmenu', e => e.preventDefault());
 stage.addEventListener('pointerdown', e => {
   stage.setPointerCapture(e.pointerId);
@@ -306,9 +516,7 @@ stage.addEventListener('pointerdown', e => {
   if (pointers.size === 1) {
     mode = (e.button === 2 || e.button === 1 || e.shiftKey) ? 'pan' : 'orbit';
     last = { x: e.clientX, y: e.clientY };
-  } else if (pointers.size === 2) {
-    mode = 'pinch'; pinch = pinchState();
-  }
+  } else if (pointers.size === 2) { mode = 'pinch'; pinch = pinchState(); }
   stage.classList.add('dragging');
 });
 function pinchState() {
@@ -337,7 +545,7 @@ function endPointer(e) {
   if (!pointers.has(e.pointerId)) return;
   pointers.delete(e.pointerId);
   if (pointers.size === 0) {
-    if (moved < 5 && mode !== 'pinch') pick(e.clientX, e.clientY);
+    if (moved < 5 && mode !== 'pinch') clickTile(tileAt(e.clientX, e.clientY));
     if (mode !== 'orbit' || reduceMotion) vel.theta = vel.phi = 0;
     mode = null; stage.classList.remove('dragging');
   } else if (pointers.size === 1) {
@@ -358,304 +566,318 @@ stage.addEventListener('dblclick', e => {
   if (ray.ray.intersectPlane(ground, hit)) flyTo({ theta: sph.theta, phi: sph.phi, r: Math.max(LIMITS.rMin, sph.r * 0.7) }, hit);
 });
 
-/* ---------- pieces: pipes and cable ladder ----------
-   Every piece is built in a canonical orientation inside a 1×1 square, centred on the square,
-   with each connection ending exactly on the square's edge so neighbours line up.
-   Canonical connections: straight N–S, bend N–E, tee W–E–S. Rotation steps clockwise by 90°. */
-const CATS = { pipe: 'Pipe', ladder: 'Cable ladder' };
-const SHAPES = { straight: 'Straight', bend: '90° bend', tee: 'Tee' };
-const CANON = { straight: 'NS', bend: 'NE', tee: 'WES' };
-const PIECE_Y = FRAME_H + 0.08 + 0.24;               // hover height of every piece's centreline
-const DIR_ANGLE = { N: 0, E: -Math.PI / 2, S: Math.PI, W: Math.PI / 2 };
-const M = THREE.Mesh, MSM = THREE.MeshStandardMaterial;
+/* ---------- game state ---------- */
+const placed = new Map();          // tile -> { type, rot, mir, conn, obj, mats, round, die }
+let game = null;                   // { round, faces[6], used[6], over }
+let roundStack = [];               // tiles placed this round, in order (undoable)
+let selDie = null, pending = null, targets = new Set(), rolling = false;
 
-function makeMats(cat, ghost) {
-  const o = ghost ? { transparent: true, opacity: 0.45, depthWrite: false } : {};
-  return cat === 'pipe'
-    ? [new MSM({ color: 0xc7cdd3, metalness: 0.6, roughness: 0.4, ...o }),     // galvanised pipe, same as the tray
-       new MSM({ color: 0x9aa3ab, metalness: 0.55, roughness: 0.5, ...o })]    // flanges
-    : [new MSM({ color: 0xc7cdd3, metalness: 0.6, roughness: 0.4, ...o }),     // galvanised rails
-       new MSM({ color: 0x9aa3ab, metalness: 0.55, roughness: 0.5, ...o })];   // rungs
-}
-
-// pipe
-const PR = 0.12;
-function pipeArm(g, dir, mats, withPipe) {
-  const a = new THREE.Group(); a.rotation.y = DIR_ANGLE[dir];
-  if (withPipe) {
-    const c = new M(new THREE.CylinderGeometry(PR, PR, 0.5, 24), mats[0]);
-    c.rotation.x = Math.PI / 2; c.position.z = -0.25; a.add(c);
+// what sits across edge `d` of a square: 'P' | 'T' | null (blank side / nothing)
+function across(tile, d) {
+  const { row, col } = tile.userData, [dr, dc] = STEP[d], r = row + dr, c = col + dc;
+  if (r >= 0 && r < N && c >= 0 && c < N) {
+    const p = placed.get(grid[r][c]);
+    return p ? (p.conn[OPP[d]] || null) : null;
   }
-  const f = new M(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 24), mats[1]);
-  f.rotation.x = Math.PI / 2; f.position.z = -0.475; a.add(f);
-  g.add(a);
+  const dep = depots.get(`${row},${col},${d}`);
+  return dep ? dep.kind : null;
 }
-function buildPipe(shape, mats) {
-  const g = new THREE.Group();
-  if (shape === 'bend') {
-    // swept 90° elbow, radius 0.5, centred on the square's NE corner
-    const holder = new THREE.Group(); holder.rotation.y = Math.PI; holder.position.set(0.5, 0, -0.5);
-    const t = new M(new THREE.TorusGeometry(0.5, PR, 18, 32, Math.PI / 2), mats[0]);
-    t.rotation.x = -Math.PI / 2; holder.add(t); g.add(holder);
-    pipeArm(g, 'N', mats, false); pipeArm(g, 'E', mats, false);
-  } else {
-    for (const d of CANON[shape]) pipeArm(g, d, mats, true);
-    if (shape === 'tee') g.add(new M(new THREE.SphereGeometry(PR * 1.02, 24, 16), mats[0]));
+function fits(tile, conn) {
+  if (placed.has(tile)) return false;
+  let links = 0;
+  for (const d of DIRS) {
+    const mine = conn[d] || null, theirs = across(tile, d);
+    if (mine && theirs) { if (mine !== theirs) return false; links++; }
   }
-  return g;
+  return links > 0;                // must join a depot or a piece already placed
 }
+const ORIENTS = [0, 1, 2, 3].flatMap(rot => [[rot, false], [rot, true]]);
+function firstFit(tile, type, prefer) {
+  const list = prefer ? [prefer, ...ORIENTS] : ORIENTS;
+  for (const [rot, mir] of list) if (fits(tile, orient(TYPES[type].conn, rot, mir))) return [rot, mir];
+  return null;
+}
+const targetsFor = type => new Set(tiles.filter(t => !placed.has(t) && firstFit(t, type)));
+const noFit = i => !game.used[i] && targetsFor(game.faces[i]).size === 0;
+const roundDone = () => game.faces.every((_, i) => game.used[i] || noFit(i));
 
-// cable ladder: two side rails 0.45 apart with rungs underneath
-const LW = 0.225, RH = 0.12, RT = 0.025;
-function rail(g, w, d, x, z, mat) {
-  const m = new M(new THREE.BoxGeometry(w, RH, d), mat); m.position.set(x, 0, z); g.add(m);
-}
-function arcRail(g, cx, cz, r, a0, a1, mat) {
-  const s = new THREE.Shape(), n = 20;
-  for (let i = 0; i <= n; i++) {
-    const a = a0 + (a1 - a0) * i / n, R = r + RT / 2;
-    i ? s.lineTo(cx + R * Math.cos(a), -(cz + R * Math.sin(a))) : s.moveTo(cx + R * Math.cos(a), -(cz + R * Math.sin(a)));
-  }
-  for (let i = n; i >= 0; i--) {
-    const a = a0 + (a1 - a0) * i / n, R = r - RT / 2;
-    s.lineTo(cx + R * Math.cos(a), -(cz + R * Math.sin(a)));
-  }
-  const m = new M(new THREE.ExtrudeGeometry(s, { depth: RH, bevelEnabled: false, curveSegments: 4 }), mat);
-  m.rotation.x = -Math.PI / 2; m.position.y = -RH / 2; g.add(m);
-}
-function rung(g, x, z, len, ang, mat) {
-  const m = new M(new THREE.BoxGeometry(len, 0.02, 0.035), mat);
-  m.position.set(x, -RH / 2 + 0.015, z); m.rotation.y = ang; g.add(m);
-}
-function buildLadder(shape, [railM, rungM]) {
-  const g = new THREE.Group();
-  if (shape === 'straight') {
-    rail(g, RT, 1, -LW, 0, railM); rail(g, RT, 1, LW, 0, railM);
-    for (const z of [-0.4, -0.2, 0, 0.2, 0.4]) rung(g, 0, z, LW * 2, 0, rungM);
-  } else if (shape === 'bend') {
-    arcRail(g, 0.5, -0.5, 0.5 - LW, Math.PI / 2, Math.PI, railM);
-    arcRail(g, 0.5, -0.5, 0.5 + LW, Math.PI / 2, Math.PI, railM);
-    for (let i = 0; i < 5; i++) {
-      const a = Math.PI / 2 + (i + 0.5) / 5 * Math.PI / 2;
-      rung(g, 0.5 + 0.5 * Math.cos(a), -0.5 + 0.5 * Math.sin(a), LW * 2, -a, rungM);
-    }
-  } else {
-    rail(g, 1, RT, 0, -LW, railM);                                     // continuous back rail
-    arcRail(g, -0.5, 0.5, 0.5 - LW, -Math.PI / 2, 0, railM);           // inside corners to the branch
-    arcRail(g, 0.5, 0.5, 0.5 - LW, Math.PI, Math.PI * 1.5, railM);
-    for (const x of [-0.4, -0.2, 0, 0.2, 0.4]) rung(g, x, 0, LW * 2, Math.PI / 2, rungM);
-    rung(g, 0, 0.42, LW * 2, 0, rungM);
-  }
-  return g;
-}
-
-function buildPiece(cat, shape, ghost) {
-  const mats = makeMats(cat, ghost);
-  const obj = cat === 'pipe' ? buildPipe(shape, mats) : buildLadder(shape, mats);
-  obj.traverse(o => { if (o.isMesh) o.castShadow = !ghost; });
-  return { obj, mats };
-}
-function disposePiece(obj) {
-  obj.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
-}
-
-/* ---------- board state ---------- */
-const pieces = new Map();                                   // tile -> piece
-const tileByCoord = Object.fromEntries(tiles.map(t => [t.userData.coord, t]));
-const EXAMPLES = [
-  ['B6', 'pipe', 'bend', 1], ['C6', 'pipe', 'straight', 1], ['D6', 'pipe', 'tee', 0],
-  ['E6', 'pipe', 'straight', 1], ['F6', 'pipe', 'bend', 2], ['D5', 'pipe', 'straight', 0],
-  ['B3', 'ladder', 'bend', 1], ['C3', 'ladder', 'straight', 1], ['D3', 'ladder', 'tee', 0],
-  ['E3', 'ladder', 'straight', 1], ['F3', 'ladder', 'bend', 2], ['B2', 'ladder', 'straight', 0],
-  ['D2', 'ladder', 'straight', 0], ['F2', 'ladder', 'straight', 0],
-];
-const KEY = 'board7x7-pieces-v1';
-
-function addPiece(tile, cat, shape, rot, drop) {
-  const { obj, mats } = buildPiece(cat, shape, false);
-  const ang = -rot * Math.PI / 2;
+function placePiece(tile, type, rot, mir, round, die, drop) {
+  const { obj, mats } = makePiece(type, rot, mir);
   obj.position.set(tile.position.x, PIECE_Y, tile.position.z);
-  obj.rotation.y = ang;
-  obj.userData.tile = tile;
+  obj.userData.tile = tile; obj.userData.drop = drop && !reduceMotion ? 0.7 : 0;
   board.add(obj);
-  pieces.set(tile, { cat, shape, rot, obj, mats, target: ang, phase: Math.random() * 6.28, drop: drop && !reduceMotion ? 0.8 : 0 });
+  placed.set(tile, { type, rot, mir, conn: orient(TYPES[type].conn, rot, mir), obj, mats, round, die });
 }
-function removePiece(tile) {
-  const p = pieces.get(tile); if (!p) return;
-  board.remove(p.obj); disposePiece(p.obj); pieces.delete(tile);
+function unplace(tile) {
+  const p = placed.get(tile); if (!p) return;
+  board.remove(p.obj); disposeObj(p.obj); placed.delete(tile);
 }
-const serialize = () => [...pieces].map(([t, p]) => [t.userData.coord, p.cat, p.shape, p.rot]);
-function load(list) {
-  for (const t of [...pieces.keys()]) removePiece(t);
-  for (const e of list) {
-    if (!Array.isArray(e)) continue;
-    const [coord, cat, shape, rot] = e, t = tileByCoord[coord];
-    if (t && CATS[cat] && SHAPES[shape] && [0, 1, 2, 3].includes(rot) && !pieces.has(t)) addPiece(t, cat, shape, rot, false);
-  }
-}
-function save() { try { localStorage.setItem(KEY, JSON.stringify(serialize())); } catch (_) {} }
 
-const undoStack = [];
-const undoBtn = document.getElementById('undo');
-function commit() {
-  undoStack.push(JSON.stringify(serialize()));
-  if (undoStack.length > 60) undoStack.shift();
-  undoBtn.disabled = false;
+/* ---------- persistence ---------- */
+const KEY = 'board7x7-game-v1';
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ...game,
+      placed: [...placed].map(([t, p]) => [t.userData.coord, p.type, p.rot, p.mir, p.round, p.die]) }));
+  } catch (_) {}
+}
+function restore() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY)); } catch (_) {}
+  if (!s || !Array.isArray(s.faces) || s.faces.length !== 6 || !s.faces.every(f => TYPES[f]) ||
+      !Array.isArray(s.used) || !Array.isArray(s.placed) || !(s.round >= 1 && s.round <= ROUNDS)) return false;
+  game = { round: s.round, faces: s.faces, used: s.used.map(Boolean), over: !!s.over, skipped: s.skipped | 0 };
+  roundStack = [];
+  for (const e of s.placed) {
+    const [coord, type, rot, mir, round, die] = Array.isArray(e) ? e : [];
+    const t = tileByCoord[coord];
+    if (!t || !TYPES[type] || placed.has(t) || ![0, 1, 2, 3].includes(rot)) continue;
+    placePiece(t, type, rot, !!mir, round, die, false);
+    if (round === game.round) roundStack.push(t);
+  }
+  return true;
+}
+
+/* ---------- dice ---------- */
+const diceEl = $('dice');
+function renderDice() {
+  diceEl.innerHTML = game.faces.map((f, i) => {
+    const used = game.used[i], nf = !used && !game.over && noFit(i);
+    const cls = ['die', used && 'used', nf && 'nofit', selDie === i && 'sel', rolling && 'rolling'].filter(Boolean).join(' ');
+    return `<button class="${cls}" data-die="${i}" ${used || nf || game.over || rolling ? 'disabled' : ''} aria-pressed="${selDie === i}"
+      aria-label="Die ${i + 1}: ${TYPES[f].name}${used ? ', placed' : nf ? ', no space to place' : ''}" title="${TYPES[f].name}">
+      <i>${i + 1}</i><img src="${ICONS[f]}" alt=""></button>`;
+  }).join('');
+}
+diceEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-die]'); if (!b || b.disabled) return;
+  selectDie(+b.dataset.die);
+});
+function roll() {
+  game.faces = DICE.map(d => d[Math.floor(Math.random() * 6)]);
+  game.used = [false, false, false, false, false, false];
+  if (reduceMotion) { refresh(); return; }
+  rolling = true;
+  const final = game.faces, keys = Object.keys(TYPES); let n = 0;
+  const iv = setInterval(() => {
+    game.faces = DICE.map(d => d[Math.floor(Math.random() * 6)]);
+    renderDice();
+    if (++n > 7) { clearInterval(iv); game.faces = final; rolling = false; refresh(); save(); }
+  }, 80);
+  renderDice();
+}
+
+/* ---------- placement ---------- */
+function showTargets(set) {
+  targets = set;
+  for (const [t, m] of marks) m.visible = set.has(t);
+}
+function selectDie(i) {
+  if (game.over || rolling || game.used[i]) return;
+  clearPending();
+  selDie = selDie === i ? null : i;
+  showTargets(selDie === null ? new Set() : targetsFor(game.faces[selDie]));
+  refresh();
+}
+function clearPending() {
+  if (!pending) return;
+  board.remove(pending.obj); disposeObj(pending.obj);
+  pending = null; pendRing.visible = false;
+}
+function clickTile(t) {
+  if (!t || selDie === null || !targets.has(t)) return;
+  const type = game.faces[selDie];
+  const prefer = pending ? [pending.rot, pending.mir] : null;
+  const [rot, mir] = firstFit(t, type, prefer);
+  clearPending();
+  const { obj, mats } = makePiece(type, rot, mir);
+  obj.position.set(t.position.x, PIECE_Y, t.position.z);
+  obj.userData.tile = t;
+  board.add(obj);
+  pending = { tile: t, type, rot, mir, obj, mats };
+  pendRing.position.set(t.position.x, t.position.y + 0.046, t.position.z); pendRing.visible = true;
+  refresh();
+}
+const pendingOk = () => pending && fits(pending.tile, orient(TYPES[pending.type].conn, pending.rot, pending.mir));
+function turn(step) {
+  if (!pending) return;
+  pending.rot = (pending.rot + step + 4) % 4;
+  pending.obj.userData.target -= step * Math.PI / 2;
+  refresh();
+}
+function mirror() {
+  if (!pending) return;
+  pending.mir = !pending.mir;
+  pending.obj.userData.flip.scale.x = pending.mir ? -1 : 1;
+  refresh();
+}
+function confirm() {
+  if (!pendingOk()) return;
+  const { tile, type, rot, mir } = pending;
+  clearPending();
+  placePiece(tile, type, rot, mir, game.round, selDie, false);
+  game.used[selDie] = true; roundStack.push(tile);
+  selDie = null; showTargets(new Set());
+  save(); refresh();
 }
 function undo() {
-  if (!undoStack.length) return;
-  load(JSON.parse(undoStack.pop()));
-  undoBtn.disabled = !undoStack.length;
-  save(); select(selected);
+  if (pending) { clearPending(); refresh(); return; }
+  const t = roundStack.pop(); if (!t) return;
+  game.used[placed.get(t).die] = false;
+  unplace(t); selDie = null; showTargets(new Set());
+  save(); refresh();
+}
+function restartRound() {
+  clearPending();
+  while (roundStack.length) unplace(roundStack.pop());
+  game.used = game.used.map(() => false);
+  selDie = null; showTargets(new Set());
+  save(); refresh();
+}
+function nextRound() {
+  if (!roundDone()) return;
+  game.skipped = (game.skipped || 0) + game.faces.filter((_, i) => !game.used[i]).length;
+  if (game.round >= ROUNDS) { game.over = true; save(); refresh(); return; }
+  game.round++; roundStack = [];
+  roll(); save(); refresh();
+}
+function newGame() {
+  clearPending();
+  for (const t of [...placed.keys()]) unplace(t);
+  game = { round: 1, faces: [], used: [], over: false, skipped: 0 };
+  roundStack = []; selDie = null; showTargets(new Set());
+  $('over').classList.remove('show');
+  roll(); save(); refresh();
 }
 
-/* ---------- tools, ghost preview ---------- */
-let cat = 'pipe', tool = 'select', toolRot = 0, ghost = null;
-function rebuildGhost() {
-  if (ghost) { board.remove(ghost); disposePiece(ghost); ghost = null; }
-  if (tool === 'select') return;
-  ghost = buildPiece(cat, tool, true).obj;
-  ghost.visible = false; ghost.rotation.y = -toolRot * Math.PI / 2;
-  board.add(ghost);
-  placeGhost(hovered);
+/* ---------- interface ---------- */
+const placeEl = $('place');
+function refresh() {
+  $('roundNo').textContent = game.round;
+  renderDice();
+  const done = !rolling && !game.over && roundDone();
+  $('undo').disabled = !pending && !roundStack.length;
+  $('restart').disabled = !roundStack.length && !pending;
+  $('status').classList.toggle('done', done || game.over);
+  $('next').textContent = game.over ? 'See summary' : game.round >= ROUNDS ? 'Finish game' : 'Next round';
+  let msg;
+  if (game.over) msg = 'Game over.';
+  else if (rolling) msg = 'Rolling the dice…';
+  else if (done) {
+    const left = game.faces.filter((_, i) => !game.used[i]).length;
+    msg = `Round ${game.round} complete` + (left ? `: ${left} ${left > 1 ? 'dice have' : 'die has'} nowhere to go.` : '.');
+  } else if (pending) msg = pendingOk() ? `${TYPES[pending.type].name} on ${pending.tile.userData.coord}: rotate or mirror, then tick to place.`
+    : `That way round it doesn't join up. Rotate or mirror it.`;
+  else if (selDie !== null) msg = `Place the ${TYPES[game.faces[selDie]].name.toLowerCase()} on a green square.`;
+  else msg = placed.size ? 'Pick a die. Join it to a depot or to your network.' : 'Pick a die. Your first piece must start at a depot.';
+  $('msg').textContent = msg;
+  placeEl.classList.toggle('show', !!pending);
+  if (pending) {
+    const ok = pendingOk();
+    $('ok').disabled = !ok;
+    pending.mats.forEach(m => m.emissive.setHex(ok ? 0x000000 : 0x6a1010));
+    pendRing.material.color.setHex(ok ? 0xd9a441 : 0xd9534f);
+  }
+  if (game.over) showSummary();
 }
-function placeGhost(t) {
-  if (!ghost) return;
-  ghost.visible = !!t && !pieces.has(t);
-  if (ghost.visible) ghost.position.set(t.position.x, PIECE_Y, t.position.z);
+function showSummary() {
+  let linked = 0;
+  for (const dep of depots.values()) if (placed.get(grid[dep.row][dep.col])?.conn[dep.dir] === dep.kind) linked++;
+  const count = k => [...placed.values()].filter(p => p.type.startsWith(k)).length;
+  const rows = [
+    ['Pieces placed', placed.size],
+    ['Pipe pieces', count('pipe')],
+    ['Tray pieces', count('tray')],
+    ['Transitions', count('trans')],
+    ['Crossings', count('cross')],
+    ['Depots connected', `${linked} of 12`],
+    ['Logo squares covered', `${tiles.filter(t => isLogo(t.userData.row, t.userData.col) && placed.has(t)).length} of 9`],
+    ['Dice with no space', game.skipped || 0],
+  ];
+  $('stats').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  $('over').classList.add('show');
 }
 
-/* ---------- hover & select ---------- */
-let hovered = null, selected = null;
+$('undo').addEventListener('click', undo);
+$('restart').addEventListener('click', restartRound);
+$('next').addEventListener('click', () => game.over ? showSummary() : nextRound());
+$('cw').addEventListener('click', () => turn(1));
+$('ccw').addEventListener('click', () => turn(-1));
+$('mirror').addEventListener('click', mirror);
+$('ok').addEventListener('click', confirm);
+$('cancel').addEventListener('click', () => { clearPending(); refresh(); });
+$('newGame').addEventListener('click', newGame);
+$('review').addEventListener('click', () => $('over').classList.remove('show'));
+
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
+  const k = e.key;
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === 'r' || k === 'R') turn(e.shiftKey ? -1 : 1);
+  else if (k === 'm' || k === 'M') mirror();
+  else if (k === 'Enter') confirm();
+  else if (k === 'Escape') { if (pending) clearPending(); else { selDie = null; showTargets(new Set()); } refresh(); }
+  else if (k >= '1' && k <= '6') { const i = +k - 1; if (!game.used[i] && !noFit(i)) selectDie(i); }
+  else if (k === 'ArrowLeft') sph.theta -= 0.08; else if (k === 'ArrowRight') sph.theta += 0.08;
+  else if (k === 'ArrowUp') sph.phi -= 0.08; else if (k === 'ArrowDown') sph.phi += 0.08;
+  else if (k === '+' || k === '=') sph.r *= 0.9; else if (k === '-') sph.r *= 1.1;
+  else if (k === '0') flyTo(VIEWS.iso); else if (k === 't' || k === 'T') flyTo(VIEWS.top);
+  else return;
+  if (k.startsWith('Arrow') || k === '+' || k === '=' || k === '-') anim = null;
+});
+
+/* ---------- hover ---------- */
+let hovered = null;
 function tileAt(x, y) {
   setNdc(x, y);
-  const objs = [...tiles, ...[...pieces.values()].map(p => p.obj)];
+  const objs = [...tiles, ...[...placed.values()].map(p => p.obj), ...(pending ? [pending.obj] : [])];
+  // a floating piece can sit in front of the square you aim at: prefer a square you can place on
+  let first = null;
   for (const h of ray.intersectObjects(objs, true)) {
-    for (let o = h.object; o; o = o.parent) {
-      if (o.userData.tile) return o.userData.tile;
-      if (o.userData.coord) return o;
-    }
+    let t = null;
+    for (let o = h.object; o && !t; o = o.parent) t = o.userData.tile || (o.userData.coord ? o : null);
+    if (!t) continue;
+    if (targets.has(t)) return t;
+    first = first || t;
   }
-  return null;
+  return first;
 }
 function setHover(t) {
   if (hovered === t) return;
   hovered = t;
-  hoverRing.visible = !!t && t !== selected;
-  if (t) hoverRing.position.set(t.position.x, t.position.y + 0.045, t.position.z);
-  stage.style.cursor = t ? 'pointer' : '';
-  placeGhost(t);
+  const live = t && targets.has(t) && (!pending || pending.tile !== t);
+  hoverRing.visible = !!live;
+  if (live) hoverRing.position.set(t.position.x, t.position.y + 0.047, t.position.z);
+  stage.style.cursor = live ? 'pointer' : '';
 }
 function hover(x, y) { setHover(tileAt(x, y)); }
-
-const rotBtn = document.getElementById('rotate'), remBtn = document.getElementById('remove');
-function highlight(t, on) {
-  if (!t) return;
-  t.material.color.copy(t.userData.baseColor); if (on) t.material.color.lerp(new THREE.Color(0xf5c04a), 0.45);
-  const p = pieces.get(t);
-  if (p) p.mats.forEach(m => m.emissive.setHex(on ? 0x4a3208 : 0));
-}
-function select(t) {
-  highlight(selected, false);
-  selected = t || null;
-  highlight(selected, true);
-  selRing.visible = !!selected; hoverRing.visible = false;
-  if (selected) selRing.position.set(selected.position.x, selected.position.y + 0.046, selected.position.z);
-  refreshCard();
-}
-function refreshCard() {
-  const p = selected && pieces.get(selected);
-  selCoord.textContent = selected ? selected.userData.coord : '—';
-  selLabel.textContent = p ? `${CATS[p.cat]} ${SHAPES[p.shape].toLowerCase()}, turned ${p.rot * 90}°`
-    : selected ? (tool === 'select' ? 'Empty square' : `Empty: click to place a ${SHAPES[tool].toLowerCase()}`)
-    : tool === 'select' ? 'Nothing selected' : `Placing: ${CATS[cat].toLowerCase()} ${SHAPES[tool].toLowerCase()}, ${toolRot * 90}°`;
-  rotBtn.disabled = !p && tool === 'select';
-  remBtn.disabled = !p;
-}
-function pick(x, y) {
-  const t = tileAt(x, y);
-  if (t && tool !== 'select' && !pieces.has(t)) {
-    commit(); addPiece(t, cat, tool, toolRot, true); save();
-    placeGhost(t); select(t); return;
-  }
-  select(t && t !== selected ? t : null);
-}
-function rotateSel() {
-  const p = selected && pieces.get(selected);
-  if (p) {
-    commit(); p.rot = (p.rot + 1) % 4; p.target -= Math.PI / 2; save();
-  } else if (tool !== 'select') {
-    toolRot = (toolRot + 1) % 4;
-    if (ghost) ghost.rotation.y = -toolRot * Math.PI / 2;
-  }
-  refreshCard();
-}
-function removeSel() {
-  if (!selected || !pieces.has(selected)) return;
-  commit(); removePiece(selected); save(); select(selected); placeGhost(hovered);
-}
-function setTool(v) {
-  tool = v;
-  document.querySelectorAll('[data-tool]').forEach(b => { const on = b.dataset.tool === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  rebuildGhost(); refreshCard();
-}
-document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
-document.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => {
-  cat = b.dataset.cat;
-  document.querySelectorAll('[data-cat]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
-  if (tool === 'select') setTool('straight'); else { rebuildGhost(); refreshCard(); }
-}));
-rotBtn.addEventListener('click', rotateSel);
-remBtn.addEventListener('click', removeSel);
-undoBtn.addEventListener('click', undo);
-document.getElementById('examples').addEventListener('click', () => { commit(); load(EXAMPLES); save(); select(selected); });
-document.getElementById('clear').addEventListener('click', () => { if (!pieces.size) return; commit(); load([]); save(); select(selected); });
-
-let saved = null;
-try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (_) {}
-load(Array.isArray(saved) ? saved : EXAMPLES);
-refreshCard();
-
-/* ---------- toolbar ---------- */
-const btns = document.querySelectorAll('[data-view]');
-const spinBtn = document.getElementById('spin');
-btns.forEach(b => b.addEventListener('click', () => {
-  const v = b.dataset.view;
-  flyTo(VIEWS[v === 'reset' ? 'iso' : v]);
-  btns.forEach(x => x.classList.toggle('on', x === b && v !== 'reset'));
-  if (v === 'reset') { btns[0].classList.add('on'); setSpin(false); }
-}));
-function setSpin(on) { autoSpin = on; spinBtn.classList.toggle('on', on); spinBtn.setAttribute('aria-pressed', on); }
-spinBtn.addEventListener('click', () => setSpin(!autoSpin));
-stage.addEventListener('pointerdown', () => btns.forEach(x => x.classList.remove('on')));
-addEventListener('keydown', e => {
-  if (e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
-  const step = 0.08, k = e.key;
-  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
-  if (k === 'r' || k === 'R') { rotateSel(); return; }
-  if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); removeSel(); return; }
-  if (k === 'Escape') { setTool('select'); select(null); return; }
-  if (k === 'ArrowLeft') sph.theta -= step; else if (k === 'ArrowRight') sph.theta += step;
-  else if (k === 'ArrowUp') sph.phi -= step; else if (k === 'ArrowDown') sph.phi += step;
-  else if (k === '+' || k === '=') sph.r *= 0.9; else if (k === '-') sph.r *= 1.1;
-  else if (k === '1') flyTo(VIEWS.top); else if (k === '2') flyTo(VIEWS.front);
-  else if (k === '3') flyTo(VIEWS.side); else if (k === '0') flyTo(VIEWS.iso);
-  else return;
-  anim = k >= '0' && k <= '3' ? anim : null;
-});
 
 /* ---------- loop ---------- */
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  camera.fov = w < 600 ? 55 : 40;
+  camera.fov = w < 760 ? 58 : 40;
   camera.updateProjectionMatrix();
+  // back the default views off far enough that the board and depots fit the width too
+  const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+  const fit = Math.max(14.5, 4.9 / halfH);
+  VIEWS.iso.r = VIEWS.top.r = fit;
+  if (!framed) { sph.r = fit; framed = true; }
 }
 const ro = new ResizeObserver(resize); ro.observe(stage); resize();
 
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const proj = new THREE.Vector3();
 let prev = performance.now();
+function animatePiece(obj, now) {
+  const u = obj.userData;
+  u.drop *= 0.86;
+  obj.position.y = PIECE_Y + u.drop + (reduceMotion ? 0 : Math.sin(now / 750 + u.phase) * 0.012);
+  const d = u.target - obj.rotation.y;
+  obj.rotation.y = reduceMotion || Math.abs(d) < 1e-3 ? u.target : obj.rotation.y + d * 0.22;
+}
 function frameLoop(now) {
   const dt = Math.min(64, now - prev); prev = now;
   if (anim) {
@@ -666,26 +888,29 @@ function frameLoop(now) {
     sph.r = anim.from.r + (anim.to.r - anim.from.r) * k;
     target.lerpVectors(anim.from.tg, anim.to.tg, k);
     if (anim.t >= anim.dur) anim = null;
-  } else if (!mode) {
-    // orbit inertia after release
-    if (Math.abs(vel.theta) + Math.abs(vel.phi) > 1e-5) {
-      sph.theta += vel.theta; sph.phi += vel.phi;
-      vel.theta *= 0.92; vel.phi *= 0.92;
-    }
-    if (autoSpin) sph.theta += dt * 0.00025;
+  } else if (!mode && Math.abs(vel.theta) + Math.abs(vel.phi) > 1e-5) {
+    sph.theta += vel.theta; sph.phi += vel.phi;
+    vel.theta *= 0.92; vel.phi *= 0.92;
   }
   applyCamera();
-  for (const p of pieces.values()) {
-    p.drop *= 0.86;
-    p.obj.position.y = PIECE_Y + p.drop + (reduceMotion ? 0 : Math.sin(now / 750 + p.phase) * 0.012);
-    const d = p.target - p.obj.rotation.y;
-    p.obj.rotation.y = reduceMotion || Math.abs(d) < 1e-3 ? p.target : p.obj.rotation.y + d * 0.22;
+  for (const p of placed.values()) animatePiece(p.obj, now);
+  if (pending) {
+    animatePiece(pending.obj, now);
+    // keep the placement controls just below the piece on screen
+    proj.set(pending.tile.position.x, PIECE_Y, pending.tile.position.z).applyMatrix4(board.matrixWorld).project(camera);
+    const w = innerWidth, h = innerHeight, pw = placeEl.offsetWidth, ph = placeEl.offsetHeight;
+    const x = Math.min(w - pw / 2 - 8, Math.max(pw / 2 + 8, (proj.x + 1) / 2 * w));
+    const y = Math.min(h - ph - 70, Math.max(150, (1 - proj.y) / 2 * h + 48));
+    placeEl.style.left = x + 'px'; placeEl.style.top = y + 'px';
   }
-  if (ghost && ghost.visible && !reduceMotion) ghost.position.y = PIECE_Y + Math.sin(now / 750) * 0.012;
-  if (selRing.visible) selRing.material.opacity = 0.7 + 0.25 * Math.sin(now / 300);
+  const pulse = 0.55 + 0.3 * Math.sin(now / 320);
+  for (const m of marks.values()) if (m.visible) m.material.opacity = pulse;
   renderer.render(scene, camera);
   requestAnimationFrame(frameLoop);
 }
+
+/* ---------- start ---------- */
+if (restore()) refresh(); else newGame();
 requestAnimationFrame(frameLoop);
 }
 }
