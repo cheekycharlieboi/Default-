@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>7×7 Board</title>
-<meta name="claude:search" content="A 3D seven-by-seven game board on a dark table that you can orbit, pan and zoom like a CAD viewer. Drag to spin, right-drag to move, scroll to zoom, and use the view buttons for top, front, side and isometric views. Click a square to select it and see its coordinate.">
+<meta name="claude:search" content="A 3D seven-by-seven game board on a dark table that you can orbit, pan and zoom like a CAD viewer, with floating pipe and cable ladder pieces. Choose straight, 90 degree bend or tee pieces, click a square to place them, rotate them in 90 degree steps and remove them. Similar to a pipe-connecting puzzle board.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -37,8 +37,33 @@ button.on{background:var(--accent);color:#1a140a;border-color:var(--accent)}
 .help b{color:var(--ink);font-weight:600;white-space:nowrap}
 .sel{font-size:14px;min-width:170px;text-align:right}
 .sel strong{display:block;font:700 26px/1.1 Cinzel,Georgia,serif;color:var(--accent)}
+.palette{top:96px;left:16px;width:232px;display:grid;gap:8px;padding:12px}
+.pal-h{margin:0;font-size:12px;color:var(--muted)}
+.seg,.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg button{padding:0 8px}
+.tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;font-size:13px}
+.tools svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:5}
+.tools .ld{stroke-width:2.2}
+.acts{display:flex;gap:6px}
+.acts button{flex:1;padding:0 6px;font-size:13px}
+.sel .acts{margin-top:10px;justify-content:flex-end}
+.sel .acts button{flex:none}
+button:disabled{opacity:.4;cursor:default;border-color:var(--line)}
+kbd{font:600 11px/1 Inter,sans-serif;border:1px solid var(--line);border-radius:4px;padding:2px 4px;margin-left:4px;opacity:.75}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);z-index:1}
-@media(max-width:600px){.views{top:auto;bottom:16px;right:16px;left:16px;justify-content:center}.bottom{bottom:124px}.help{display:none}.sel{text-align:left;min-width:0}}
+@media(max-width:900px){.help{display:none}}
+@media(max-width:600px){
+  .title p{display:none}
+  .views{top:60px;left:16px;right:16px;justify-content:flex-start;gap:4px}
+  .views button{min-height:38px;padding:0 10px;font-size:13px}
+  .palette{top:auto;bottom:8px;left:8px;right:8px;width:auto;grid-template-columns:minmax(0,1fr);padding:8px}
+  .palette .pal-h{display:none}
+  .tools{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .tools svg{width:24px;height:24px}
+  .bottom{bottom:auto;top:116px;left:auto;right:8px}
+  .sel{text-align:left;min-width:0;padding:8px 10px}
+  .sel strong{font-size:20px}
+}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
@@ -60,15 +85,42 @@ button.on{background:var(--accent);color:#1a140a;border-color:var(--accent)}
   <button data-view="reset">Reset</button>
 </div>
 
+<div class="hud palette card" aria-label="Pieces">
+  <p class="pal-h">Category</p>
+  <div class="seg" role="group" aria-label="Category">
+    <button data-cat="pipe" class="on" aria-pressed="true">Pipe</button>
+    <button data-cat="ladder" aria-pressed="false">Cable ladder</button>
+  </div>
+  <p class="pal-h">Pick a piece, then click a square</p>
+  <div class="tools" role="group" aria-label="Tool">
+    <button data-tool="select" class="on" aria-pressed="true"><svg viewBox="0 0 34 34" class="ld"><path d="M9 4v24l7-6 5 9 4-2-5-9h9z"/></svg>Select</button>
+    <button data-tool="straight" aria-pressed="false"><svg viewBox="0 0 34 34"><path d="M17 1v32"/></svg>Straight</button>
+    <button data-tool="bend" aria-pressed="false"><svg viewBox="0 0 34 34"><path d="M17 1v6a10 10 0 0 0 10 10h6"/></svg>90° bend</button>
+    <button data-tool="tee" aria-pressed="false"><svg viewBox="0 0 34 34"><path d="M1 17h32M17 17v16"/></svg>Tee</button>
+  </div>
+  <div class="acts">
+    <button id="undo" disabled>Undo</button>
+    <button id="examples">Examples</button>
+    <button id="clear">Clear</button>
+  </div>
+</div>
+
 <div class="hud bottom">
   <div class="card help">
     <b>Left-drag</b><span>Orbit / spin</span>
     <b>Right-drag or Shift+drag</b><span>Pan / move</span>
     <b>Scroll or pinch</b><span>Zoom to cursor</span>
-    <b>Click a square</b><span>Select it</span>
-    <b>Double-click</b><span>Centre view on point</span>
+    <b>Click a square</b><span>Select or place a piece</span>
+    <b>R / Delete</b><span>Rotate 90° / remove piece</span>
+    <b>Ctrl+Z / Esc</b><span>Undo / back to Select</span>
   </div>
-  <div class="card sel" aria-live="polite"><span id="selLabel">Selected square</span><strong id="selCoord">—</strong></div>
+  <div class="card sel" aria-live="polite">
+    <span id="selLabel">Nothing selected</span><strong id="selCoord">—</strong>
+    <div class="acts">
+      <button id="rotate" disabled>Rotate 90°<kbd>R</kbd></button>
+      <button id="remove" disabled>Remove</button>
+    </div>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -355,12 +407,185 @@ stage.addEventListener('dblclick', e => {
   if (ray.ray.intersectPlane(ground, hit)) flyTo({ theta: sph.theta, phi: sph.phi, r: Math.max(LIMITS.rMin, sph.r * 0.7) }, hit);
 });
 
+/* ---------- pieces: pipes and cable ladder ----------
+   Every piece is built in a canonical orientation inside a 1×1 square, centred on the square,
+   with each connection ending exactly on the square's edge so neighbours line up.
+   Canonical connections: straight N–S, bend N–E, tee W–E–S. Rotation steps clockwise by 90°. */
+const CATS = { pipe: 'Pipe', ladder: 'Cable ladder' };
+const SHAPES = { straight: 'Straight', bend: '90° bend', tee: 'Tee' };
+const CANON = { straight: 'NS', bend: 'NE', tee: 'WES' };
+const PIECE_Y = FRAME_H + 0.08 + 0.24;               // hover height of every piece's centreline
+const DIR_ANGLE = { N: 0, E: -Math.PI / 2, S: Math.PI, W: Math.PI / 2 };
+const M = THREE.Mesh, MSM = THREE.MeshStandardMaterial;
+
+function makeMats(cat, ghost) {
+  const o = ghost ? { transparent: true, opacity: 0.45, depthWrite: false } : {};
+  return cat === 'pipe'
+    ? [new MSM({ color: 0x2f6f9f, metalness: 0.35, roughness: 0.38, ...o }),   // painted pipe
+       new MSM({ color: 0x9aa4ae, metalness: 0.75, roughness: 0.32, ...o })]   // steel flanges
+    : [new MSM({ color: 0xc7cdd3, metalness: 0.6, roughness: 0.4, ...o }),     // galvanised rails
+       new MSM({ color: 0x9aa3ab, metalness: 0.55, roughness: 0.5, ...o })];   // rungs
+}
+
+// pipe
+const PR = 0.12;
+function pipeArm(g, dir, mats, withPipe) {
+  const a = new THREE.Group(); a.rotation.y = DIR_ANGLE[dir];
+  if (withPipe) {
+    const c = new M(new THREE.CylinderGeometry(PR, PR, 0.5, 24), mats[0]);
+    c.rotation.x = Math.PI / 2; c.position.z = -0.25; a.add(c);
+  }
+  const f = new M(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 24), mats[1]);
+  f.rotation.x = Math.PI / 2; f.position.z = -0.475; a.add(f);
+  g.add(a);
+}
+function buildPipe(shape, mats) {
+  const g = new THREE.Group();
+  if (shape === 'bend') {
+    // swept 90° elbow, radius 0.5, centred on the square's NE corner
+    const holder = new THREE.Group(); holder.rotation.y = Math.PI; holder.position.set(0.5, 0, -0.5);
+    const t = new M(new THREE.TorusGeometry(0.5, PR, 18, 32, Math.PI / 2), mats[0]);
+    t.rotation.x = -Math.PI / 2; holder.add(t); g.add(holder);
+    pipeArm(g, 'N', mats, false); pipeArm(g, 'E', mats, false);
+  } else {
+    for (const d of CANON[shape]) pipeArm(g, d, mats, true);
+    if (shape === 'tee') g.add(new M(new THREE.SphereGeometry(PR * 1.02, 24, 16), mats[0]));
+  }
+  return g;
+}
+
+// cable ladder: two side rails 0.6 apart with rungs underneath
+const LW = 0.3, RH = 0.12, RT = 0.025;
+function rail(g, w, d, x, z, mat) {
+  const m = new M(new THREE.BoxGeometry(w, RH, d), mat); m.position.set(x, 0, z); g.add(m);
+}
+function arcRail(g, cx, cz, r, a0, a1, mat) {
+  const s = new THREE.Shape(), n = 20;
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + (a1 - a0) * i / n, R = r + RT / 2;
+    i ? s.lineTo(cx + R * Math.cos(a), -(cz + R * Math.sin(a))) : s.moveTo(cx + R * Math.cos(a), -(cz + R * Math.sin(a)));
+  }
+  for (let i = n; i >= 0; i--) {
+    const a = a0 + (a1 - a0) * i / n, R = r - RT / 2;
+    s.lineTo(cx + R * Math.cos(a), -(cz + R * Math.sin(a)));
+  }
+  const m = new M(new THREE.ExtrudeGeometry(s, { depth: RH, bevelEnabled: false, curveSegments: 4 }), mat);
+  m.rotation.x = -Math.PI / 2; m.position.y = -RH / 2; g.add(m);
+}
+function rung(g, x, z, len, ang, mat) {
+  const m = new M(new THREE.BoxGeometry(len, 0.02, 0.035), mat);
+  m.position.set(x, -RH / 2 + 0.015, z); m.rotation.y = ang; g.add(m);
+}
+function buildLadder(shape, [railM, rungM]) {
+  const g = new THREE.Group();
+  if (shape === 'straight') {
+    rail(g, RT, 1, -LW, 0, railM); rail(g, RT, 1, LW, 0, railM);
+    for (const z of [-0.4, -0.2, 0, 0.2, 0.4]) rung(g, 0, z, LW * 2, 0, rungM);
+  } else if (shape === 'bend') {
+    arcRail(g, 0.5, -0.5, 0.5 - LW, Math.PI / 2, Math.PI, railM);
+    arcRail(g, 0.5, -0.5, 0.5 + LW, Math.PI / 2, Math.PI, railM);
+    for (let i = 0; i < 5; i++) {
+      const a = Math.PI / 2 + (i + 0.5) / 5 * Math.PI / 2;
+      rung(g, 0.5 + 0.5 * Math.cos(a), -0.5 + 0.5 * Math.sin(a), LW * 2, -a, rungM);
+    }
+  } else {
+    rail(g, 1, RT, 0, -LW, railM);                                     // continuous back rail
+    arcRail(g, -0.5, 0.5, 0.5 - LW, -Math.PI / 2, 0, railM);           // inside corners to the branch
+    arcRail(g, 0.5, 0.5, 0.5 - LW, Math.PI, Math.PI * 1.5, railM);
+    for (const x of [-0.4, -0.2, 0, 0.2, 0.4]) rung(g, x, 0, LW * 2, Math.PI / 2, rungM);
+    rung(g, 0, 0.42, LW * 2, 0, rungM);
+  }
+  return g;
+}
+
+function buildPiece(cat, shape, ghost) {
+  const mats = makeMats(cat, ghost);
+  const obj = cat === 'pipe' ? buildPipe(shape, mats) : buildLadder(shape, mats);
+  obj.traverse(o => { if (o.isMesh) o.castShadow = !ghost; });
+  return { obj, mats };
+}
+function disposePiece(obj) {
+  obj.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+}
+
+/* ---------- board state ---------- */
+const pieces = new Map();                                   // tile -> piece
+const tileByCoord = Object.fromEntries(tiles.map(t => [t.userData.coord, t]));
+const EXAMPLES = [
+  ['B6', 'pipe', 'bend', 1], ['C6', 'pipe', 'straight', 1], ['D6', 'pipe', 'tee', 0],
+  ['E6', 'pipe', 'straight', 1], ['F6', 'pipe', 'bend', 2], ['D5', 'pipe', 'straight', 0],
+  ['B3', 'ladder', 'bend', 1], ['C3', 'ladder', 'straight', 1], ['D3', 'ladder', 'tee', 0],
+  ['E3', 'ladder', 'straight', 1], ['F3', 'ladder', 'bend', 2], ['B2', 'ladder', 'straight', 0],
+  ['D2', 'ladder', 'straight', 0], ['F2', 'ladder', 'straight', 0],
+];
+const KEY = 'board7x7-pieces-v1';
+
+function addPiece(tile, cat, shape, rot, drop) {
+  const { obj, mats } = buildPiece(cat, shape, false);
+  const ang = -rot * Math.PI / 2;
+  obj.position.set(tile.position.x, PIECE_Y, tile.position.z);
+  obj.rotation.y = ang;
+  obj.userData.tile = tile;
+  board.add(obj);
+  pieces.set(tile, { cat, shape, rot, obj, mats, target: ang, phase: Math.random() * 6.28, drop: drop && !reduceMotion ? 0.8 : 0 });
+}
+function removePiece(tile) {
+  const p = pieces.get(tile); if (!p) return;
+  board.remove(p.obj); disposePiece(p.obj); pieces.delete(tile);
+}
+const serialize = () => [...pieces].map(([t, p]) => [t.userData.coord, p.cat, p.shape, p.rot]);
+function load(list) {
+  for (const t of [...pieces.keys()]) removePiece(t);
+  for (const e of list) {
+    if (!Array.isArray(e)) continue;
+    const [coord, cat, shape, rot] = e, t = tileByCoord[coord];
+    if (t && CATS[cat] && SHAPES[shape] && [0, 1, 2, 3].includes(rot) && !pieces.has(t)) addPiece(t, cat, shape, rot, false);
+  }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(serialize())); } catch (_) {} }
+
+const undoStack = [];
+const undoBtn = document.getElementById('undo');
+function commit() {
+  undoStack.push(JSON.stringify(serialize()));
+  if (undoStack.length > 60) undoStack.shift();
+  undoBtn.disabled = false;
+}
+function undo() {
+  if (!undoStack.length) return;
+  load(JSON.parse(undoStack.pop()));
+  undoBtn.disabled = !undoStack.length;
+  save(); select(selected);
+}
+
+/* ---------- tools, ghost preview ---------- */
+let cat = 'pipe', tool = 'select', toolRot = 0, ghost = null;
+function rebuildGhost() {
+  if (ghost) { board.remove(ghost); disposePiece(ghost); ghost = null; }
+  if (tool === 'select') return;
+  ghost = buildPiece(cat, tool, true).obj;
+  ghost.visible = false; ghost.rotation.y = -toolRot * Math.PI / 2;
+  board.add(ghost);
+  placeGhost(hovered);
+}
+function placeGhost(t) {
+  if (!ghost) return;
+  ghost.visible = !!t && !pieces.has(t);
+  if (ghost.visible) ghost.position.set(t.position.x, PIECE_Y, t.position.z);
+}
+
 /* ---------- hover & select ---------- */
 let hovered = null, selected = null;
 function tileAt(x, y) {
   setNdc(x, y);
-  const hit = ray.intersectObjects(tiles, false)[0];
-  return hit ? hit.object : null;
+  const objs = [...tiles, ...[...pieces.values()].map(p => p.obj)];
+  for (const h of ray.intersectObjects(objs, true)) {
+    for (let o = h.object; o; o = o.parent) {
+      if (o.userData.tile) return o.userData.tile;
+      if (o.userData.coord) return o;
+    }
+  }
+  return null;
 }
 function setHover(t) {
   if (hovered === t) return;
@@ -368,22 +593,77 @@ function setHover(t) {
   hoverRing.visible = !!t && t !== selected;
   if (t) hoverRing.position.set(t.position.x, t.position.y + 0.045, t.position.z);
   stage.style.cursor = t ? 'pointer' : '';
+  placeGhost(t);
 }
 function hover(x, y) { setHover(tileAt(x, y)); }
+
+const rotBtn = document.getElementById('rotate'), remBtn = document.getElementById('remove');
+function highlight(t, on) {
+  if (!t) return;
+  t.material.color.copy(t.userData.baseColor).multiplyScalar(on ? 1.25 : 1);
+  const p = pieces.get(t);
+  if (p) p.mats.forEach(m => m.emissive.setHex(on ? 0x4a3208 : 0));
+}
+function select(t) {
+  highlight(selected, false);
+  selected = t || null;
+  highlight(selected, true);
+  selRing.visible = !!selected; hoverRing.visible = false;
+  if (selected) selRing.position.set(selected.position.x, selected.position.y + 0.046, selected.position.z);
+  refreshCard();
+}
+function refreshCard() {
+  const p = selected && pieces.get(selected);
+  selCoord.textContent = selected ? selected.userData.coord : '—';
+  selLabel.textContent = p ? `${CATS[p.cat]} ${SHAPES[p.shape].toLowerCase()}, turned ${p.rot * 90}°`
+    : selected ? (tool === 'select' ? 'Empty square' : `Empty: click to place a ${SHAPES[tool].toLowerCase()}`)
+    : tool === 'select' ? 'Nothing selected' : `Placing: ${CATS[cat].toLowerCase()} ${SHAPES[tool].toLowerCase()}, ${toolRot * 90}°`;
+  rotBtn.disabled = !p && tool === 'select';
+  remBtn.disabled = !p;
+}
 function pick(x, y) {
   const t = tileAt(x, y);
-  if (selected) selected.material.color.copy(selected.userData.baseColor);
-  if (!t || t === selected) {
-    selected = null; selRing.visible = false; selCoord.textContent = '—'; selLabel.textContent = 'Selected square';
-    return;
+  if (t && tool !== 'select' && !pieces.has(t)) {
+    commit(); addPiece(t, cat, tool, toolRot, true); save();
+    placeGhost(t); select(t); return;
   }
-  selected = t;
-  t.material.color.copy(t.userData.baseColor).multiplyScalar(1.25);
-  selRing.visible = true; hoverRing.visible = false;
-  selRing.position.set(t.position.x, t.position.y + 0.046, t.position.z);
-  selCoord.textContent = t.userData.coord;
-  selLabel.textContent = `Row ${t.userData.row + 1}, column ${FILES[t.userData.col]}`;
+  select(t && t !== selected ? t : null);
 }
+function rotateSel() {
+  const p = selected && pieces.get(selected);
+  if (p) {
+    commit(); p.rot = (p.rot + 1) % 4; p.target -= Math.PI / 2; save();
+  } else if (tool !== 'select') {
+    toolRot = (toolRot + 1) % 4;
+    if (ghost) ghost.rotation.y = -toolRot * Math.PI / 2;
+  }
+  refreshCard();
+}
+function removeSel() {
+  if (!selected || !pieces.has(selected)) return;
+  commit(); removePiece(selected); save(); select(selected); placeGhost(hovered);
+}
+function setTool(v) {
+  tool = v;
+  document.querySelectorAll('[data-tool]').forEach(b => { const on = b.dataset.tool === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  rebuildGhost(); refreshCard();
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+document.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => {
+  cat = b.dataset.cat;
+  document.querySelectorAll('[data-cat]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  if (tool === 'select') setTool('straight'); else { rebuildGhost(); refreshCard(); }
+}));
+rotBtn.addEventListener('click', rotateSel);
+remBtn.addEventListener('click', removeSel);
+undoBtn.addEventListener('click', undo);
+document.getElementById('examples').addEventListener('click', () => { commit(); load(EXAMPLES); save(); select(selected); });
+document.getElementById('clear').addEventListener('click', () => { if (!pieces.size) return; commit(); load([]); save(); select(selected); });
+
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (_) {}
+load(Array.isArray(saved) ? saved : EXAMPLES);
+refreshCard();
 
 /* ---------- toolbar ---------- */
 const btns = document.querySelectorAll('[data-view]');
@@ -400,6 +680,10 @@ stage.addEventListener('pointerdown', () => btns.forEach(x => x.classList.remove
 addEventListener('keydown', e => {
   if (e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
   const step = 0.08, k = e.key;
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if (k === 'r' || k === 'R') { rotateSel(); return; }
+  if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); removeSel(); return; }
+  if (k === 'Escape') { setTool('select'); select(null); return; }
   if (k === 'ArrowLeft') sph.theta -= step; else if (k === 'ArrowRight') sph.theta += step;
   else if (k === 'ArrowUp') sph.phi -= step; else if (k === 'ArrowDown') sph.phi += step;
   else if (k === '+' || k === '=') sph.r *= 0.9; else if (k === '-') sph.r *= 1.1;
@@ -440,6 +724,13 @@ function frameLoop(now) {
     if (autoSpin) sph.theta += dt * 0.00025;
   }
   applyCamera();
+  for (const p of pieces.values()) {
+    p.drop *= 0.86;
+    p.obj.position.y = PIECE_Y + p.drop + (reduceMotion ? 0 : Math.sin(now / 750 + p.phase) * 0.012);
+    const d = p.target - p.obj.rotation.y;
+    p.obj.rotation.y = reduceMotion || Math.abs(d) < 1e-3 ? p.target : p.obj.rotation.y + d * 0.22;
+  }
+  if (ghost && ghost.visible && !reduceMotion) ghost.position.y = PIECE_Y + Math.sin(now / 750) * 0.012;
   if (selRing.visible) selRing.material.opacity = 0.7 + 0.25 * Math.sin(now / 300);
   renderer.render(scene, camera);
   requestAnimationFrame(frameLoop);
