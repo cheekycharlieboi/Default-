@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7×7 Board</title>
+<meta name="claude:search" content="A 3D seven-by-seven game board on a dark table that you can orbit, pan and zoom like a CAD viewer. Drag to spin, right-drag to move, scroll to zoom, and use the view buttons for top, front, side and isometric views. Click a square to select it and see its coordinate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet games-table, lamp-lit, crafted.
+   IDEA: a wooden board on a felt table under a single lamp, inspected like a part in a CAD viewport.
+   PICTURE: the board itself, full screen, with a view cube toolbar like a modelling tool.
+   COLOUR and TYPE: deep green-black felt, walnut and maple, brass accent #d9a441; Cinzel titles, Inter labels.
+   LAYOUT: full-bleed 3D canvas; title top-left, view toolbar top-right, help and selection readout along the bottom. */
+:root{color-scheme:light dark;--bg:light-dark(#2b3a33,#0f1613);--ink:#f2ead9;--muted:#b9b09c;--panel:rgba(15,20,18,.72);--line:rgba(242,234,217,.16);--accent:#d9a441}
+:root[data-theme=light]{color-scheme:light;--bg:#2b3a33}:root[data-theme=dark]{color-scheme:dark;--bg:#0f1613}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
+#stage.dragging{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;pointer-events:none;z-index:2}
+.hud>*{pointer-events:auto}
+.title{top:16px;left:16px}
+h1{font:700 clamp(24px,3.4vw,34px)/1.05 Cinzel,Georgia,serif;margin:0;letter-spacing:.02em;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.title p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.views{top:16px;right:16px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:calc(100vw - 32px)}
+button{font:500 14px/1 Inter,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:border-color .15s,background .15s}
+button:hover{border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{background:var(--accent);color:#1a140a;border-color:var(--accent)}
+.bottom{left:16px;right:16px;bottom:16px;display:flex;gap:10px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.help{display:grid;grid-template-columns:auto auto;gap:2px 14px;font-size:13px;color:var(--muted)}
+.help b{color:var(--ink);font-weight:600;white-space:nowrap}
+.sel{font-size:14px;min-width:170px;text-align:right}
+.sel strong{display:block;font:700 26px/1.1 Cinzel,Georgia,serif;color:var(--accent)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);z-index:1}
+@media(max-width:600px){.views{top:auto;bottom:16px;right:16px;left:16px;justify-content:center}.bottom{bottom:124px}.help{display:none}.sel{text-align:left;min-width:0}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<div id="loading">Setting up the table…</div>
+<div id="stage" aria-label="3D game board viewport"></div>
+
+<div class="hud title">
+  <h1>7 × 7 Board</h1>
+  <p>Spin it, move it, zoom in, like a CAD model</p>
+</div>
+
+<div class="hud views" role="toolbar" aria-label="Camera views">
+  <button data-view="iso" class="on">Iso</button>
+  <button data-view="top">Top</button>
+  <button data-view="front">Front</button>
+  <button data-view="side">Side</button>
+  <button id="spin" aria-pressed="false">Auto-spin</button>
+  <button data-view="reset">Reset</button>
+</div>
+
+<div class="hud bottom">
+  <div class="card help">
+    <b>Left-drag</b><span>Orbit / spin</span>
+    <b>Right-drag or Shift+drag</b><span>Pan / move</span>
+    <b>Scroll or pinch</b><span>Zoom to cursor</span>
+    <b>Click a square</b><span>Select it</span>
+    <b>Double-click</b><span>Centre view on point</span>
+  </div>
+  <div class="card sel" aria-live="polite"><span id="selLabel">Selected square</span><strong id="selCoord">—</strong></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const N = 7, TILE = 1, GAP = 0.04, BORDER = 0.7;
+const HALF = N * TILE / 2;
+const stage = document.getElementById('stage');
+const selCoord = document.getElementById('selCoord');
+const selLabel = document.getElementById('selLabel');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+if (!window.THREE) {
+  document.getElementById('loading').textContent = '3D library could not load. Check your connection and reload.';
+} else {
+document.getElementById('loading').remove();
+
+/* ---------- renderer, scene, camera ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0f1613);
+scene.fog = new THREE.Fog(0x0f1613, 30, 70);
+
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+
+/* ---------- lights ---------- */
+scene.add(new THREE.HemisphereLight(0xfff1d6, 0x1b2a22, 0.55));
+const lamp = new THREE.DirectionalLight(0xffe2b0, 1.15);
+lamp.position.set(6, 14, 8);
+lamp.castShadow = true;
+lamp.shadow.mapSize.set(2048, 2048);
+Object.assign(lamp.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
+lamp.shadow.bias = -0.0005;
+scene.add(lamp);
+const rim = new THREE.DirectionalLight(0x9fc4ff, 0.25);
+rim.position.set(-8, 6, -10);
+scene.add(rim);
+
+/* ---------- procedural textures ---------- */
+function woodTexture(base, grain, w = 512, h = 512, streaks = 90) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < streaks; i++) {
+    const y = Math.random() * h, amp = 2 + Math.random() * 6, f = 0.005 + Math.random() * 0.02;
+    g.strokeStyle = grain; g.globalAlpha = 0.05 + Math.random() * 0.12; g.lineWidth = 0.5 + Math.random() * 2.2;
+    g.beginPath();
+    for (let x = 0; x <= w; x += 8) g.lineTo(x, y + Math.sin(x * f + i) * amp);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+function feltTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); const img = g.createImageData(256, 256);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = 18 + Math.random() * 14;
+    img.data[i] = n * 0.55; img.data[i + 1] = n * 1.05 + 8; img.data[i + 2] = n * 0.8; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(12, 12); t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+
+/* ---------- table ---------- */
+const table = new THREE.Mesh(
+  new THREE.CircleGeometry(40, 64),
+  new THREE.MeshStandardMaterial({ map: feltTexture(), roughness: 1 })
+);
+table.rotation.x = -Math.PI / 2;
+table.receiveShadow = true;
+scene.add(table);
+
+/* ---------- board frame ---------- */
+const board = new THREE.Group();
+scene.add(board);
+const FRAME_W = N * TILE + BORDER * 2, FRAME_H = 0.45;
+const walnut = new THREE.MeshStandardMaterial({ map: woodTexture('#4a2c18', '#1d0f06'), roughness: 0.55, metalness: 0.05 });
+const frame = new THREE.Mesh(new THREE.BoxGeometry(FRAME_W, FRAME_H, FRAME_W), walnut);
+frame.position.y = FRAME_H / 2;
+frame.castShadow = frame.receiveShadow = true;
+board.add(frame);
+
+// brass inlay line around the playing field
+const brass = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 0.85, roughness: 0.3 });
+const inlayOuter = HALF + 0.14, inlayW = 0.05;
+[[0, inlayOuter, FRAME_W - BORDER * 2 + 0.33, inlayW], [0, -inlayOuter, FRAME_W - BORDER * 2 + 0.33, inlayW],
+ [inlayOuter, 0, inlayW, FRAME_W - BORDER * 2 + 0.33], [-inlayOuter, 0, inlayW, FRAME_W - BORDER * 2 + 0.33]]
+  .forEach(([x, z, w, d]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), brass);
+    m.position.set(x, FRAME_H + 0.006, z); board.add(m);
+  });
+
+/* ---------- coordinate labels on the rim ---------- */
+function labelMesh(text) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e8c98a'; g.font = '700 84px Cinzel, Georgia, serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 64, 70);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42),
+    new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.4, metalness: 0.4 }));
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+const FILES = 'ABCDEFG';
+const labelOff = HALF + BORDER * 0.55;
+for (let i = 0; i < N; i++) {
+  const p = -HALF + TILE * (i + 0.5);
+  for (const s of [1, -1]) {
+    const f = labelMesh(FILES[i]); f.position.set(p, FRAME_H + 0.003, s * labelOff);
+    if (s < 0) f.rotation.z = Math.PI; board.add(f);
+    const r = labelMesh(String(i + 1)); r.position.set(s * labelOff, FRAME_H + 0.003, -p);
+    if (s < 0) r.rotation.z = Math.PI; board.add(r);
+  }
+}
+
+/* ---------- tiles ---------- */
+const lightWood = woodTexture('#d9b98a', '#8a6236', 256, 256, 40);
+const darkWood = woodTexture('#7a4f2c', '#2e1a0c', 256, 256, 40);
+const tiles = [];
+const tileGeo = new THREE.BoxGeometry(TILE - GAP, 0.08, TILE - GAP);
+for (let row = 0; row < N; row++) {
+  for (let col = 0; col < N; col++) {
+    const isLight = (row + col) % 2 === 0;
+    const mat = new THREE.MeshStandardMaterial({ map: isLight ? lightWood : darkWood, roughness: 0.6, metalness: 0.02 });
+    const t = new THREE.Mesh(tileGeo, mat);
+    t.position.set(-HALF + TILE * (col + 0.5), FRAME_H + 0.04, HALF - TILE * (row + 0.5));
+    t.castShadow = false; t.receiveShadow = true;
+    t.userData = { row, col, coord: FILES[col] + (row + 1), baseY: t.position.y, baseColor: mat.color.clone() };
+    board.add(t); tiles.push(t);
+  }
+}
+
+// hover outline + selection marker
+const hoverRing = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.46, 4, 1, Math.PI / 4),
+  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }));
+hoverRing.rotation.x = -Math.PI / 2; hoverRing.scale.setScalar(1.28); hoverRing.visible = false; board.add(hoverRing);
+const selRing = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.47, 4, 1, Math.PI / 4),
+  new THREE.MeshBasicMaterial({ color: 0xd9a441, transparent: true, opacity: 0.95, depthWrite: false }));
+selRing.rotation.x = -Math.PI / 2; selRing.scale.setScalar(1.28); selRing.visible = false; board.add(selRing);
+
+/* ---------- CAD-style camera controller ---------- */
+const target = new THREE.Vector3(0, FRAME_H, 0);
+const sph = { theta: Math.PI / 4, phi: 0.95, r: 13 };        // azimuth, polar, distance
+const vel = { theta: 0, phi: 0 };                              // orbit inertia
+const LIMITS = { rMin: 3, rMax: 40, phiMin: 0.001, phiMax: Math.PI / 2 - 0.02 };
+let anim = null, autoSpin = false;
+
+const VIEWS = {
+  iso:   { theta: Math.PI / 4, phi: 0.95, r: 13 },
+  top:   { theta: 0, phi: 0.001, r: 13 },
+  front: { theta: 0, phi: Math.PI / 2 - 0.08, r: 12 },
+  side:  { theta: Math.PI / 2, phi: Math.PI / 2 - 0.08, r: 12 },
+};
+
+function applyCamera() {
+  sph.phi = Math.min(LIMITS.phiMax, Math.max(LIMITS.phiMin, sph.phi));
+  sph.r = Math.min(LIMITS.rMax, Math.max(LIMITS.rMin, sph.r));
+  const sp = Math.sin(sph.phi);
+  camera.position.set(
+    target.x + sph.r * sp * Math.sin(sph.theta),
+    target.y + sph.r * Math.cos(sph.phi),
+    target.z + sph.r * sp * Math.cos(sph.theta));
+  camera.up.set(0, 1, 0);
+  camera.lookAt(target);
+}
+
+function flyTo(v, tgt = new THREE.Vector3(0, FRAME_H, 0)) {
+  vel.theta = vel.phi = 0;
+  // take the shortest way round
+  let dT = (v.theta - sph.theta) % (Math.PI * 2);
+  if (dT > Math.PI) dT -= Math.PI * 2; if (dT < -Math.PI) dT += Math.PI * 2;
+  anim = { t: 0, dur: reduceMotion ? 1 : 650,
+    from: { theta: sph.theta, phi: sph.phi, r: sph.r, tg: target.clone() },
+    to: { theta: sph.theta + dT, phi: v.phi, r: v.r, tg: tgt } };
+}
+
+function panBy(dx, dy) {
+  // move the target in the camera's screen plane; scale so the board tracks the cursor
+  const h = renderer.domElement.clientHeight;
+  const worldPerPx = 2 * sph.r * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / h;
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+  const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+  target.addScaledVector(right, -dx * worldPerPx).addScaledVector(up, dy * worldPerPx);
+  target.x = Math.max(-15, Math.min(15, target.x));
+  target.z = Math.max(-15, Math.min(15, target.z));
+  target.y = Math.max(-2, Math.min(8, target.y));
+}
+
+const ndc = new THREE.Vector2(), ray = new THREE.Raycaster();
+const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -FRAME_H);
+function setNdc(x, y) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+}
+function zoomAt(factor, x, y) {
+  // zoom toward the point under the cursor, like CAD tools
+  setNdc(x, y);
+  const hit = new THREE.Vector3();
+  const oldR = sph.r;
+  sph.r = Math.min(LIMITS.rMax, Math.max(LIMITS.rMin, sph.r * factor));
+  if (ray.ray.intersectPlane(ground, hit)) {
+    const k = 1 - sph.r / oldR;
+    target.lerp(hit, k);
+  }
+  anim = null;
+}
+
+/* ---------- pointer input ---------- */
+const pointers = new Map();
+let mode = null, last = { x: 0, y: 0 }, moved = 0, pinch = null;
+
+stage.addEventListener('contextmenu', e => e.preventDefault());
+stage.addEventListener('pointerdown', e => {
+  stage.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  anim = null; vel.theta = vel.phi = 0; moved = 0;
+  if (pointers.size === 1) {
+    mode = (e.button === 2 || e.button === 1 || e.shiftKey) ? 'pan' : 'orbit';
+    last = { x: e.clientX, y: e.clientY };
+  } else if (pointers.size === 2) {
+    mode = 'pinch'; pinch = pinchState();
+  }
+  stage.classList.add('dragging');
+});
+function pinchState() {
+  const [a, b] = [...pointers.values()];
+  return { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+}
+stage.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) { hover(e.clientX, e.clientY); return; }
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (mode === 'pinch' && pointers.size === 2) {
+    const p = pinchState();
+    if (pinch.d > 0) zoomAt(pinch.d / p.d, p.cx, p.cy);
+    panBy(p.cx - pinch.cx, p.cy - pinch.cy);
+    pinch = p; moved += 10; return;
+  }
+  const dx = e.clientX - last.x, dy = e.clientY - last.y;
+  last = { x: e.clientX, y: e.clientY };
+  moved += Math.abs(dx) + Math.abs(dy);
+  if (mode === 'orbit') {
+    const k = 2 * Math.PI / renderer.domElement.clientHeight;
+    vel.theta = -dx * k; vel.phi = -dy * k;
+    sph.theta += vel.theta; sph.phi += vel.phi;
+  } else if (mode === 'pan') panBy(dx, dy);
+});
+function endPointer(e) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  if (pointers.size === 0) {
+    if (moved < 5 && mode !== 'pinch') pick(e.clientX, e.clientY);
+    if (mode !== 'orbit' || reduceMotion) vel.theta = vel.phi = 0;
+    mode = null; stage.classList.remove('dragging');
+  } else if (pointers.size === 1) {
+    const [p] = pointers.values(); last = { ...p }; mode = 'orbit'; vel.theta = vel.phi = 0;
+  }
+}
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
+stage.addEventListener('pointerleave', () => { if (!pointers.size) setHover(null); });
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+  zoomAt(Math.exp(dy * 0.0012), e.clientX, e.clientY);
+}, { passive: false });
+stage.addEventListener('dblclick', e => {
+  setNdc(e.clientX, e.clientY);
+  const hit = new THREE.Vector3();
+  if (ray.ray.intersectPlane(ground, hit)) flyTo({ theta: sph.theta, phi: sph.phi, r: Math.max(LIMITS.rMin, sph.r * 0.7) }, hit);
+});
+
+/* ---------- hover & select ---------- */
+let hovered = null, selected = null;
+function tileAt(x, y) {
+  setNdc(x, y);
+  const hit = ray.intersectObjects(tiles, false)[0];
+  return hit ? hit.object : null;
+}
+function setHover(t) {
+  if (hovered === t) return;
+  hovered = t;
+  hoverRing.visible = !!t && t !== selected;
+  if (t) hoverRing.position.set(t.position.x, t.position.y + 0.045, t.position.z);
+  stage.style.cursor = t ? 'pointer' : '';
+}
+function hover(x, y) { setHover(tileAt(x, y)); }
+function pick(x, y) {
+  const t = tileAt(x, y);
+  if (selected) selected.material.color.copy(selected.userData.baseColor);
+  if (!t || t === selected) {
+    selected = null; selRing.visible = false; selCoord.textContent = '—'; selLabel.textContent = 'Selected square';
+    return;
+  }
+  selected = t;
+  t.material.color.copy(t.userData.baseColor).multiplyScalar(1.25);
+  selRing.visible = true; hoverRing.visible = false;
+  selRing.position.set(t.position.x, t.position.y + 0.046, t.position.z);
+  selCoord.textContent = t.userData.coord;
+  selLabel.textContent = `Row ${t.userData.row + 1}, column ${FILES[t.userData.col]}`;
+}
+
+/* ---------- toolbar ---------- */
+const btns = document.querySelectorAll('[data-view]');
+const spinBtn = document.getElementById('spin');
+btns.forEach(b => b.addEventListener('click', () => {
+  const v = b.dataset.view;
+  flyTo(VIEWS[v === 'reset' ? 'iso' : v]);
+  btns.forEach(x => x.classList.toggle('on', x === b && v !== 'reset'));
+  if (v === 'reset') { btns[0].classList.add('on'); setSpin(false); }
+}));
+function setSpin(on) { autoSpin = on; spinBtn.classList.toggle('on', on); spinBtn.setAttribute('aria-pressed', on); }
+spinBtn.addEventListener('click', () => setSpin(!autoSpin));
+stage.addEventListener('pointerdown', () => btns.forEach(x => x.classList.remove('on')));
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
+  const step = 0.08, k = e.key;
+  if (k === 'ArrowLeft') sph.theta -= step; else if (k === 'ArrowRight') sph.theta += step;
+  else if (k === 'ArrowUp') sph.phi -= step; else if (k === 'ArrowDown') sph.phi += step;
+  else if (k === '+' || k === '=') sph.r *= 0.9; else if (k === '-') sph.r *= 1.1;
+  else if (k === '1') flyTo(VIEWS.top); else if (k === '2') flyTo(VIEWS.front);
+  else if (k === '3') flyTo(VIEWS.side); else if (k === '0') flyTo(VIEWS.iso);
+  else return;
+  anim = k >= '0' && k <= '3' ? anim : null;
+});
+
+/* ---------- loop ---------- */
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = w < 600 ? 55 : 40;
+  camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize); ro.observe(stage); resize();
+
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+let prev = performance.now();
+function frameLoop(now) {
+  const dt = Math.min(64, now - prev); prev = now;
+  if (anim) {
+    anim.t += dt;
+    const k = ease(Math.min(1, anim.t / anim.dur));
+    sph.theta = anim.from.theta + (anim.to.theta - anim.from.theta) * k;
+    sph.phi = anim.from.phi + (anim.to.phi - anim.from.phi) * k;
+    sph.r = anim.from.r + (anim.to.r - anim.from.r) * k;
+    target.lerpVectors(anim.from.tg, anim.to.tg, k);
+    if (anim.t >= anim.dur) anim = null;
+  } else if (!mode) {
+    // orbit inertia after release
+    if (Math.abs(vel.theta) + Math.abs(vel.phi) > 1e-5) {
+      sph.theta += vel.theta; sph.phi += vel.phi;
+      vel.theta *= 0.92; vel.phi *= 0.92;
+    }
+    if (autoSpin) sph.theta += dt * 0.00025;
+  }
+  applyCamera();
+  if (selRing.visible) selRing.material.opacity = 0.7 + 0.25 * Math.sin(now / 300);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frameLoop);
+}
+requestAnimationFrame(frameLoop);
+}
+}
+</script>
+</body>
+</html>
