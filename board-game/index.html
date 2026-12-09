@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>7×7 Board</title>
-<meta name="claude:search" content="A 3D dice-drafting board game on a seven-by-seven grid you can spin, pan and zoom like a CAD model. Each round six dice show pipe and cable ladder pieces, including transitions and a tray-over-pipe cross; place each one, rotating or mirroring it, so it joins a depot at the board edge or your existing network. Seven rounds, with an Armstrong logo block in the centre. A roll-and-write style route-building puzzle.">
+<meta name="claude:search" content="A 3D dice-drafting board game on a seven-by-seven grid you can spin, pan and zoom like a CAD model, scored at the end for connected depots, longest pipe and ladder runs, filled centre squares and open ends. Each round six dice show pipe and cable ladder pieces, including transitions and a tray-over-pipe cross; place each one, rotating or mirroring it, so it joins a depot at the board edge or your existing network. Seven rounds, with an Armstrong logo block in the centre. A roll-and-write style route-building puzzle.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -65,9 +65,14 @@ button.primary{background:var(--accent);color:#1a140a;border-color:var(--accent)
 .sheet{background:#1b1f23;border:1px solid var(--line);border-radius:16px;padding:24px;width:min(420px,100%)}
 .sheet h2{font:700 30px/1.05 Cinzel,Georgia,serif;margin:0 0 6px}
 .sheet p{color:var(--muted);margin:0 0 16px}
-.sheet dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:0 0 20px}
-.sheet dt{color:var(--muted)}
-.sheet dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.sheet dl{display:grid;grid-template-columns:1fr auto;gap:8px 0;margin:0 0 20px}
+.sheet dd{padding-left:16px}
+.sheet dt{color:var(--ink)}
+.sheet dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;font-size:18px}
+.sheet dt small{display:block;font-size:13px;color:#8d939a}
+.sheet dd.neg{color:#ef7d7a}
+.sheet .total{border-top:1px solid var(--line);padding-top:12px;margin-top:4px;color:var(--ink);font-weight:700}
+.sheet dd.total{font:700 34px/1 Cinzel,Georgia,serif;color:var(--accent)}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);z-index:1}
 
 @media(max-width:1100px){.hint{display:none}}
@@ -110,7 +115,7 @@ button.primary{background:var(--accent);color:#1a140a;border-color:var(--accent)
 <div id="over" role="dialog" aria-modal="true" aria-labelledby="overTitle">
   <div class="sheet">
     <h2 id="overTitle">Game over</h2>
-    <p>All 7 rounds are played. Scoring will be added once the rules are set; here is what you built.</p>
+    <p>All 7 rounds are played. Here is how your layout scores.</p>
     <dl id="stats"></dl>
     <div class="acts"><button id="review">View board</button><button id="newGame" class="primary">New game</button></div>
   </div>
@@ -168,29 +173,6 @@ scene.add(floor);
 const board = new THREE.Group();
 scene.add(board);
 const FRAME_H = 0.45;                                   // height of the playing surface
-
-/* ---------- coordinate labels, outside the depots ---------- */
-function labelMesh(text) {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d');
-  g.fillStyle = '#c9ced4'; g.font = '700 84px Cinzel, Georgia, serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 64, 70);
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42),
-    new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.4, metalness: 0.4 }));
-  m.rotation.x = -Math.PI / 2;
-  return m;
-}
-const labelOff = HALF + 1.35;
-for (let i = 0; i < N; i++) {
-  const p = -HALF + TILE * (i + 0.5);
-  for (const s of [1, -1]) {
-    const f = labelMesh(FILES[i]); f.position.set(p, FRAME_H, s * labelOff);
-    if (s < 0) f.rotation.z = Math.PI; board.add(f);
-    const r = labelMesh(String(i + 1)); r.position.set(s * labelOff, FRAME_H, -p);
-    if (s < 0) r.rotation.z = Math.PI; board.add(r);
-  }
-}
 
 /* ---------- tiles: light grey, with the Armstrong logo across the centre 3×3 ---------- */
 const logoCanvas = document.createElement('canvas'); logoCanvas.width = logoCanvas.height = 768;
@@ -414,13 +396,10 @@ const DEPOT_SPEC = [
   ...[[1, 'P'], [3, 'T'], [5, 'P']].flatMap(([c, k]) => [[6, c, 'N', k], [0, c, 'S', k]]),   // columns B, D, F
   ...[[1, 'T'], [3, 'P'], [5, 'T']].flatMap(([r, k]) => [[r, 0, 'W', k], [r, 6, 'E', k]]),   // rows 2, 4, 6
 ];
-const padMat = new THREE.MeshStandardMaterial({ color: 0x3a4149, roughness: 0.8 });
 for (const [row, col, dir, kind] of DEPOT_SPEC) {
   depots.set(`${row},${col},${dir}`, { kind, row, col, dir });
   const t = grid[row][col], [dr, dc] = STEP[dir];
   const x = t.position.x + dc, z = t.position.z - dr;
-  const pad = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.04, 0.86), padMat);
-  pad.position.set(x, FRAME_H + 0.02, z); pad.receiveShadow = true; board.add(pad);
   const mats = makeMats(false), g = new THREE.Group();
   if (kind === 'P') {
     pipeArm(g, 'N', mats);
@@ -721,6 +700,7 @@ function confirm() {
   save(); refresh();
 }
 function undo() {
+  if (game.over) return;
   if (pending) { clearPending(); refresh(); return; }
   const t = roundStack.pop(); if (!t) return;
   game.used[placed.get(t).die] = false;
@@ -728,6 +708,7 @@ function undo() {
   save(); refresh();
 }
 function restartRound() {
+  if (game.over) return;
   clearPending();
   while (roundStack.length) unplace(roundStack.pop());
   game.used = game.used.map(() => false);
@@ -756,8 +737,8 @@ function refresh() {
   $('roundNo').textContent = game.round;
   renderDice();
   const done = !rolling && !game.over && roundDone();
-  $('undo').disabled = !pending && !roundStack.length;
-  $('restart').disabled = !roundStack.length && !pending;
+  $('undo').disabled = game.over || (!pending && !roundStack.length);
+  $('restart').disabled = game.over || (!roundStack.length && !pending);
   $('status').classList.toggle('done', done || game.over);
   $('next').textContent = game.over ? 'See summary' : game.round >= ROUNDS ? 'Finish game' : 'Next round';
   let msg;
@@ -780,21 +761,83 @@ function refresh() {
   }
   if (game.over) showSummary();
 }
+/* ---------- scoring ----------
+   A piece's connections fall into groups that are joined inside it: the cross keeps its pipe (E–W)
+   and its tray (N–S) apart; every other piece, transitions included, is one group. */
+const DEPOT_POINTS = [0, 0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 45];
+function groupsOf(p) {
+  const canon = p.type === 'cross' ? [['N', 'S'], ['E', 'W']] : [Object.keys(TYPES[p.type].conn)];
+  return canon.map(g => Object.keys(orient(Object.fromEntries(g.map(d => [d, 1])), p.rot, p.mir)));
+}
+// the neighbouring piece joined to edge `d` of tile t, if the connection really meets a matching one
+function joined(t, d) {
+  const p = placed.get(t), { row, col } = t.userData, [dr, dc] = STEP[d], r = row + dr, c = col + dc;
+  if (r < 0 || r >= N || c < 0 || c >= N) return null;
+  const q = placed.get(grid[r][c]);
+  return q && q.conn[OPP[d]] === p.conn[d] ? grid[r][c] : null;
+}
+function score() {
+  const nodeOf = (t, d) => `${t.userData.coord}#${groupsOf(placed.get(t)).findIndex(g => g.includes(d))}`;
+
+  // sections: pieces joined pipe-to-pipe or tray-to-tray (transitions link the two), plus the depots they reach
+  const parent = {};
+  const find = x => parent[x] === undefined || parent[x] === x ? (parent[x] = x) : (parent[x] = find(parent[x]));
+  const union = (a, b) => { parent[find(a)] = find(b); };
+  let open = 0;
+  for (const [t, p] of placed) {
+    for (const d of Object.keys(p.conn)) {
+      const me = nodeOf(t, d), n = joined(t, d);
+      find(me);
+      if (n) { union(me, nodeOf(n, OPP[d])); continue; }
+      const { row, col } = t.userData, [dr, dc] = STEP[d], r = row + dr, c = col + dc;
+      if (r < 0 || r >= N || c < 0 || c >= N) {          // off the board: scores only if it meets a depot
+        const dep = depots.get(`${row},${col},${d}`);
+        if (dep && dep.kind === p.conn[d]) union(me, `depot ${row},${col},${d}`);
+      } else open++;                                     // faces an empty square or a blank side
+    }
+  }
+  const perSection = {};
+  for (const k of depots.keys()) {
+    const id = `depot ${k}`;
+    if (parent[id] !== undefined) { const root = find(id); perSection[root] = (perSection[root] || 0) + 1; }
+  }
+  const sections = Object.values(perSection).filter(n => n >= 2).sort((a, b) => b - a);
+  const depotPts = sections.reduce((s, n) => s + DEPOT_POINTS[n], 0);
+
+  // longest continuous run of one kind: a simple path through pieces, one point per piece
+  function longest(kind) {
+    const adj = new Map();
+    for (const [t, p] of placed) for (const d of Object.keys(p.conn)) {
+      if (p.conn[d] !== kind) continue;
+      const me = nodeOf(t, d); if (!adj.has(me)) adj.set(me, []);
+      const n = joined(t, d); if (n) adj.get(me).push(nodeOf(n, OPP[d]));
+    }
+    let best = 0, budget = 400000;
+    const seen = new Set();
+    const walk = (v, len) => {
+      if (len > best) best = len;
+      if (--budget < 0) return;
+      for (const w of adj.get(v) || []) if (!seen.has(w)) { seen.add(w); walk(w, len + 1); seen.delete(w); }
+    };
+    for (const v of adj.keys()) { seen.add(v); walk(v, 1); seen.delete(v); }
+    return best;
+  }
+  const pipe = longest('P'), tray = longest('T');
+  const centre = tiles.filter(t => isLogo(t.userData.row, t.userData.col) && placed.has(t)).length;
+  return { sections, depotPts, pipe, tray, centre, open, total: depotPts + pipe + tray + centre - open };
+}
 function showSummary() {
-  let linked = 0;
-  for (const dep of depots.values()) if (placed.get(grid[dep.row][dep.col])?.conn[dep.dir] === dep.kind) linked++;
-  const count = k => [...placed.values()].filter(p => p.type.startsWith(k)).length;
+  const s = score();
   const rows = [
-    ['Pieces placed', placed.size],
-    ['Pipe pieces', count('pipe')],
-    ['Tray pieces', count('tray')],
-    ['Transitions', count('trans')],
-    ['Crossings', count('cross')],
-    ['Depots connected', `${linked} of 12`],
-    ['Logo squares covered', `${tiles.filter(t => isLogo(t.userData.row, t.userData.col) && placed.has(t)).length} of 9`],
-    ['Dice with no space', game.skipped || 0],
+    ['Connected depots', s.sections.length ? s.sections.join(' + ') + ' depots' : 'none joined', s.depotPts],
+    ['Longest pipe', `${s.pipe} piece${s.pipe === 1 ? '' : 's'}`, s.pipe],
+    ['Longest ladder', `${s.tray} piece${s.tray === 1 ? '' : 's'}`, s.tray],
+    ['Centre squares filled', `${s.centre} of 9`, s.centre],
+    ['Open ends', `${s.open} unconnected`, -s.open],
   ];
-  $('stats').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  $('stats').innerHTML = rows.map(([k, note, v]) =>
+    `<dt>${k}<small>${note}</small></dt><dd class="${v < 0 ? 'neg' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}</dd>`).join('') +
+    `<dt class="total">Total score</dt><dd class="total">${s.total < 0 ? '−' : ''}${Math.abs(s.total)}</dd>`;
   $('over').classList.add('show');
 }
 
