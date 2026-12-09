@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>7×7 Board</title>
-<meta name="claude:search" content="A 3D seven-by-seven game board on a dark table that you can orbit, pan and zoom like a CAD viewer, with floating pipe and cable ladder pieces. Choose straight, 90 degree bend or tee pieces, click a square to place them, rotate them in 90 degree steps and remove them. Similar to a pipe-connecting puzzle board.">
+<meta name="claude:search" content="A 3D seven-by-seven grid of light grey and light red squares floating on a dark background that you can orbit, pan and zoom like a CAD viewer, with floating pipe and cable ladder pieces. Choose straight, 90 degree bend or tee pieces, click a square to place them, rotate them in 90 degree steps and remove them. Similar to a pipe-connecting puzzle board.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a quiet games-table, lamp-lit, crafted.
-   IDEA: a wooden board on a felt table under a single lamp, inspected like a part in a CAD viewport.
+/* VOICE: a clean modelling viewport, calm and technical.
+   IDEA: floating grey and red squares with galvanised pipe and cable ladder parts, inspected like a CAD model.
    PICTURE: the board itself, full screen, with a view cube toolbar like a modelling tool.
-   COLOUR and TYPE: deep green-black felt, walnut and maple, brass accent #d9a441; Cinzel titles, Inter labels.
+   COLOUR and TYPE: slate background, light grey and light red squares, galvanised steel, gold accent #d9a441; Cinzel titles, Inter labels.
    LAYOUT: full-bleed 3D canvas; title top-left, view toolbar top-right, help and selection readout along the bottom. */
-:root{color-scheme:light dark;--bg:light-dark(#2b3a33,#0f1613);--ink:#f2ead9;--muted:#b9b09c;--panel:rgba(15,20,18,.72);--line:rgba(242,234,217,.16);--accent:#d9a441}
-:root[data-theme=light]{color-scheme:light;--bg:#2b3a33}:root[data-theme=dark]{color-scheme:dark;--bg:#0f1613}
+:root{color-scheme:light dark;--bg:light-dark(#2f343a,#24282d);--ink:#f2ead9;--muted:#b9b09c;--panel:rgba(20,23,27,.74);--line:rgba(242,234,217,.16);--accent:#d9a441}
+:root[data-theme=light]{color-scheme:light;--bg:#2f343a}:root[data-theme=dark]{color-scheme:dark;--bg:#24282d}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
@@ -68,7 +68,7 @@ kbd{font:600 11px/1 Inter,sans-serif;border:1px solid var(--line);border-radius:
 </style>
 </head>
 <body>
-<div id="loading">Setting up the table…</div>
+<div id="loading">Setting up the board…</div>
 <div id="stage" aria-label="3D game board viewport"></div>
 
 <div class="hud title">
@@ -149,8 +149,8 @@ renderer.toneMappingExposure = 1.05;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0f1613);
-scene.fog = new THREE.Fog(0x0f1613, 30, 70);
+scene.background = new THREE.Color(0x24282d);
+scene.fog = new THREE.Fog(0x24282d, 30, 70);
 
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
 
@@ -167,70 +167,22 @@ const rim = new THREE.DirectionalLight(0x9fc4ff, 0.25);
 rim.position.set(-8, 6, -10);
 scene.add(rim);
 
-/* ---------- procedural textures ---------- */
-function woodTexture(base, grain, w = 512, h = 512, streaks = 90) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d');
-  g.fillStyle = base; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < streaks; i++) {
-    const y = Math.random() * h, amp = 2 + Math.random() * 6, f = 0.005 + Math.random() * 0.02;
-    g.strokeStyle = grain; g.globalAlpha = 0.05 + Math.random() * 0.12; g.lineWidth = 0.5 + Math.random() * 2.2;
-    g.beginPath();
-    for (let x = 0; x <= w; x += 8) g.lineTo(x, y + Math.sin(x * f + i) * amp);
-    g.stroke();
-  }
-  g.globalAlpha = 1;
-  const t = new THREE.CanvasTexture(c);
-  t.encoding = THREE.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return t;
-}
-function feltTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const g = c.getContext('2d'); const img = g.createImageData(256, 256);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const n = 18 + Math.random() * 14;
-    img.data[i] = n * 0.55; img.data[i + 1] = n * 1.05 + 8; img.data[i + 2] = n * 0.8; img.data[i + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(12, 12); t.encoding = THREE.sRGBEncoding;
-  return t;
-}
+/* ---------- floor: invisible, only catches the shadows ---------- */
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: 0.28 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
 
-/* ---------- table ---------- */
-const table = new THREE.Mesh(
-  new THREE.CircleGeometry(40, 64),
-  new THREE.MeshStandardMaterial({ map: feltTexture(), roughness: 1 })
-);
-table.rotation.x = -Math.PI / 2;
-table.receiveShadow = true;
-scene.add(table);
-
-/* ---------- board frame ---------- */
+/* ---------- board: the squares float on their own, no backing board ---------- */
 const board = new THREE.Group();
 scene.add(board);
-const FRAME_W = N * TILE + BORDER * 2, FRAME_H = 0.45;
-const walnut = new THREE.MeshStandardMaterial({ map: woodTexture('#4a2c18', '#1d0f06'), roughness: 0.55, metalness: 0.05 });
-const frame = new THREE.Mesh(new THREE.BoxGeometry(FRAME_W, FRAME_H, FRAME_W), walnut);
-frame.position.y = FRAME_H / 2;
-frame.castShadow = frame.receiveShadow = true;
-board.add(frame);
-
-// brass inlay line around the playing field
-const brass = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 0.85, roughness: 0.3 });
-const inlayOuter = HALF + 0.14, inlayW = 0.05;
-[[0, inlayOuter, FRAME_W - BORDER * 2 + 0.33, inlayW], [0, -inlayOuter, FRAME_W - BORDER * 2 + 0.33, inlayW],
- [inlayOuter, 0, inlayW, FRAME_W - BORDER * 2 + 0.33], [-inlayOuter, 0, inlayW, FRAME_W - BORDER * 2 + 0.33]]
-  .forEach(([x, z, w, d]) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), brass);
-    m.position.set(x, FRAME_H + 0.006, z); board.add(m);
-  });
+const FRAME_H = 0.45;                                   // height of the playing surface
 
 /* ---------- coordinate labels on the rim ---------- */
 function labelMesh(text) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = '#e8c98a'; g.font = '700 84px Cinzel, Georgia, serif';
+  g.fillStyle = '#c9ced4'; g.font = '700 84px Cinzel, Georgia, serif';
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 64, 70);
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42),
@@ -251,17 +203,16 @@ for (let i = 0; i < N; i++) {
 }
 
 /* ---------- tiles ---------- */
-const lightWood = woodTexture('#d9b98a', '#8a6236', 256, 256, 40);
-const darkWood = woodTexture('#7a4f2c', '#2e1a0c', 256, 256, 40);
+const TILE_GREY = 0xd3d6d9, TILE_RED = 0xeea3a3;
 const tiles = [];
 const tileGeo = new THREE.BoxGeometry(TILE - GAP, 0.08, TILE - GAP);
 for (let row = 0; row < N; row++) {
   for (let col = 0; col < N; col++) {
     const isLight = (row + col) % 2 === 0;
-    const mat = new THREE.MeshStandardMaterial({ map: isLight ? lightWood : darkWood, roughness: 0.6, metalness: 0.02 });
+    const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(isLight ? TILE_GREY : TILE_RED).convertSRGBToLinear(), roughness: 0.7, metalness: 0 });
     const t = new THREE.Mesh(tileGeo, mat);
     t.position.set(-HALF + TILE * (col + 0.5), FRAME_H + 0.04, HALF - TILE * (row + 0.5));
-    t.castShadow = false; t.receiveShadow = true;
+    t.castShadow = true; t.receiveShadow = true;
     t.userData = { row, col, coord: FILES[col] + (row + 1), baseY: t.position.y, baseColor: mat.color.clone() };
     board.add(t); tiles.push(t);
   }
@@ -421,8 +372,8 @@ const M = THREE.Mesh, MSM = THREE.MeshStandardMaterial;
 function makeMats(cat, ghost) {
   const o = ghost ? { transparent: true, opacity: 0.45, depthWrite: false } : {};
   return cat === 'pipe'
-    ? [new MSM({ color: 0x2f6f9f, metalness: 0.35, roughness: 0.38, ...o }),   // painted pipe
-       new MSM({ color: 0x9aa4ae, metalness: 0.75, roughness: 0.32, ...o })]   // steel flanges
+    ? [new MSM({ color: 0xc7cdd3, metalness: 0.6, roughness: 0.4, ...o }),     // galvanised pipe, same as the tray
+       new MSM({ color: 0x9aa3ab, metalness: 0.55, roughness: 0.5, ...o })]    // flanges
     : [new MSM({ color: 0xc7cdd3, metalness: 0.6, roughness: 0.4, ...o }),     // galvanised rails
        new MSM({ color: 0x9aa3ab, metalness: 0.55, roughness: 0.5, ...o })];   // rungs
 }
@@ -454,8 +405,8 @@ function buildPipe(shape, mats) {
   return g;
 }
 
-// cable ladder: two side rails 0.6 apart with rungs underneath
-const LW = 0.3, RH = 0.12, RT = 0.025;
+// cable ladder: two side rails 0.45 apart with rungs underneath
+const LW = 0.225, RH = 0.12, RT = 0.025;
 function rail(g, w, d, x, z, mat) {
   const m = new M(new THREE.BoxGeometry(w, RH, d), mat); m.position.set(x, 0, z); g.add(m);
 }
@@ -600,7 +551,7 @@ function hover(x, y) { setHover(tileAt(x, y)); }
 const rotBtn = document.getElementById('rotate'), remBtn = document.getElementById('remove');
 function highlight(t, on) {
   if (!t) return;
-  t.material.color.copy(t.userData.baseColor).multiplyScalar(on ? 1.25 : 1);
+  t.material.color.copy(t.userData.baseColor); if (on) t.material.color.lerp(new THREE.Color(0xf5c04a), 0.45);
   const p = pieces.get(t);
   if (p) p.mats.forEach(m => m.emissive.setHex(on ? 0x4a3208 : 0));
 }
