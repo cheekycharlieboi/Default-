@@ -362,7 +362,7 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
     <p>The advanced game is played over 6 rounds. The grey squares become grass, the outside area; the 9 centre squares stay red with the logo.</p>
     <ul>
       <li><b>Dice:</b> four normal dice (shown light) and two plant room dice (shown red). The normal dice must be placed if possible, as before. The plant room dice are optional. The six special pieces work exactly as in the standard game.</li>
-      <li><b>Plant room sections</b> are small pieces of building in goosewing grey, each with a raised floor, a pitched roof and at least one wall. The plant room dice show: one wall (a strip of plant room a quarter of the square deep along one edge: a U of walls with its open side on the edge, under a single-pitch roof; the rest of the square is grass); the same strip with a pipe, or a ladder, coming out through its wall and running across the grass to the opposite edge; three walls (strips of plant room along three edges, round grass in the middle, each under a single-pitch roof); a diagonal wall with grass on one side; and a diagonal wall with a pipe and a ladder connection at right angles.</li>
+      <li><b>Plant room sections</b> are small pieces of building in goosewing grey, each with a raised floor, a sloping roof and at least one wall. The plant room dice show: one wall (a strip of plant room a quarter of the square deep along one edge: a U of walls with its open side on the edge, under a single-pitch roof; the rest of the square is grass); the same strip with a pipe, or a ladder, coming out through its wall and running across the grass to the opposite edge; three walls (strips of plant room along three edges, round grass in the middle, each under a single-pitch roof); a diagonal wall with grass on one side and a roof rising from the wall to a point over the far corner; and a diagonal wall with a pipe and a ladder coming out through the wall and running at right angles across the grass to the two grass-side edges.</li>
       <li><b>Placing plant rooms:</b> they can go on any empty square, turned or mirrored any way, including next to the board edge. They don't need to connect to anything, and they can sit in front of open pipe or ladder ends, but that doesn't close those ends. Normal pieces can't go inside a plant room.</li>
       <li><b>Enclosing:</b> at the end of each round, any empty square with plant room walls on three or more sides gets a roof and becomes a plant room section. The board edge doesn't count as a wall.</li>
     </ul>
@@ -569,7 +569,7 @@ Object.assign(TYPES, {
   'pr-wall-ladder': { name: 'Plant room, wall and ladder',       conn: { S: 'T' },         plant: true, walls: ['E', 'S', 'W'], strip: 0.25, edgeWalls: [] },
   'pr-3wall':       { name: 'Plant room, three walls',           conn: {},                 plant: true, walls: ['S'], strip: 0.25, sides: ['N', 'E', 'W'], edgeWalls: [] },
   'pr-diag':        { name: 'Plant room, diagonal wall',         conn: {},                 plant: true, walls: ['N', 'E'], diag: true },
-  'pr-diag-conn':   { name: 'Diagonal plant room, pipe and ladder', conn: { S: 'P', W: 'T' }, plant: true, walls: ['N', 'E'], diag: true },
+  'pr-diag-conn':   { name: 'Diagonal plant room, pipe and ladder', conn: { N: 'P', E: 'T' }, plant: true, walls: ['N', 'E'], diag: true },
   'pr-roof':        { name: 'Enclosed plant room',               conn: {},                 plant: true, walls: [] },
 });
 const PLANT_DIE = ['pr-wall', 'pr-wall-pipe', 'pr-wall-ladder', 'pr-3wall', 'pr-diag', 'pr-diag-conn'];
@@ -737,9 +737,9 @@ function gableRoof(mats) {                    // ridge runs east–west, so neig
         e = [0.5, EAVE, 0.5], f = [-0.5, EAVE, 0.5];
   return new M(triGeo([a, b, c, a, c, d, d, c, e, d, e, f, a, d, f, b, e, c]), mats[4]);
 }
-function diagRoof(g, mats) {                  // hipped roof over the indoor triangle
-  const A = [-0.5, EAVE, -0.5], B = [-0.5, EAVE, 0.5], C = [0.5, EAVE, 0.5], P = [-1 / 6, RIDGE, 1 / 6];
-  g.add(new M(triGeo([A, B, P, B, C, P, C, A, P]), mats[4]));
+function diagRoof(g, mats) {                  // one flat face: low along the diagonal wall, up to a point over the far corner at ridge height
+  const A = [-0.5, EAVE, -0.5], C = [0.5, EAVE, 0.5], P = [-0.5, RIDGE, 0.5];
+  g.add(new M(triGeo([A, P, C]), mats[4]));
 }
 function pipeRun(g, dir, mats, from) {        // pipe from `from` out to an edge, with its flange
   const a = new THREE.Group(); a.rotation.y = DIR_ANGLE[dir];
@@ -790,7 +790,7 @@ function buildPlant(type, mats, icon) {
   prFloor(g, mats, T.diag);
   if (T.diag) { prDiagWall(g, mats); if (!icon) diagRoof(g, mats); }
   else for (const d of T.walls) prWall(g, mats, d);
-  if (type === 'pr-diag-conn') { pipeRun(g, 'S', mats, 0.07); trayArm(g, 'W', mats, 0.25); }
+  if (type === 'pr-diag-conn') { pipeRun(g, 'N', mats, -0.1); trayArm(g, 'E', mats, PR + 0.03); }
   return g;
 }
 
