@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>7×7 Board</title>
-<meta name="claude:search" content="A 3D dice-drafting board game on a seven-by-seven grid you can spin, pan and zoom like a CAD model, scored at the end for connected depots, longest pipe and ladder runs, filled centre squares and open ends. Each round six dice show pipe and cable ladder pieces, including transitions and a tray-over-pipe cross; place each one, rotating or mirroring it, so it joins a depot at the board edge or your existing network. Seven rounds, with an Armstrong logo block in the centre. A roll-and-write style route-building puzzle.">
+<meta name="claude:search" content="A 3D dice-drafting board game on a seven-by-seven grid you can spin, pan and zoom like a CAD model. Enter a nickname, roll six dice of pipe and cable ladder pieces each round, plus up to three one-off special crosses, and route them from depots at the board edge over seven rounds. Scored for connected depots, longest runs, centre logo squares and open ends, with a shared top-20 leaderboard and a how-to-play guide. A roll-and-write style route-building puzzle.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -53,12 +53,59 @@ button.primary{background:var(--accent);color:#1a140a;border-color:var(--accent)
 #place #ok{background:var(--ok);border-color:var(--ok);color:#fff}
 #place #ok:disabled{background:var(--panel);border-color:var(--line);color:var(--ink)}
 
-.bottom{position:fixed;left:12px;right:12px;bottom:12px;z-index:3;display:flex;justify-content:center;pointer-events:none}
+.bottom{position:fixed;left:12px;right:12px;bottom:12px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.round{display:flex;align-items:center;gap:12px}
+.round .menu{min-height:38px;padding:0 10px;font-size:13px}
+.specials{pointer-events:auto;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px 8px 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.specials .lbl{margin:0;font-size:12px;color:var(--muted);line-height:1.3}
+.specials .lbl b{display:block;color:var(--ink);font-size:13px;white-space:nowrap}
+#specs{display:flex;gap:6px}
+.spec{position:relative;width:56px;height:56px;padding:0;border-radius:12px;background:#e3e6e9;border:2px solid #b8bec4;display:grid;place-items:center}
+.spec img{width:48px;height:48px;display:block;pointer-events:none}
+.spec:hover:not(:disabled){border-color:var(--accent)}
+.spec.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent);transform:translateY(-2px)}
+.spec:disabled{opacity:.45;filter:grayscale(1)}
+.spec.used{opacity:.6}
+.spec.used::after{content:"";position:absolute;inset:5px;background:linear-gradient(45deg,transparent 45%,#d9534f 45%,#d9534f 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,#d9534f 45%,#d9534f 55%,transparent 55%)}
+.screen{position:fixed;inset:0;z-index:7;display:none;place-items:center;background:rgba(10,12,14,.6);padding:16px;overflow:auto}
+.screen.show{display:grid}
+#start{background:rgba(20,23,27,.35)}
+#rulesScreen,#lbScreen{z-index:8}
+.sheet{max-height:calc(100vh - 32px);overflow:auto}
+.sheet.wide{width:min(640px,100%)}
+.stack{display:grid;gap:12px}
+.stack .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.logo{background:#bf1925;border-radius:12px;padding:26px 24px;display:grid;place-items:center}
+.logo img{width:100%;max-width:300px;height:auto;display:block}
+.field label,.field .lab{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+#nick{width:100%;font:500 16px Inter,system-ui,sans-serif;color:var(--ink);background:#111417;border:1px solid var(--line);border-radius:10px;min-height:46px;padding:0 14px}
+#nick:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.err{color:#ef7d7a;font-size:13px;margin:6px 0 0}
+.err:empty{display:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#111417;border-radius:12px;border:1px solid var(--line)}
+.seg button{border:0;background:transparent;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-height:54px;backdrop-filter:none}
+.seg button[aria-pressed=true]{background:var(--accent);color:#1a140a}
+.seg small{font:500 12px/1.2 Inter,sans-serif;opacity:.85}
+.closebar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.closebar h2{margin:0}
+.rules h3{font:700 15px/1.3 Inter,sans-serif;margin:18px 0 4px;color:var(--accent)}
+.rules p,.rules li{color:#d6d9dc;font-size:15px;margin:0 0 6px}
+.rules ul{padding-left:20px;margin:4px 0}
+.rules table{border-collapse:collapse;font-size:14px;margin:6px 0}
+.rules td{padding:3px 12px 3px 0;color:#d6d9dc;font-variant-numeric:tabular-nums}
+.lb table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.lb th,.lb td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+.lb th{font-size:12px;color:var(--muted);font-weight:600}
+.lb .n{text-align:right}
+.lb td.nick{overflow-wrap:anywhere}
+.lb tr.me td{color:var(--accent);font-weight:700}
+.sheet dt.sub,.sheet dd.sub{font-size:14px;color:var(--muted);font-weight:500;padding-left:14px}
+.sheet dd.sub{padding-left:16px}
+#rankLine{color:var(--ink);font-weight:600}
 .status{pointer-events:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:640px;text-align:center}
 .status p{margin:0}
 .status button{display:none}
 .status.done button{display:inline-flex;align-items:center}
-.hint{position:fixed;right:12px;bottom:12px;z-index:2;font-size:12px;color:var(--muted);text-align:right;line-height:1.4;pointer-events:none}
 
 #over{position:fixed;inset:0;z-index:6;display:none;place-items:center;background:rgba(10,12,14,.55);padding:16px}
 #over.show{display:grid}
@@ -75,13 +122,19 @@ button.primary{background:var(--accent);color:#1a140a;border-color:var(--accent)
 .sheet dd.total{font:700 34px/1 Cinzel,Georgia,serif;color:var(--accent)}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);z-index:1}
 
-@media(max-width:1100px){.hint{display:none}}
 @media(max-width:760px){
   .top{grid-template-columns:auto auto;justify-content:space-between}
   #dice{grid-column:1/-1;grid-row:2;gap:6px}
   .die{width:52px;height:52px;border-radius:11px}
   .die img{width:44px;height:44px}
   .acts button{padding:0 10px;font-size:13px}
+  .round{padding:6px 10px;gap:8px}
+  .specials{padding:6px;gap:6px}
+  .specials .lbl{display:none}
+  #specs{gap:4px}
+  .spec{width:46px;height:46px;border-radius:10px}
+  .spec img{width:40px;height:40px}
+  .status{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}.die.rolling img{animation:none}}
 </style>
@@ -91,7 +144,7 @@ button.primary{background:var(--accent);color:#1a140a;border-color:var(--accent)
 <div id="stage" aria-label="3D game board viewport"></div>
 
 <header class="top">
-  <div class="round" aria-live="polite"><small>Round</small><b id="roundNo">1</b> <span>of 7</span></div>
+  <div class="round"><button id="menu" class="menu">Menu</button><div aria-live="polite"><small>Round</small><b id="roundNo">1</b> <span>of 7</span></div></div>
   <div id="dice" role="group" aria-label="This round's dice"></div>
   <div class="acts">
     <button id="undo" disabled>Undo</button>
@@ -109,15 +162,78 @@ button.primary{background:var(--accent);color:#1a140a;border-color:var(--accent)
 
 <div class="bottom">
   <div class="status" id="status" aria-live="polite"><p id="msg">Rolling the dice…</p><button id="next" class="primary">Next round</button></div>
+  <div class="specials" role="group" aria-label="Special pieces"><p class="lbl">Special pieces<b id="specCount">0 of 3 used</b></p><div id="specs"></div></div>
 </div>
-<div class="hint">Drag to spin · Right-drag to move · Scroll to zoom<br>R rotate · M mirror · Enter place · Ctrl+Z undo</div>
 
 <div id="over" role="dialog" aria-modal="true" aria-labelledby="overTitle">
   <div class="sheet">
     <h2 id="overTitle">Game over</h2>
-    <p>All 7 rounds are played. Here is how your layout scores.</p>
+    <p id="overSub">All 7 rounds are played. Here is how your layout scores.</p>
     <dl id="stats"></dl>
-    <div class="acts"><button id="review">View board</button><button id="newGame" class="primary">New game</button></div>
+    <p id="rankLine"></p>
+    <div class="acts"><button id="review">View board</button><button id="lbFromOver">Leaderboard</button><button id="newGame" class="primary">New game</button></div>
+  </div>
+</div>
+
+<div id="start" class="screen show" role="dialog" aria-modal="true" aria-label="Start a game">
+  <div class="sheet stack">
+    <div class="logo"><img id="startLogo" alt="Armstrong"></div>
+    <div class="field"><label for="nick">Nickname</label><input id="nick" maxlength="16" autocomplete="nickname" placeholder="Your name on the leaderboard"><p class="err" id="nickErr"></p></div>
+    <div class="field"><span class="lab">Game</span>
+      <div class="seg" role="group" aria-label="Game type">
+        <button id="modeStd" aria-pressed="true">Standard<small>Dice and special pieces</small></button>
+        <button id="modeAdv" aria-pressed="false" disabled>Advanced<small>Coming soon</small></button>
+      </div>
+    </div>
+    <button id="startBtn" class="primary">Start game</button>
+    <button id="continueBtn" hidden>Continue game</button>
+    <div class="row"><button id="rulesBtn">How to play</button><button id="lbBtn">Leaderboard</button></div>
+  </div>
+</div>
+
+<div id="rulesScreen" class="screen" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="sheet wide rules">
+    <div class="closebar"><h2 id="rulesTitle">How to play</h2><button data-close="rulesScreen">Close</button></div>
+    <p>Build networks of pipe and cable ladder across a 7 × 7 board, linking the depots around its edge. The game lasts 7 rounds.</p>
+    <h3>The board</h3>
+    <p>Twelve depots sit just outside the edge. Pipe depots are at columns B and F and at row 4, on both sides. Ladder depots are at column D and at rows 2 and 6, on both sides. The 9 squares in the centre carry the Armstrong logo.</p>
+    <h3>Each round</h3>
+    <ul>
+      <li>Six dice are rolled. Each face shows a piece: pipe or ladder straights, 90° bends and tees, a straight or angled transition (a black cube joining pipe to ladder), or a ladder crossing over a pipe.</li>
+      <li>Use the dice in any order. Click a die, click one of the squares outlined in green, then rotate or mirror the piece and press the tick to place it. The die is then greyed out.</li>
+      <li>You must place every die unless it has nowhere to go; a die with no legal square is marked “No fit”.</li>
+      <li>When the dice are done, press Next round. Undo and Restart round only change pieces placed this round.</li>
+    </ul>
+    <h3>Placing pieces</h3>
+    <ul>
+      <li>Your first piece must connect to a depot. After that, every piece must connect to a depot or to a piece already on the board.</li>
+      <li>Pipe only joins pipe and ladder only joins ladder. You may not place a piece where a pipe would meet a ladder.</li>
+      <li>Ends may be left open, but open ends cost points at the end.</li>
+      <li>In the cross, the ladder passes over the pipe without touching it, so they stay separate.</li>
+    </ul>
+    <h3>Special pieces</h3>
+    <p>Six special pieces sit along the bottom of the screen: a four-way pipe cross, a four-way ladder cross, three pipes with one ladder, three ladders with one pipe, and two four-way pipe-and-ladder crosses (one with pipe and ladder running straight through, one with them at right angles). Each special can be played once per game. You may play at most 3 in the whole game and at most 1 per round, in addition to the dice. Used specials are crossed out.</p>
+    <h3>Scoring</h3>
+    <ul>
+      <li><b>Connected depots:</b> each separate section of pipe and ladder scores for the depots it links. Pipe and ladder joined by a transition count as one section. A section needs at least 2 depots to score.</li>
+    </ul>
+    <table aria-label="Depot scoring"><tr><td>Depots</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td></tr><tr><td>Points</td><td>4</td><td>8</td><td>12</td><td>16</td><td>20</td><td>24</td><td>28</td><td>32</td><td>36</td><td>40</td><td>45</td></tr></table>
+    <ul>
+      <li><b>Longest pipe:</b> one point per piece along your longest unbroken pipe route.</li>
+      <li><b>Longest ladder:</b> one point per piece along your longest unbroken ladder route.</li>
+      <li><b>Centre:</b> one point for each of the 9 logo squares with a piece on it.</li>
+      <li><b>Open ends:</b> minus one point for each pipe or ladder end that does not join anything. Ends pointing off the edge of the board cost nothing.</li>
+    </ul>
+    <h3>Controls</h3>
+    <p>Drag to spin the board, right-drag (or Shift+drag) to move it, scroll or pinch to zoom, double-click to centre on a point. Keys: 1–6 pick a die, R and Shift+R rotate, M mirrors, Enter places, Esc cancels, Ctrl+Z undoes.</p>
+  </div>
+</div>
+
+<div id="lbScreen" class="screen" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+  <div class="sheet wide lb">
+    <div class="closebar"><h2 id="lbTitle">Leaderboard</h2><button data-close="lbScreen">Close</button></div>
+    <p id="lbNote">Loading scores…</p>
+    <table><thead><tr><th class="n">#</th><th>Nickname</th><th class="n">Score</th><th>Game</th><th>Date</th></tr></thead><tbody id="lbBody"></tbody></table>
   </div>
 </div>
 
@@ -250,7 +366,15 @@ const TYPES = {
   'trans-straight': { name: 'Straight transition',  conn: { N: 'P', S: 'T' } },
   'trans-angle':    { name: 'Angled transition',    conn: { N: 'P', E: 'T' } },
   'cross':          { name: 'Tray over pipe',       conn: { N: 'T', S: 'T', E: 'P', W: 'P' } },
+  // special pieces: each once per game, at most 3 per game and 1 per round
+  'x-pipe4':        { name: 'Four-way pipe cross',   conn: { N: 'P', E: 'P', S: 'P', W: 'P' } },
+  'x-tray4':        { name: 'Four-way ladder cross', conn: { N: 'T', E: 'T', S: 'T', W: 'T' } },
+  'x-p3t1':         { name: 'Three pipes, one ladder', conn: { W: 'P', N: 'P', E: 'P', S: 'T' } },
+  'x-t3p1':         { name: 'Three ladders, one pipe', conn: { W: 'T', N: 'T', E: 'T', S: 'P' } },
+  'x-straight':     { name: 'Pipe and ladder cross, straight',    conn: { N: 'P', S: 'P', E: 'T', W: 'T' } },
+  'x-angle':        { name: 'Pipe and ladder cross, right angle', conn: { N: 'P', E: 'P', S: 'T', W: 'T' } },
 };
+const SPECIALS = ['x-pipe4', 'x-tray4', 'x-p3t1', 'x-t3p1', 'x-straight', 'x-angle'];
 // 6 dice × 6 faces: every piece 4 times, never twice on one die; each die has 2 pipe, 2 tray, 2 mixed faces
 const DICE = [
   ['pipe-straight', 'pipe-bend', 'tray-bend', 'tray-tee', 'trans-straight', 'cross'],
@@ -318,10 +442,12 @@ function rung(g, x, z, len, ang, mat, y = -RH / 2 + 0.015) {
   const m = new M(new THREE.BoxGeometry(len, 0.02, 0.035), mat);
   m.position.set(x, y, z); m.rotation.y = ang; g.add(m);
 }
-function trayArm(g, dir, [railM, rungM]) {             // half-length ladder from the centre to one edge
+function trayArm(g, dir, [railM, rungM], from = 0) {   // ladder from `from` out to one edge
   const a = new THREE.Group(); a.rotation.y = DIR_ANGLE[dir];
-  rail(a, RT, 0.5, -LW, -0.25, railM); rail(a, RT, 0.5, LW, -0.25, railM);
-  for (const z of [-0.4, -0.2]) rung(a, 0, z, LW * 2, 0, rungM);
+  const len = 0.5 - from, mid = -(from + 0.5) / 2;
+  rail(a, RT, len, -LW, mid, railM); rail(a, RT, len, LW, mid, railM);
+  for (const z of [-0.4, -0.2]) if (z < -from - 0.02) rung(a, 0, z, LW * 2, 0, rungM);
+  if (from) rung(a, 0, -from - 0.06, LW * 2, 0, rungM);
   g.add(a); return a;
 }
 function trayStraight(g, [railM, rungM]) {
@@ -355,8 +481,18 @@ function trayHump(g, [railM, rungM]) {
   }
   for (const z of [-0.4, -0.2, 0, 0.2, 0.4]) rung(g, 0, z, LW * 2, 0, rungM, humpY(z) - RH / 2 + 0.015);
 }
+const CUBE = 0.5;
 function cube(g, mats) {
-  const c = new M(new THREE.BoxGeometry(0.38, 0.38, 0.38), mats[2]); g.add(c);
+  const c = new M(new THREE.BoxGeometry(CUBE, CUBE * 0.84, CUBE), mats[2]); g.add(c);
+}
+function trayCross(g, [railM, rungM]) {                // four-way ladder: inside-corner rails at every corner
+  const r = 0.5 - LW;
+  arcRail(g, -0.5, -0.5, r, 0, Math.PI / 2, railM);
+  arcRail(g, 0.5, -0.5, r, Math.PI / 2, Math.PI, railM);
+  arcRail(g, 0.5, 0.5, r, Math.PI, Math.PI * 1.5, railM);
+  arcRail(g, -0.5, 0.5, r, -Math.PI / 2, 0, railM);
+  for (const v of [-0.4, 0.4]) { rung(g, 0, v, LW * 2, 0, rungM); rung(g, v, 0, LW * 2, Math.PI / 2, rungM); }
+  rung(g, 0, 0, LW * 2, 0, rungM); rung(g, 0, 0, LW * 2, Math.PI / 2, rungM);
 }
 
 function buildType(type, mats) {
@@ -369,8 +505,15 @@ function buildType(type, mats) {
     case 'tray-straight': trayStraight(g, mats); break;
     case 'tray-bend': trayBend(g, mats); break;
     case 'tray-tee': trayTee(g, mats); break;
-    case 'trans-straight': cube(g, mats); pipeArm(g, 'N', mats); trayArm(g, 'S', mats); break;
-    case 'trans-angle': cube(g, mats); pipeArm(g, 'N', mats); trayArm(g, 'E', mats); break;
+    case 'trans-straight': cube(g, mats); pipeArm(g, 'N', mats); trayArm(g, 'S', mats, CUBE / 2); break;
+    case 'trans-angle': cube(g, mats); pipeArm(g, 'N', mats); trayArm(g, 'E', mats, CUBE / 2); break;
+    case 'x-pipe4': for (const d of DIRS) pipeArm(g, d, mats);
+      g.add(new M(new THREE.SphereGeometry(PR * 1.05, 24, 16), mats[0])); break;
+    case 'x-tray4': trayCross(g, mats); break;
+    default: {                                            // specials with a transition: black cube, arms by type
+      cube(g, mats);
+      for (const [d, k] of Object.entries(TYPES[type].conn)) k === 'P' ? pipeArm(g, d, mats) : trayArm(g, d, mats, CUBE / 2);
+    }
     case 'cross': pipeArm(g, 'E', mats); pipeArm(g, 'W', mats); trayHump(g, mats); break;
   }
   return g;
@@ -546,10 +689,11 @@ stage.addEventListener('dblclick', e => {
 });
 
 /* ---------- game state ---------- */
-const placed = new Map();          // tile -> { type, rot, mir, conn, obj, mats, round, die }
-let game = null;                   // { round, faces[6], used[6], over }
+const placed = new Map();          // tile -> { type, rot, mir, conn, obj, mats, round, src: 'die'|'spec', idx }
+let game = null;                   // { round, faces[6], used[6], spec[6] (round used or null), over, nick, mode, started, saved, run, rank }
 let roundStack = [];               // tiles placed this round, in order (undoable)
-let selDie = null, pending = null, targets = new Set(), rolling = false;
+let sel = null, pending = null, targets = new Set(), rolling = false;
+const SPEC_LIMIT = 3;
 
 // what sits across edge `d` of a square: 'P' | 'T' | null (blank side / nothing)
 function across(tile, d) {
@@ -579,71 +723,101 @@ function firstFit(tile, type, prefer) {
 const targetsFor = type => new Set(tiles.filter(t => !placed.has(t) && firstFit(t, type)));
 const noFit = i => !game.used[i] && targetsFor(game.faces[i]).size === 0;
 const roundDone = () => game.faces.every((_, i) => game.used[i] || noFit(i));
+const specUsed = () => game.spec.filter(r => r != null).length;
+function specState(i) {
+  if (game.spec[i] != null) return 'used';
+  if (specUsed() >= SPEC_LIMIT) return 'limit';
+  if (game.spec.includes(game.round)) return 'round';
+  if (!targetsFor(SPECIALS[i]).size) return 'nofit';
+  return 'ok';
+}
+const selType = () => sel && (sel.kind === 'die' ? game.faces[sel.i] : SPECIALS[sel.i]);
 
-function placePiece(tile, type, rot, mir, round, die, drop) {
+function placePiece(tile, type, rot, mir, round, src, idx, drop) {
   const { obj, mats } = makePiece(type, rot, mir);
   obj.position.set(tile.position.x, PIECE_Y, tile.position.z);
   obj.userData.tile = tile; obj.userData.drop = drop && !reduceMotion ? 0.7 : 0;
   board.add(obj);
-  placed.set(tile, { type, rot, mir, conn: orient(TYPES[type].conn, rot, mir), obj, mats, round, die });
+  placed.set(tile, { type, rot, mir, conn: orient(TYPES[type].conn, rot, mir), obj, mats, round, src, idx });
 }
 function unplace(tile) {
   const p = placed.get(tile); if (!p) return;
   board.remove(p.obj); disposeObj(p.obj); placed.delete(tile);
 }
+function release(tile) {                 // take a piece placed this round back off the board
+  const p = placed.get(tile);
+  if (p.src === 'spec') game.spec[p.idx] = null; else game.used[p.idx] = false;
+  unplace(tile);
+}
 
 /* ---------- persistence ---------- */
-const KEY = 'board7x7-game-v1';
+const KEY = 'board7x7-game-v2', NICK_KEY = 'board7x7-nick';
 function save() {
+  if (!game) return;
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...game,
-      placed: [...placed].map(([t, p]) => [t.userData.coord, p.type, p.rot, p.mir, p.round, p.die]) }));
+      placed: [...placed].map(([t, p]) => [t.userData.coord, p.type, p.rot, p.mir, p.round, p.src, p.idx]) }));
   } catch (_) {}
 }
 function restore() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch (_) {}
   if (!s || !Array.isArray(s.faces) || s.faces.length !== 6 || !s.faces.every(f => TYPES[f]) ||
-      !Array.isArray(s.used) || !Array.isArray(s.placed) || !(s.round >= 1 && s.round <= ROUNDS)) return false;
-  game = { round: s.round, faces: s.faces, used: s.used.map(Boolean), over: !!s.over, skipped: s.skipped | 0 };
+      !Array.isArray(s.used) || !Array.isArray(s.spec) || s.spec.length !== 6 || !Array.isArray(s.placed) ||
+      !(s.round >= 1 && s.round <= ROUNDS)) return false;
+  game = { round: s.round, faces: s.faces, used: s.used.map(Boolean), spec: s.spec.map(r => r == null ? null : +r),
+    over: !!s.over, nick: String(s.nick || '').slice(0, 16), mode: 'standard', started: !!s.started,
+    saved: !!s.saved, run: s.run || null, rank: s.rank };
   roundStack = [];
   for (const e of s.placed) {
-    const [coord, type, rot, mir, round, die] = Array.isArray(e) ? e : [];
+    const [coord, type, rot, mir, round, src, idx] = Array.isArray(e) ? e : [];
     const t = tileByCoord[coord];
     if (!t || !TYPES[type] || placed.has(t) || ![0, 1, 2, 3].includes(rot)) continue;
-    placePiece(t, type, rot, !!mir, round, die, false);
+    placePiece(t, type, rot, !!mir, round, src === 'spec' ? 'spec' : 'die', idx | 0, false);
     if (round === game.round) roundStack.push(t);
   }
   return true;
 }
 
-/* ---------- dice ---------- */
-const diceEl = $('dice');
+/* ---------- dice and special pieces ---------- */
+const diceEl = $('dice'), specsEl = $('specs');
 function renderDice() {
   diceEl.innerHTML = game.faces.map((f, i) => {
-    const used = game.used[i], nf = !used && !game.over && noFit(i);
-    const cls = ['die', used && 'used', nf && 'nofit', selDie === i && 'sel', rolling && 'rolling'].filter(Boolean).join(' ');
-    return `<button class="${cls}" data-die="${i}" ${used || nf || game.over || rolling ? 'disabled' : ''} aria-pressed="${selDie === i}"
+    const used = game.used[i], nf = !used && !game.over && !rolling && noFit(i);
+    const on = sel && sel.kind === 'die' && sel.i === i;
+    const cls = ['die', used && 'used', nf && 'nofit', on && 'sel', rolling && 'rolling'].filter(Boolean).join(' ');
+    return `<button class="${cls}" data-die="${i}" ${used || nf || game.over || rolling ? 'disabled' : ''} aria-pressed="${on}"
       aria-label="Die ${i + 1}: ${TYPES[f].name}${used ? ', placed' : nf ? ', no space to place' : ''}" title="${TYPES[f].name}">
       <i>${i + 1}</i><img src="${ICONS[f]}" alt=""></button>`;
   }).join('');
 }
+const SPEC_NOTE = { used: 'already used', limit: '3 already used this game', round: 'one already used this round', nofit: 'no space to place it', off: 'not available now' };
+function renderSpecials() {
+  specsEl.innerHTML = SPECIALS.map((t, i) => {
+    const st = game.over || rolling ? (game.spec[i] != null ? 'used' : 'off') : specState(i);
+    const on = sel && sel.kind === 'spec' && sel.i === i, why = st === 'ok' ? '' : ` (${SPEC_NOTE[st]})`;
+    return `<button class="spec${st === 'used' ? ' used' : ''}${on ? ' sel' : ''}" data-spec="${i}" ${st === 'ok' ? '' : 'disabled'}
+      aria-pressed="${on}" title="${TYPES[t].name}${why}" aria-label="Special piece: ${TYPES[t].name}${why}"><img src="${ICONS[t]}" alt=""></button>`;
+  }).join('');
+  $('specCount').textContent = `${specUsed()} of ${SPEC_LIMIT} used`;
+}
 diceEl.addEventListener('click', e => {
-  const b = e.target.closest('[data-die]'); if (!b || b.disabled) return;
-  selectDie(+b.dataset.die);
+  const b = e.target.closest('[data-die]'); if (b && !b.disabled) select('die', +b.dataset.die);
+});
+specsEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-spec]'); if (b && !b.disabled) select('spec', +b.dataset.spec);
 });
 function roll() {
-  game.faces = DICE.map(d => d[Math.floor(Math.random() * 6)]);
+  const final = DICE.map(d => d[Math.floor(Math.random() * 6)]);
   game.used = [false, false, false, false, false, false];
-  if (reduceMotion) { refresh(); return; }
-  rolling = true;
-  const final = game.faces, keys = Object.keys(TYPES); let n = 0;
+  if (reduceMotion) { game.faces = final; save(); refresh(); return; }
+  rolling = true; let n = 0;
   const iv = setInterval(() => {
     game.faces = DICE.map(d => d[Math.floor(Math.random() * 6)]);
     renderDice();
-    if (++n > 7) { clearInterval(iv); game.faces = final; rolling = false; refresh(); save(); }
+    if (++n > 7) { clearInterval(iv); game.faces = final; rolling = false; save(); refresh(); }
   }, 80);
-  renderDice();
+  game.faces = final.slice(); refresh();
 }
 
 /* ---------- placement ---------- */
@@ -651,21 +825,22 @@ function showTargets(set) {
   targets = set;
   for (const [t, m] of marks) m.visible = set.has(t);
 }
-function selectDie(i) {
-  if (game.over || rolling || game.used[i]) return;
+function select(kind, i) {
+  if (game.over || rolling) return;
   clearPending();
-  selDie = selDie === i ? null : i;
-  showTargets(selDie === null ? new Set() : targetsFor(game.faces[selDie]));
+  sel = sel && sel.kind === kind && sel.i === i ? null : { kind, i };
+  showTargets(sel ? targetsFor(selType()) : new Set());
   refresh();
 }
+function deselect() { sel = null; showTargets(new Set()); }
 function clearPending() {
   if (!pending) return;
   board.remove(pending.obj); disposeObj(pending.obj);
   pending = null; pendRing.visible = false;
 }
 function clickTile(t) {
-  if (!t || selDie === null || !targets.has(t)) return;
-  const type = game.faces[selDie];
+  if (!t || !sel || !targets.has(t)) return;
+  const type = selType();
   const prefer = pending ? [pending.rot, pending.mir] : null;
   const [rot, mir] = firstFit(t, type, prefer);
   clearPending();
@@ -694,63 +869,62 @@ function confirm() {
   if (!pendingOk()) return;
   const { tile, type, rot, mir } = pending;
   clearPending();
-  placePiece(tile, type, rot, mir, game.round, selDie, false);
-  game.used[selDie] = true; roundStack.push(tile);
-  selDie = null; showTargets(new Set());
-  save(); refresh();
+  placePiece(tile, type, rot, mir, game.round, sel.kind, sel.i, false);
+  if (sel.kind === 'die') game.used[sel.i] = true; else game.spec[sel.i] = game.round;
+  roundStack.push(tile);
+  deselect(); save(); refresh();
 }
 function undo() {
-  if (game.over) return;
+  if (!game || game.over) return;
   if (pending) { clearPending(); refresh(); return; }
   const t = roundStack.pop(); if (!t) return;
-  game.used[placed.get(t).die] = false;
-  unplace(t); selDie = null; showTargets(new Set());
-  save(); refresh();
+  release(t); deselect(); save(); refresh();
 }
 function restartRound() {
-  if (game.over) return;
+  if (!game || game.over) return;
   clearPending();
-  while (roundStack.length) unplace(roundStack.pop());
-  game.used = game.used.map(() => false);
-  selDie = null; showTargets(new Set());
-  save(); refresh();
+  while (roundStack.length) release(roundStack.pop());
+  deselect(); save(); refresh();
 }
 function nextRound() {
   if (!roundDone()) return;
-  game.skipped = (game.skipped || 0) + game.faces.filter((_, i) => !game.used[i]).length;
-  if (game.round >= ROUNDS) { game.over = true; save(); refresh(); return; }
+  clearPending(); deselect();
+  if (game.round >= ROUNDS) { finishGame(); return; }
   game.round++; roundStack = [];
-  roll(); save(); refresh();
+  roll();
 }
-function newGame() {
+function newGame(nick, started) {
   clearPending();
   for (const t of [...placed.keys()]) unplace(t);
-  game = { round: 1, faces: [], used: [], over: false, skipped: 0 };
-  roundStack = []; selDie = null; showTargets(new Set());
-  $('over').classList.remove('show');
-  roll(); save(); refresh();
+  game = { round: 1, faces: [], used: [], spec: [null, null, null, null, null, null], over: false,
+    nick: nick || '', mode: 'standard', started: !!started, saved: false, run: null, rank: undefined };
+  roundStack = []; deselect();
+  closeScreen('over');
+  roll();
 }
 
 /* ---------- interface ---------- */
 const placeEl = $('place');
 function refresh() {
+  if (!game) return;
   $('roundNo').textContent = game.round;
-  renderDice();
+  renderDice(); renderSpecials();
   const done = !rolling && !game.over && roundDone();
   $('undo').disabled = game.over || (!pending && !roundStack.length);
   $('restart').disabled = game.over || (!roundStack.length && !pending);
   $('status').classList.toggle('done', done || game.over);
-  $('next').textContent = game.over ? 'See summary' : game.round >= ROUNDS ? 'Finish game' : 'Next round';
+  $('next').textContent = game.over ? 'See score' : game.round >= ROUNDS ? 'Finish game' : 'Next round';
+  const what = () => sel.kind === 'spec' ? `special ${TYPES[selType()].name.toLowerCase()}` : TYPES[selType()].name.toLowerCase();
   let msg;
   if (game.over) msg = 'Game over.';
   else if (rolling) msg = 'Rolling the dice…';
+  else if (pending) msg = pendingOk() ? `${TYPES[pending.type].name} on ${pending.tile.userData.coord}: rotate or mirror, then tick to place.`
+    : `That way round it doesn't join up. Rotate or mirror it.`;
+  else if (sel) msg = `Place the ${what()} on a green square.`;
   else if (done) {
     const left = game.faces.filter((_, i) => !game.used[i]).length;
     msg = `Round ${game.round} complete` + (left ? `: ${left} ${left > 1 ? 'dice have' : 'die has'} nowhere to go.` : '.');
-  } else if (pending) msg = pendingOk() ? `${TYPES[pending.type].name} on ${pending.tile.userData.coord}: rotate or mirror, then tick to place.`
-    : `That way round it doesn't join up. Rotate or mirror it.`;
-  else if (selDie !== null) msg = `Place the ${TYPES[game.faces[selDie]].name.toLowerCase()} on a green square.`;
-  else msg = placed.size ? 'Pick a die. Join it to a depot or to your network.' : 'Pick a die. Your first piece must start at a depot.';
+  } else msg = placed.size ? 'Pick a die or a special piece. Join it to a depot or your network.' : 'Pick a die. Your first piece must start at a depot.';
   $('msg').textContent = msg;
   placeEl.classList.toggle('show', !!pending);
   if (pending) {
@@ -759,7 +933,6 @@ function refresh() {
     pending.mats.forEach(m => m.emissive.setHex(ok ? 0x000000 : 0x6a1010));
     pendRing.material.color.setHex(ok ? 0xd9a441 : 0xd9534f);
   }
-  if (game.over) showSummary();
 }
 /* ---------- scoring ----------
    A piece's connections fall into groups that are joined inside it: the cross keeps its pipe (E–W)
@@ -802,6 +975,7 @@ function score() {
     if (parent[id] !== undefined) { const root = find(id); perSection[root] = (perSection[root] || 0) + 1; }
   }
   const sections = Object.values(perSection).filter(n => n >= 2).sort((a, b) => b - a);
+  const lone = Object.values(perSection).filter(n => n === 1).length;
   const depotPts = sections.reduce((s, n) => s + DEPOT_POINTS[n], 0);
 
   // longest continuous run of one kind: a simple path through pieces, one point per piece
@@ -824,22 +998,138 @@ function score() {
   }
   const pipe = longest('P'), tray = longest('T');
   const centre = tiles.filter(t => isLogo(t.userData.row, t.userData.col) && placed.has(t)).length;
-  return { sections, depotPts, pipe, tray, centre, open, total: depotPts + pipe + tray + centre - open };
+  return { sections, lone, depotPts, pipe, tray, centre, open, total: depotPts + pipe + tray + centre - open };
 }
 function showSummary() {
   const s = score();
-  const rows = [
-    ['Connected depots', s.sections.length ? s.sections.join(' + ') + ' depots' : 'none joined', s.depotPts],
-    ['Longest pipe', `${s.pipe} piece${s.pipe === 1 ? '' : 's'}`, s.pipe],
-    ['Longest ladder', `${s.tray} piece${s.tray === 1 ? '' : 's'}`, s.tray],
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const rows = [['Connected depots', s.sections.length ? `${plural(s.sections.length, 'section')} scoring` : 'no section links 2 depots', s.depotPts]];
+  const subs = s.sections.map(n => [`${n} connected depots`, `${DEPOT_POINTS[n]} points`]);
+  if (s.lone) subs.push([`${plural(s.lone, 'depot')} on ${s.lone === 1 ? 'its' : 'their'} own`, '0 points']);
+  const rest = [
+    ['Longest pipe', plural(s.pipe, 'piece'), s.pipe],
+    ['Longest ladder', plural(s.tray, 'piece'), s.tray],
     ['Centre squares filled', `${s.centre} of 9`, s.centre],
     ['Open ends', `${s.open} unconnected`, -s.open],
   ];
-  $('stats').innerHTML = rows.map(([k, note, v]) =>
-    `<dt>${k}<small>${note}</small></dt><dd class="${v < 0 ? 'neg' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}</dd>`).join('') +
+  const line = ([k, note, v]) => `<dt>${k}<small>${note}</small></dt><dd class="${v < 0 ? 'neg' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}</dd>`;
+  $('stats').innerHTML = rows.map(line).join('') +
+    subs.map(([k, v]) => `<dt class="sub">${k}</dt><dd class="sub">${v}</dd>`).join('') +
+    rest.map(line).join('') +
     `<dt class="total">Total score</dt><dd class="total">${s.total < 0 ? '−' : ''}${Math.abs(s.total)}</dd>`;
-  $('over').classList.add('show');
+  $('overSub').textContent = `${game.nick ? game.nick + ', all' : 'All'} 7 rounds are played. Here is how your layout scores.`;
+  $('rankLine').textContent = game.rank === undefined ? 'Saving your score to the leaderboard…'
+    : game.rank > 0 ? `You are number ${game.rank} on the leaderboard.` : 'Not in the top 20 this time.';
+  openScreen('over');
 }
+function finishGame() {
+  game.over = true;
+  if (!game.saved) {
+    game.saved = true;
+    const run = { nick: game.nick || 'Player', score: score().total, date: today(), mode: game.mode, at: Date.now() };
+    game.run = run; game.rank = undefined;
+    submitScore(run).then(loadBoard).then(({ runs }) => {
+      const i = runs.findIndex(r => r.at === run.at && r.nick === run.nick);
+      game.rank = i + 1; save();
+      if ($('over').classList.contains('show')) showSummary();
+    });
+  }
+  save(); refresh(); showSummary();
+}
+
+/* ---------- leaderboard: shared through the page's database, or this device if that is unavailable ---------- */
+const LB_LOCAL = 'board7x7-scores-v1';
+const withTimeout = (p, ms = 10000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+let dbConn = null;
+function getDb() {
+  if (!dbConn) dbConn = (async () => {
+    if (!window.claude || typeof window.claude.use !== 'function') return null;
+    try {
+      const db = await withTimeout(window.claude.use('db'), 20000);
+      const user = db && await withTimeout(window.claude.use('user'), 20000);
+      const id = user && await withTimeout(user.id());
+      return db && id ? { db, id } : null;
+    } catch (_) { return null; }
+  })();
+  return dbConn;
+}
+const cleanRun = r => r && typeof r.nick === 'string' && Number.isFinite(r.score) && typeof r.date === 'string'
+  ? { nick: r.nick.slice(0, 16), score: Math.round(r.score), date: r.date.slice(0, 10), mode: r.mode === 'advanced' ? 'advanced' : 'standard', at: +r.at || 0 }
+  : null;
+const top20 = runs => runs.sort((a, b) => b.score - a.score || a.at - b.at).slice(0, 20);
+function localRuns() {
+  try { return (JSON.parse(localStorage.getItem(LB_LOCAL)) || []).map(cleanRun).filter(Boolean); } catch (_) { return []; }
+}
+async function loadBoard() {
+  const conn = await getDb();
+  if (conn) {
+    try {
+      const snap = await withTimeout(conn.db.collection('scores').get());
+      return { shared: true, runs: top20(snap.docs.flatMap(d => ((d.data() || {}).runs || []).map(cleanRun).filter(Boolean))) };
+    } catch (_) {}
+  }
+  return { shared: false, runs: top20(localRuns()) };
+}
+async function submitScore(run) {
+  try { localStorage.setItem(LB_LOCAL, JSON.stringify(top20([...localRuns(), run]))); } catch (_) {}
+  const conn = await getDb();
+  if (!conn) return;
+  try {
+    const ref = conn.db.doc('scores/' + conn.id);           // one document per player, holding their best 20 runs
+    const snap = await withTimeout(ref.get());
+    if (!snap.exists && snap.metadata && snap.metadata.fromCache) return;   // not sure what is stored: don't overwrite
+    const mine = snap.exists ? ((snap.data() || {}).runs || []).map(cleanRun).filter(Boolean) : [];
+    await withTimeout(ref.set({ runs: top20([...mine, run]) }));
+  } catch (_) {}
+}
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function today() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function fmtDate(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return y && m && d ? new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : s;
+}
+async function showBoard() {
+  openScreen('lbScreen');
+  $('lbNote').textContent = 'Loading scores…';
+  $('lbBody').innerHTML = '';
+  const { shared, runs } = await loadBoard();
+  const mine = game && game.run;
+  $('lbNote').textContent = shared ? 'The 20 highest scores from everyone who plays this game.' : 'The 20 highest scores played on this device.';
+  $('lbBody').innerHTML = runs.length ? runs.map((r, i) =>
+    `<tr class="${mine && r.at === mine.at && r.nick === mine.nick ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nick">${esc(r.nick)}</td>
+      <td class="n">${r.score}</td><td>${r.mode === 'advanced' ? 'Advanced' : 'Standard'}</td><td>${esc(fmtDate(r.date))}</td></tr>`).join('')
+    : '<tr><td colspan="5">No scores yet. Finish a game to put the first one on the board.</td></tr>';
+}
+
+/* ---------- screens ---------- */
+function openScreen(id) { $(id).classList.add('show'); }
+function closeScreen(id) { $(id).classList.remove('show'); }
+const anyScreen = () => !!document.querySelector('.screen.show, #over.show');
+function showStart() {
+  $('continueBtn').hidden = !(game && game.started && !game.over);
+  openScreen('start');
+}
+$('startLogo').src = LOGO_PNG;
+try { $('nick').value = localStorage.getItem(NICK_KEY) || ''; } catch (_) {}
+$('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
+$('nick').addEventListener('keydown', e => { if (e.key === 'Enter') $('startBtn').click(); });
+$('startBtn').addEventListener('click', () => {
+  const nick = $('nick').value.trim();
+  if (!nick) { $('nickErr').textContent = 'Enter a nickname for the leaderboard.'; $('nick').focus(); return; }
+  try { localStorage.setItem(NICK_KEY, nick); } catch (_) {}
+  closeScreen('start');
+  newGame(nick, true);
+  flyTo(VIEWS.iso);
+});
+$('continueBtn').addEventListener('click', () => { closeScreen('start'); flyTo(VIEWS.iso); });
+$('rulesBtn').addEventListener('click', () => openScreen('rulesScreen'));
+$('lbBtn').addEventListener('click', showBoard);
+$('lbFromOver').addEventListener('click', showBoard);
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeScreen(b.dataset.close)));
+$('menu').addEventListener('click', () => { clearPending(); refresh(); showStart(); });
 
 $('undo').addEventListener('click', undo);
 $('restart').addEventListener('click', restartRound);
@@ -849,19 +1139,23 @@ $('ccw').addEventListener('click', () => turn(-1));
 $('mirror').addEventListener('click', mirror);
 $('ok').addEventListener('click', confirm);
 $('cancel').addEventListener('click', () => { clearPending(); refresh(); });
-$('newGame').addEventListener('click', newGame);
-$('review').addEventListener('click', () => $('over').classList.remove('show'));
+$('newGame').addEventListener('click', () => { closeScreen('over'); showStart(); });
+$('review').addEventListener('click', () => closeScreen('over'));
 
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
   const k = e.key;
+  if (k === 'Escape') {
+    for (const id of ['lbScreen', 'rulesScreen']) if ($(id).classList.contains('show')) { closeScreen(id); return; }
+  }
+  if (e.target.tagName === 'INPUT' || anyScreen() || !game) return;
+  if (e.target.tagName === 'BUTTON' && (k === 'Enter' || k === ' ')) return;
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === 'r' || k === 'R') turn(e.shiftKey ? -1 : 1);
   else if (k === 'm' || k === 'M') mirror();
   else if (k === 'Enter') confirm();
-  else if (k === 'Escape') { if (pending) clearPending(); else { selDie = null; showTargets(new Set()); } refresh(); }
-  else if (k >= '1' && k <= '6') { const i = +k - 1; if (!game.used[i] && !noFit(i)) selectDie(i); }
+  else if (k === 'Escape') { if (pending) clearPending(); else deselect(); refresh(); }
+  else if (k >= '1' && k <= '6') { const i = +k - 1; if (!game.used[i] && !noFit(i)) select('die', i); }
   else if (k === 'ArrowLeft') sph.theta -= 0.08; else if (k === 'ArrowRight') sph.theta += 0.08;
   else if (k === 'ArrowUp') sph.phi -= 0.08; else if (k === 'ArrowDown') sph.phi += 0.08;
   else if (k === '+' || k === '=') sph.r *= 0.9; else if (k === '-') sph.r *= 1.1;
@@ -935,6 +1229,7 @@ function frameLoop(now) {
     sph.theta += vel.theta; sph.phi += vel.phi;
     vel.theta *= 0.92; vel.phi *= 0.92;
   }
+  if (!anim && !mode && !reduceMotion && $('start').classList.contains('show')) sph.theta += dt * 0.00012;
   applyCamera();
   for (const p of placed.values()) animatePiece(p.obj, now);
   if (pending) {
@@ -953,7 +1248,8 @@ function frameLoop(now) {
 }
 
 /* ---------- start ---------- */
-if (restore()) refresh(); else newGame();
+if (restore()) refresh(); else newGame('', false);
+showStart();
 requestAnimationFrame(frameLoop);
 }
 }
