@@ -1,0 +1,9 @@
+{
+  "name": "board-game-7x7",
+  "private": true,
+  "type": "module",
+  "description": "3D pipe and cable ladder board game, with a shared leaderboard and multiplayer tables on Netlify",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12"
+  }
+}

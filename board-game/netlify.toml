@@ -1,0 +1,8 @@
+# Netlify settings for the 7×7 board game.
+# The page is in public/, the server code (leaderboard and multiplayer) in netlify/functions/.
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"

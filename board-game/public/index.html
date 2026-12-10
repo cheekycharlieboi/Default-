@@ -16,6 +16,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#2f343a,#24282d);--ink:#f2ead9;--muted:#b4b8bd;--panel:rgba(20,23,27,.78);--line:rgba(242,234,217,.16);--accent:#d9a441;--ok:#3fae63;--bad:#d9534f;--red:#bf1925;--red-hi:#d8222f;--red-lo:#5a0d13}
 :root[data-theme=light]{color-scheme:light;--bg:#2f343a}:root[data-theme=dark]{color-scheme:dark;--bg:#24282d}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
 #stage{position:fixed;inset:0;touch-action:none;cursor:grab}
@@ -48,6 +49,10 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
 .die.rolling img{animation:wob .12s linear infinite alternate}
 @keyframes wob{from{transform:rotate(-12deg) scale(.92)}to{transform:rotate(12deg) scale(1.02)}}
 .acts{display:flex;gap:6px}
+.round>*{flex-shrink:0}
+.round .sl,.round .ico{display:none}
+.round .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.acts .ico{display:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
 #place{position:fixed;z-index:4;display:none;gap:6px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transform:translate(-50%,0)}
 #place.show{display:flex}
@@ -132,6 +137,55 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
 .sheet dd.neg{color:#ef7d7a}
 .sheet .total{border-top:1px solid var(--line);padding-top:12px;margin-top:4px;color:var(--ink);font-weight:700}
 .sheet dd.total{font:700 34px/1 Cinzel,Georgia,serif;color:var(--accent)}
+.timer{min-height:44px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:4px 10px;border-radius:10px;background:#111417;border:1px solid var(--line)}
+.timer[hidden]{display:none}
+.timer small{font:500 11px/1 Inter,sans-serif;color:var(--muted)}
+.timer b{font:700 18px/1 Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+.timer.neg{background:var(--bad);border-color:var(--bad)}
+.timer.neg small,.timer.neg b{color:#fff}
+.timer.neg.run{animation:flash 1s steps(2,jump-none) infinite}
+.timer.stop b{color:var(--muted)}
+.timer.neg.stop b{color:#fff}
+@keyframes flash{50%{opacity:.3}}
+.players{position:fixed;top:84px;right:12px;z-index:3;width:230px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.players[hidden]{display:none}
+.players h4{margin:0 0 6px;font:600 12px/1.3 Inter,sans-serif;color:var(--muted)}
+.players ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.players li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.players .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.players li.me .nm{color:var(--accent);font-weight:700}
+.players .st{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+.players .st.ok{color:#7fd49a}
+.players .st.neg{color:#fff;background:var(--bad);border-radius:6px;padding:1px 5px}
+.players .st.neg.run{animation:flash 1s steps(2,jump-none) infinite}
+.players .sc{font-variant-numeric:tabular-nums;color:var(--muted);min-width:2.2em;text-align:right}
+.players li.gone{opacity:.5}
+.players li.gone .nm{text-decoration:line-through}
+#skipBtn{width:100%;margin-top:8px;min-height:38px;font-size:13px;padding:0 8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.note{font-size:13px;color:var(--muted);margin:0}
+.note[hidden]{display:none}
+.timerrow{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+#timerIn,#maxIn{width:110px;font:500 16px Inter,system-ui,sans-serif;color:var(--ink);background:#111417;border:1px solid var(--line);border-radius:10px;min-height:46px;padding:0 12px}
+#timerIn:focus-visible,#maxIn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tables{display:grid;gap:8px}
+.tables button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;text-align:left;background:#111417;border:1px solid var(--line);color:var(--ink);min-height:60px;padding:10px 14px;align-items:center}
+.tables button:hover:not(:disabled){background:#1d2227;border-color:var(--accent)}
+.tables button b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tables button span{font-variant-numeric:tabular-nums;color:var(--accent)}
+.tables button small{grid-column:1/-1;color:var(--muted);font:500 12px/1.3 Inter,sans-serif}
+.names{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.names li{background:#111417;border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;gap:8px}
+.names li small{color:var(--muted)}
+.sheet p.wait{color:var(--accent);font-weight:600;margin:0}
+.sheet p.wait[hidden]{display:none}
+#mpResults{margin:0 0 16px}
+#mpResults[hidden]{display:none}
+#mpResults h3{font:600 13px/1.3 Inter,sans-serif;color:var(--muted);margin:0 0 6px}
+#mpResults ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+#mpResults li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:8px;font-variant-numeric:tabular-nums}
+#mpResults li.me{color:var(--accent);font-weight:700}
+#mpResults li small{color:var(--muted);font-weight:500}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);z-index:1}
 
 @media(max-width:760px){
@@ -144,11 +198,17 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
   .round small{font-size:11px}
   .round b{font-size:20px}
   .round span{font-size:13px}
-  .acts{gap:6px}
-  .acts button{padding:0 9px}
-  .rlong{display:none}
-  .round .menu{padding:0 8px}
-  .livebox{padding:4px 8px}
+  .top .acts{gap:4px}
+  .top .acts button{padding:0;width:42px}
+  .top .acts .ico{display:block}
+  .top .acts .txt{display:none}
+  .top{top:8px;left:8px;right:8px;gap:8px}
+  .round{gap:4px;padding:5px 6px}
+  .round .menu{min-width:40px;padding:0}
+  .round .ico{display:block}
+  .round .txt,.round .of{display:none}
+  .round .sl{display:inline}
+  .livebox{padding:4px 6px}
   .livedetail{top:128px}
   .specials{padding:6px;gap:6px}
   .specials .lbl{display:none}
@@ -156,13 +216,16 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
   .spec{width:46px;height:46px;border-radius:10px}
   .spec img{width:40px;height:40px}
   .status{font-size:14px}
+  .players{top:136px;right:8px;width:178px;font-size:12px;padding:6px 8px}
+  .timer{padding:4px 7px}
+  .timer b{font-size:15px}
 }
 @media(max-width:380px){
   #dice{gap:4px}
   .die{width:47px;height:47px}
   .die img{width:40px;height:40px}
 }
-@media(prefers-reduced-motion:reduce){button{transition:none}.die.rolling img{animation:none}}
+@media(prefers-reduced-motion:reduce){button{transition:none}.die.rolling img{animation:none}.timer.neg.run,.players .st.neg.run{animation:none}}
 </style>
 </head>
 <body>
@@ -171,19 +234,21 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
 
 <header class="top">
   <div class="round">
-    <button id="menu" class="menu">Menu</button>
+    <button id="menu" class="menu" aria-label="Menu" title="Menu"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="txt">Menu</span></button>
     <button id="help" class="menu" title="How to play" aria-label="How to play">?</button>
     <div aria-live="polite"><small>Round</small><b id="roundNo">1</b> <span id="roundOf">of 7</span></div>
     <button id="liveBox" class="livebox" hidden aria-expanded="false" aria-controls="liveDetail" title="Show the score breakdown"><small>Score</small><b id="liveScore">0</b></button>
+    <div id="timerBox" class="timer" hidden title="Time left this round"><small>Time</small><b id="timerVal">0:30</b></div>
   </div>
   <div id="dice" role="group" aria-label="This round's dice"></div>
   <div class="acts">
-    <button id="undo" disabled>Undo</button>
-    <button id="restart" disabled title="Restart round">Restart<span class="rlong"> round</span></button>
+    <button id="undo" disabled title="Undo" aria-label="Undo"><svg class="ico" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span class="txt">Undo</span></button>
+    <button id="restart" disabled title="Restart round" aria-label="Restart round"><svg class="ico" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span class="txt">Restart round</span></button>
   </div>
 </header>
 
 <dl id="liveDetail" class="livedetail" hidden aria-label="Score so far"></dl>
+<aside id="players" class="players" hidden aria-label="Players at this table"><h4 id="plTitle">Players</h4><ul id="plList"></ul><button id="skipBtn" hidden>Skip players out of time</button></aside>
 
 <div id="place" role="group" aria-label="Place piece">
   <button id="ccw" title="Rotate anticlockwise (Shift+R)" aria-label="Rotate anticlockwise"><svg viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.6 14a8 8 0 1 0 1.9-8.3L4 10"/></svg></button>
@@ -203,6 +268,7 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
     <h2 id="overTitle">Game over</h2>
     <p id="overSub">All the rounds are played. Here is how your layout scores.</p>
     <dl id="stats"></dl>
+    <div id="mpResults" hidden aria-live="polite"></div>
     <p id="rankLine"></p>
     <div class="acts"><button id="review">View board</button><button id="lbFromOver">Leaderboard</button><button id="newGame" class="primary">New game</button></div>
   </div>
@@ -224,9 +290,38 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
         <button id="liveOn" aria-pressed="false">On<small>Score shown as you play</small></button>
       </div>
     </div>
-    <button id="startBtn" class="primary">Start game</button>
+    <div class="field"><label for="timerIn">Round timer</label>
+      <div class="timerrow"><input id="timerIn" type="number" inputmode="numeric" min="10" max="600" step="5" value="30"><span>seconds added to your clock each round</span></div>
+    </div>
     <button id="continueBtn" hidden>Continue game</button>
     <div class="row"><button id="rulesBtn">How to play</button><button id="lbBtn">Leaderboard</button></div>
+    <div class="row3"><button id="soloBtn" class="primary">Solo</button><button id="hostBtn">Host</button><button id="joinBtn">Join table</button></div>
+    <p class="note" id="mpNote" hidden>Hosting and joining tables need the game's website.</p>
+  </div>
+</div>
+
+<div id="hostScreen" class="screen" role="dialog" aria-modal="true" aria-labelledby="hostTitle">
+  <div class="sheet stack">
+    <div><h2 id="hostTitle">Your table</h2><p id="hostInfo" style="margin:0"></p></div>
+    <div class="field"><label for="maxIn">Maximum players</label><select id="maxIn"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+    <div class="field"><span class="lab" id="hostCount">Players</span><ul class="names" id="hostNames"></ul></div>
+    <p class="note">Others find this table under Join table. Start whenever you are ready; the table doesn't need to be full.</p>
+    <p class="err" id="hostErr"></p>
+    <div class="row"><button id="hostCancel">Close table</button><button id="hostStart" class="primary">Start game</button></div>
+  </div>
+</div>
+
+<div id="joinScreen" class="screen" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
+  <div class="sheet stack">
+    <div class="closebar"><h2 id="joinTitle">Join a table</h2><button id="joinClose">Back</button></div>
+    <div id="joinList" class="stack"><p class="note" id="joinNote">Looking for tables…</p><div class="tables" id="tableList"></div></div>
+    <div id="joinDetail" class="stack" hidden>
+      <p id="jdInfo" style="margin:0"></p>
+      <div class="field"><span class="lab" id="jdCount">Players</span><ul class="names" id="jdNames"></ul></div>
+      <p class="err" id="joinErr"></p>
+      <p class="wait" id="jdWait" hidden>Waiting for the host to start the game.</p>
+      <div class="row"><button id="jdBack">Other tables</button><button id="jdReady" class="primary">Ready</button></div>
+    </div>
   </div>
 </div>
 
@@ -241,7 +336,7 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
       <li>Six dice are rolled. Each face shows a piece: pipe or ladder straights, 90° bends and tees, a straight or angled transition (a black cube joining pipe to ladder), or a ladder crossing over a pipe.</li>
       <li>Use the dice in any order. Click a die, click one of the squares outlined in green, then rotate or mirror the piece and press the tick to place it. The die is then greyed out.</li>
       <li>You must place every die unless it has nowhere to go; a die with no legal square is marked “No fit”.</li>
-      <li>When the dice are done, press Next round. Undo and Restart round only change pieces placed this round.</li>
+      <li>When the dice are done, press Next round (Ready in a multiplayer game). Undo and Restart round only change pieces placed this round.</li>
     </ul>
     <h3>Placing pieces</h3>
     <ul>
@@ -278,6 +373,17 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
       <li><b>Longest pipe and ladder:</b> plant room sections don't lengthen a run.</li>
       <li><b>Centre:</b> plant room sections on the 9 logo squares count.</li>
       <li><b>Open ends:</b> a plant room's pipe or ladder connection that joins nothing loses a point, like any other open end.</li>
+    </ul>
+    <h3>Round timer</h3>
+    <p>Set the timer on the opening screen (30 seconds unless you change it). Your clock gets that much time at the start of every round, and anything you don't use carries over. It stops when you finish the round. If it runs out it goes red, flashes and counts below zero, but you can keep playing.</p>
+    <h3>Multiplayer</h3>
+    <ul>
+      <li><b>Host</b> opens a table with your game type, live scoring and timer settings. Choose the maximum number of players (2 to 8), watch names arrive as people join, and press Start game whenever you are ready.</li>
+      <li><b>Join table</b> lists the open tables with their settings and how many players are seated. Pick one to see who is there, press Ready, and wait for the host to start.</li>
+      <li>Everyone rolls exactly the same dice each round but builds on their own board. Special pieces are your own; nothing another player does affects yours.</li>
+      <li>When your dice are placed, press Ready. That stops your clock. The next round starts when every player is ready. With live scoring on, everyone's score shows in the players list.</li>
+      <li>If someone runs out of time, everyone who still has time left sees <b>Skip players out of time</b>. When all of them press it, the slow player is removed from the game.</li>
+      <li>Multiplayer scores go on the leaderboard like any other game.</li>
     </ul>
     <h3>Live scoring</h3>
     <p>Turn on live scoring on the opening screen to see your score in the top bar as you play. Tap it for the breakdown. The final score is still shown at the end.</p>
@@ -910,6 +1016,7 @@ function specState(i) {
   if (!targetsFor(SPECIALS[i]).size) return 'nofit';
   return 'ok';
 }
+const locked = () => !!(game && game.mp && !game.over && game.readyRound >= game.round);   // ready in multiplayer: wait for the others
 const selType = () => sel && (sel.kind === 'die' ? game.faces[sel.i] : SPECIALS[sel.i]);
 
 function placePiece(tile, type, rot, mir, round, src, idx, drop) {
@@ -963,7 +1070,10 @@ function restore() {
   const mode = s.mode === 'advanced' ? 'advanced' : 'standard';
   game = { round: s.round, faces: s.faces, used: s.used.map(Boolean), spec: s.spec.map(r => r == null ? null : +r),
     over: !!s.over, nick: String(s.nick || '').slice(0, 16), mode, rounds: mode === 'advanced' ? 6 : 7, live: !!s.live,
-    started: !!s.started, saved: !!s.saved, run: s.run || null, rank: s.rank };
+    started: !!s.started, saved: !!s.saved, run: s.run || null, rank: s.rank,
+    timer: Math.min(600, Math.max(10, +s.timer || 30)), tLeft: +s.tLeft || 0, tAt: s.tAt == null ? null : +s.tAt,
+    mp: /^[A-Z2-9]{4}$/.test(s.mp) ? s.mp : null, seed: typeof s.seed === 'string' ? s.seed : null,
+    readyRound: +s.readyRound || 0, removed: !!s.removed, mpLeft: !!s.mpLeft };
   setBoardLook(mode);
   roundStack = [];
   for (const e of s.placed) {
@@ -980,12 +1090,12 @@ function restore() {
 const diceEl = $('dice'), specsEl = $('specs');
 function renderDice() {
   diceEl.innerHTML = game.faces.map((f, i) => {
-    const used = game.used[i], nf = !used && !game.over && !rolling && noFit(i);
+    const used = game.used[i], nf = !used && !game.over && !rolling && !locked() && noFit(i);
     const on = sel && sel.kind === 'die' && sel.i === i;
     const plant = isPlantDie(i);
     const cls = ['die', plant && 'plant', used && 'used', nf && 'nofit', on && 'sel', rolling && 'rolling'].filter(Boolean).join(' ');
     const label = `${plant ? 'Plant room die (optional)' : 'Die ' + (i + 1)}: ${TYPES[f].name}`;
-    return `<button class="${cls}" data-die="${i}" ${used || nf || game.over || rolling ? 'disabled' : ''} aria-pressed="${on}"
+    return `<button class="${cls}" data-die="${i}" ${used || nf || game.over || rolling || locked() ? 'disabled' : ''} aria-pressed="${on}"
       aria-label="${label}${used ? ', placed' : nf ? ', no space to place' : ''}" title="${label}">
       <i>${i + 1}</i><img src="${ICONS[f]}" alt=""></button>`;
   }).join('');
@@ -993,7 +1103,7 @@ function renderDice() {
 const SPEC_NOTE = { used: 'already used', limit: '3 already used this game', round: 'one already used this round', nofit: 'no space to place it', off: 'not available now' };
 function renderSpecials() {
   specsEl.innerHTML = SPECIALS.map((t, i) => {
-    const st = game.over || rolling ? (game.spec[i] != null ? 'used' : 'off') : specState(i);
+    const st = game.over || rolling || locked() ? (game.spec[i] != null ? 'used' : 'off') : specState(i);
     const on = sel && sel.kind === 'spec' && sel.i === i, why = st === 'ok' ? '' : ` (${SPEC_NOTE[st]})`;
     return `<button class="spec${st === 'used' ? ' used' : ''}${on ? ' sel' : ''}" data-spec="${i}" ${st === 'ok' ? '' : 'disabled'}
       aria-pressed="${on}" title="${TYPES[t].name}${why}" aria-label="Special piece: ${TYPES[t].name}${why}"><img src="${ICONS[t]}" alt=""></button>`;
@@ -1007,9 +1117,17 @@ specsEl.addEventListener('click', e => {
   const b = e.target.closest('[data-spec]'); if (b && !b.disabled) select('spec', +b.dataset.spec);
 });
 function diceSet() { return game.mode === 'advanced' ? [...DICE_ADV, PLANT_DIE, PLANT_DIE] : DICE; }
+// the same string always gives the same numbers: multiplayer tables roll identical dice from the table's seed
+function seeded(str) {
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+}
 function roll() {
-  const final = diceSet().map(d => d[Math.floor(Math.random() * 6)]);
+  const rnd = game.seed ? seeded(`${game.seed}:${game.round}`) : Math.random;
+  const final = diceSet().map(d => d[Math.floor(rnd() * 6)]);
   game.used = [false, false, false, false, false, false];
+  if (!game.mp) { game.tLeft = soloLeft() + game.timer; game.tAt = Date.now() + (reduceMotion ? 0 : 700); }   // top up the clock
   if (reduceMotion) { game.faces = final; save(); refresh(); return; }
   rolling = true; let n = 0;
   const iv = setInterval(() => {
@@ -1026,7 +1144,7 @@ function showTargets(set) {
   for (const [t, m] of marks) m.visible = set.has(t);
 }
 function select(kind, i) {
-  if (game.over || rolling) return;
+  if (game.over || rolling || locked()) return;
   clearPending();
   sel = sel && sel.kind === kind && sel.i === i ? null : { kind, i };
   showTargets(sel ? targetsFor(selType()) : new Set());
@@ -1072,57 +1190,88 @@ function confirm() {
   placePiece(tile, type, rot, mir, game.round, sel.kind, sel.i, false);
   if (sel.kind === 'die') game.used[sel.i] = true; else game.spec[sel.i] = game.round;
   roundStack.push(tile);
-  deselect(); save(); refresh();
+  deselect(); save(); refresh(); mpScoreSoon();
 }
 function undo() {
-  if (!game || game.over) return;
+  if (!game || game.over || locked()) return;
   if (pending) { clearPending(); refresh(); return; }
   const t = roundStack.pop(); if (!t) return;
-  release(t); deselect(); save(); refresh();
+  release(t); deselect(); save(); refresh(); mpScoreSoon();
 }
 function restartRound() {
-  if (!game || game.over) return;
+  if (!game || game.over || locked()) return;
   clearPending();
   while (roundStack.length) release(roundStack.pop());
-  deselect(); save(); refresh();
+  deselect(); save(); refresh(); mpScoreSoon();
 }
 function nextRound() {
-  if (!roundDone()) return;
+  if (!roundDone() || game.over) return;
+  if (game.mp) { mpReady(); return; }
   clearPending(); deselect();
+  stopClock();
   enclose();
   if (game.round >= roundsOf()) { finishGame(); return; }
   game.round++; roundStack = [];
   roll();
 }
-function newGame(nick, started, mode = 'standard', live = false) {
+function newGame(nick, started, mode = 'standard', live = false, opts = {}) {
   clearPending();
   for (const t of [...placed.keys()]) unplace(t);
   game = { round: 1, faces: [], used: [], spec: [null, null, null, null, null, null], over: false,
     nick: nick || '', mode, rounds: mode === 'advanced' ? 6 : 7, live: !!live,
-    started: !!started, saved: false, run: null, rank: undefined };
+    started: !!started, saved: false, run: null, rank: undefined,
+    timer: opts.timer || 30, tLeft: 0, tAt: null, mp: opts.mp || null, seed: opts.seed || null,
+    readyRound: 0, removed: false, mpLeft: false };
   setBoardLook(mode);
   roundStack = []; deselect();
   closeScreen('over');
   roll();
 }
 
+/* ---------- round clock ---------- */
+// solo: the clock is kept here. Multiplayer: worked out from the times the server stamped, so every player sees the same clocks.
+function soloLeft() { return game.tAt == null ? game.tLeft : game.tLeft - Math.max(0, Date.now() - game.tAt) / 1000; }
+function stopClock() { if (game && !game.mp && game.tAt != null) { game.tLeft = soloLeft(); game.tAt = null; } }
+function myClock() {                     // { left: seconds, running }
+  if (game.mp) { const v = tbl && mpView(), me = v && v.byId[myPid]; return me ? { left: v.left(me), running: v.running(me) } : { left: game.timer, running: false }; }
+  return { left: soloLeft(), running: game.tAt != null && !game.over };
+}
+function fmtClock(sec) {
+  const v = Math.round(sec), a = Math.abs(v);
+  return `${v < 0 ? '−' : ''}${Math.floor(a / 60)}:${String(a % 60).padStart(2, '0')}`;
+}
+function tick() {
+  if (!game) return;
+  const box = $('timerBox'), on = game.started && !game.mpLeft;
+  box.hidden = !on;
+  if (on) {
+    const { left, running } = myClock();
+    $('timerVal').textContent = fmtClock(left);
+    box.classList.toggle('neg', left < 0); box.classList.toggle('run', running && !game.over); box.classList.toggle('stop', !running || game.over);
+  }
+  if (game.mp && tbl) renderPlayers();
+}
+setInterval(tick, 250);
+
 /* ---------- interface ---------- */
 const placeEl = $('place');
 function refresh() {
   if (!game) return;
   $('roundNo').textContent = game.round;
-  $('roundOf').textContent = `of ${roundsOf()}`;
-  renderDice(); renderSpecials(); renderLive();
-  const done = !rolling && !game.over && roundDone();
-  $('undo').disabled = game.over || (!pending && !roundStack.length);
-  $('restart').disabled = game.over || (!roundStack.length && !pending);
+  $('roundOf').innerHTML = `<span class="of">of </span><span class="sl">/</span>${roundsOf()}`;
+  renderDice(); renderSpecials(); renderLive(); tick();
+  $('players').hidden = !(game.mp && game.started && !game.mpLeft);
+  const lock = locked(), done = !rolling && !game.over && !lock && roundDone(), last = game.round >= roundsOf();
+  $('undo').disabled = game.over || lock || (!pending && !roundStack.length);
+  $('restart').disabled = game.over || lock || (!roundStack.length && !pending);
   $('status').classList.toggle('done', done || game.over);
-  $('next').textContent = game.over ? 'See score' : game.round >= roundsOf() ? 'Finish game' : 'Next round';
+  $('next').textContent = game.over ? 'See score' : game.mp ? (last ? 'Ready: finish' : 'Ready') : last ? 'Finish game' : 'Next round';
   const what = () => sel.kind === 'spec' ? `special ${TYPES[selType()].name.toLowerCase()}` : TYPES[selType()].name.toLowerCase();
   const plantSel = sel && sel.kind === 'die' && isPlantDie(sel.i);
   let msg;
-  if (game.over) msg = 'Game over.';
+  if (game.over) msg = game.removed ? 'You were removed from the table.' : 'Game over.';
   else if (rolling) msg = 'Rolling the dice…';
+  else if (lock) msg = mpWaitMsg();
   else if (pending) msg = pendingOk() ? `${TYPES[pending.type].name} on ${pending.tile.userData.coord}: rotate or mirror, then tick to place.`
     : `That way round it doesn't join up. Rotate or mirror it.`;
   else if (sel) msg = plantSel ? `Place the ${what()} on any empty square.` : `Place the ${what()} on a green square.`;
@@ -1130,7 +1279,7 @@ function refresh() {
     const left = game.faces.filter((_, i) => !isPlantDie(i) && !game.used[i]).length;
     const plantLeft = game.faces.some((_, i) => isPlantDie(i) && !game.used[i] && !noFit(i));
     msg = `Round ${game.round} complete` + (left ? `: ${left} ${left > 1 ? 'dice have' : 'die has'} nowhere to go.` : '.') +
-      (plantLeft ? ' Plant room dice are optional.' : '');
+      (plantLeft ? ' Plant room dice are optional.' : '') + (game.mp ? ' Press Ready when you are happy.' : '');
   } else msg = placed.size ? 'Pick a die or a special piece. Join it to a depot or your network.' : 'Pick a die. Your first piece must start at a depot.';
   $('msg').textContent = msg;
   placeEl.classList.toggle('show', !!pending);
@@ -1250,14 +1399,16 @@ function showSummary() {
     subs.map(([k, v]) => `<dt class="sub">${k}</dt><dd class="sub">${v}</dd>`).join('') +
     rest.map(line).join('') +
     `<dt class="total">Total score</dt><dd class="total">${s.total < 0 ? '−' : ''}${Math.abs(s.total)}</dd>`;
-  $('overSub').textContent = `${game.nick ? game.nick + ', all' : 'All'} ${game.rounds} rounds are played. Here is how your layout scores.`;
-  $('rankLine').textContent = game.rank === undefined ? 'Saving your score to the leaderboard…'
+  $('overSub').textContent = game.removed ? `${game.nick || 'You'}, you ran out of time and the other players skipped you, so your game ends here. Here is how your layout scores.`
+    : `${game.nick ? game.nick + ', all' : 'All'} ${game.rounds} rounds are played. Here is how your layout scores.`;
+  renderResults();
+  $('rankLine').textContent = game.removed ? 'Your score is not added to the leaderboard.' : game.rank === undefined ? 'Saving your score to the leaderboard…'
     : game.rank > 0 ? `You are number ${game.rank} on the ${game.mode} leaderboard.` : 'Not in the top 20 this time.';
   openScreen('over');
 }
 function finishGame() {
-  game.over = true;
-  if (!game.saved) {
+  game.over = true; stopClock();
+  if (!game.saved && !game.removed) {
     game.saved = true;
     const run = { nick: game.nick || 'Player', score: score().total, date: today(), mode: game.mode, at: Date.now() };
     game.run = run; game.rank = undefined;
@@ -1307,6 +1458,9 @@ function localRuns() {
   try { return (JSON.parse(localStorage.getItem(LB_LOCAL)) || []).map(cleanRun).filter(Boolean); } catch (_) { return []; }
 }
 async function loadBoard() {
+  if (await netOk()) {
+    try { return { shared: true, runs: ((await withTimeout(api('lb'))).runs || []).map(cleanRun).filter(Boolean) }; } catch (_) {}
+  }
   const conn = await getDb();
   if (conn) {
     try {
@@ -1318,6 +1472,7 @@ async function loadBoard() {
 }
 async function submitScore(run) {
   try { localStorage.setItem(LB_LOCAL, JSON.stringify(keepTop([...localRuns(), run]))); } catch (_) {}
+  if (await netOk()) { try { await withTimeout(api('lb', run)); return; } catch (_) {} }
   const conn = await getDb();
   if (!conn) return;
   try {
@@ -1355,18 +1510,316 @@ async function showBoard(mode) {
     : `<tr><td colspan="5">No ${label} scores yet. Finish a game to put the first one on the board.</td></tr>`;
 }
 
+/* ---------- multiplayer: tables on the game's website (Netlify Functions at /api) ---------- */
+const PID_KEY = 'board7x7-pid', ID_RE = /^[A-Za-z0-9_-]{8,40}$/;
+const myPid = (() => {
+  let v = null;
+  try { v = localStorage.getItem(PID_KEY); } catch (_) {}
+  if (!v || !ID_RE.test(v)) {
+    v = Array.from(crypto.getRandomValues(new Uint8Array(14)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+    try { localStorage.setItem(PID_KEY, v); } catch (_) {}
+  }
+  return v;
+})();
+let clockOff = 0;                        // server time minus this device's time
+const srvNow = () => Date.now() + clockOff;
+async function api(path, body) {
+  const t0 = Date.now();
+  const r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+  const d = await r.json().catch(() => ({}));
+  if (Number.isFinite(d.now)) clockOff = d.now - (t0 + Date.now()) / 2;
+  if (!r.ok) throw Object.assign(new Error(d.error || 'The server did not answer.'), { status: r.status });
+  return d;
+}
+let netP = null;
+const netOk = () => netP || (netP = /^https?:$/.test(location.protocol)
+  ? withTimeout(api('ping'), 6000).then(d => !!d.ok).catch(() => false) : Promise.resolve(false));
+
+let sendQ = Promise.resolve();
+function mpSend(fields) {                // one player's own updates, sent in order
+  if (!game || !game.mp) return sendQ;
+  const tid = game.mp;
+  return (sendQ = sendQ.then(() => api(`t/${tid}/me`, { pid: myPid, ...fields })).catch(() => {}));
+}
+
+let tbl = null, pollT = null, pollBusy = false, pollFn = null;
+function poll(tid, onData, ms = 2000) {
+  stopPoll();
+  pollFn = async () => {
+    if (pollBusy) return;
+    pollBusy = true;
+    try { const d = await api('t/' + tid); if (pollFn) onData(d); } catch (e) { if (pollFn) onData(null, e); } finally { pollBusy = false; }
+  };
+  pollFn(); pollT = setInterval(pollFn, ms);
+}
+function stopPoll() { clearInterval(pollT); pollT = null; pollFn = null; }
+
+// everything about the game in progress that can be worked out from the table's records
+const GRACE = 3000;                      // ms for the dice to roll and every device to notice a new round
+function mpView() {
+  const { meta, players, removed } = tbl, byId = Object.fromEntries(players.map(p => [p.id, p]));
+  const roster = (meta.roster || []).map(id => byId[id]).filter(Boolean);
+  const gone = p => removed[p.id] || p.left || null;                 // { at, round }
+  const activeIn = (p, r) => { const g = gone(p); return !g || g.round >= r; };
+  const rounds = meta.mode === 'advanced' ? 6 : 7, start = [0, meta.startedAt + GRACE];
+  let R = 1, finished = false;
+  for (let r = 1; r <= rounds; r++) {
+    R = r;
+    let end = 0, all = true;
+    for (const p of roster.filter(p => activeIn(p, r))) {
+      const g = gone(p), t = p.readyAt[r] || (g && g.round === r ? g.at : null);
+      if (t == null) { all = false; break; }
+      end = Math.max(end, t);
+    }
+    if (!all) break;
+    if (r === rounds) { finished = true; break; }
+    start[r + 1] = end + GRACE;
+  }
+  const active = roster.filter(p => !gone(p));
+  const ready = p => !!p.readyAt[R];
+  const running = p => !gone(p) && !finished && !ready(p);
+  function left(p) {                     // seconds left on a player's clock
+    let used = 0;
+    for (let k = 1; k <= R; k++) {
+      const e = p.readyAt[k] || (k === R ? srvNow() : start[k + 1] - GRACE);
+      used += Math.max(0, e - start[k]);
+    }
+    return meta.timer * R - used / 1000;
+  }
+  return { meta, roster, byId, removed, gone, R, finished, active, ready, running, left, rounds };
+}
+
+function mpWaitMsg() {
+  if (!tbl) return 'Ready. Waiting for the other players…';
+  const v = mpView(), wait = v.active.filter(p => !v.ready(p) && p.id !== myPid).map(p => p.name);
+  return wait.length ? `Ready. Waiting for ${wait.join(', ')}.` : 'Everyone is ready…';
+}
+function mpReady() {
+  if (!game.mp || game.over || locked() || !roundDone()) return;
+  clearPending(); deselect();
+  enclose();
+  game.readyRound = game.round;
+  const total = score().total, last = game.round >= roundsOf();
+  mpSend({ ready: game.round, score: total, ...(last ? { final: total } : {}) });
+  save();
+  if (last) finishGame(); else refresh();
+}
+let scoreT = null;
+function mpScoreSoon() {                 // live scoring: let the others see your score as it changes
+  if (!game || !game.mp || !game.live || game.over) return;
+  clearTimeout(scoreT); scoreT = setTimeout(() => mpSend({ score: score().total }), 800);
+}
+const asked = new Set();
+function onGameData(d) {
+  if (!d || !game || !game.mp || d.meta.id !== game.mp) return;
+  tbl = d;
+  const v = mpView(), me = v.byId[myPid];
+  if (!me) return;
+  if (v.removed[myPid] && !game.over) {  // the others skipped you
+    game.removed = true; clearPending(); deselect(); finishGame(); return;
+  }
+  if (game.readyRound && !me.readyAt[game.readyRound] && !v.removed[myPid])     // a lost "ready": send it again
+    mpSend({ ready: game.readyRound, score: score().total, ...(game.over ? { final: score().total } : {}) });
+  if (!game.over && game.readyRound >= game.round && v.R > game.round && !rolling) {   // everyone is ready: next round
+    game.round++; roundStack = [];
+    roll();
+  }
+  // skip players out of time once everyone with time left has agreed
+  for (const x of v.active) {
+    if (!v.running(x) || v.left(x) >= 0) continue;
+    const voters = v.active.filter(p => p !== x && v.left(p) >= 0);
+    const key = x.id + ':' + v.R;
+    if (voters.length && voters.every(p => p.votes[x.id] === v.R) && !asked.has(key)) {
+      asked.add(key); api(`t/${game.mp}/remove`, { pid: myPid, target: x.id, round: v.R }).catch(() => asked.delete(key));
+    }
+  }
+  if (game.over && v.active.every(p => p.final != null)) stopPoll();   // all results are in
+  refresh();
+  if ($('over').classList.contains('show')) renderResults();
+}
+function outOfTime(v) { return v.active.filter(p => p.id !== myPid && v.running(p) && v.left(p) < 0); }
+function renderPlayers() {
+  const v = mpView(), me = v.byId[myPid];
+  $('plTitle').textContent = `Table ${v.meta.id} · round ${Math.min(v.R, v.rounds)} of ${v.rounds}`;
+  $('plList').innerHTML = v.roster.map(p => {
+    const g = v.gone(p), isMe = p.id === myPid, left = v.left(p);
+    const st = g ? (v.removed[p.id] ? 'skipped' : 'left') : p.final != null ? 'done' : v.ready(p) ? '✓ ready' : fmtClock(left);
+    const cls = g ? '' : p.final != null || v.ready(p) ? 'ok' : left < 0 ? 'neg run' : '';
+    const sc = v.meta.live ? `<span class="sc">${isMe ? score().total : p.score ?? 0}</span>` : '<span></span>';
+    return `<li class="${isMe ? 'me' : ''}${g ? ' gone' : ''}"><span class="nm">${esc(p.name)}${isMe ? ' (you)' : ''}</span><span class="st ${cls}">${st}</span>${sc}</li>`;
+  }).join('');
+  const outs = outOfTime(v), b = $('skipBtn');
+  const canVote = me && !v.gone(me) && !game.removed && v.left(me) >= 0 && outs.length > 0;
+  b.hidden = !canVote;
+  if (canVote) {
+    const voted = outs.every(x => me.votes[x.id] === v.R);
+    b.disabled = voted;
+    b.textContent = voted ? 'Waiting for the others to agree' : `Skip players out of time (${outs.map(x => x.name).join(', ')})`;
+  }
+}
+function renderResults() {
+  const el = $('mpResults');
+  el.hidden = !(game && game.mp && tbl);
+  if (el.hidden) return;
+  const v = mpView();
+  const rows = v.roster.map(p => ({ p, sc: p.id === myPid && game.over && !game.removed ? score().total : p.final, g: v.gone(p) }))
+    .sort((a, b) => (b.sc ?? -1e9) - (a.sc ?? -1e9));
+  el.innerHTML = `<h3>Table ${v.meta.id}</h3><ol>` + rows.map(({ p, sc, g }, i) =>
+    `<li class="${p.id === myPid ? 'me' : ''}"><span>${sc != null ? i + 1 : ''}</span><span>${esc(p.name)}${g ? ` <small>(${v.removed[p.id] ? 'skipped' : 'left'})</small>` : ''}</span>
+      <span>${sc != null ? sc : g ? '<small>no score</small>' : '<small>still playing</small>'}</span></li>`).join('') + '</ol>';
+}
+$('skipBtn').addEventListener('click', () => {
+  if (!tbl) return;
+  const v = mpView(), me = v.byId[myPid], outs = outOfTime(v);
+  if (!me || !outs.length) return;
+  const votes = Object.fromEntries(outs.map(x => [x.id, v.R]));
+  Object.assign(me.votes, votes);        // show the vote straight away
+  mpSend({ votes }); renderPlayers();
+});
+
+function startTable(meta) {              // the host pressed Start: everyone at the table begins
+  stopPoll(); stopList();
+  ['start', 'hostScreen', 'joinScreen'].forEach(closeScreen);
+  tbl = null; asked.clear();
+  newGame(nickNow(), true, meta.mode, meta.live, { timer: meta.timer, mp: meta.id, seed: meta.seed });
+  save(); flyTo(VIEWS.iso);
+  poll(meta.id, onGameData, 2000);
+}
+function leaveTable() {                  // quit a multiplayer game you're part-way through
+  if (!game || !game.mp || game.mpLeft) return;
+  if (!game.over) api(`t/${game.mp}/leave`, { pid: myPid, round: game.round }).catch(() => {});
+  game.mpLeft = true; stopPoll(); save(); refresh();
+}
+
+/* host */
+let hostTid = null, beatAt = 0;
+function lobbyNames(d) {
+  const now = srvNow();
+  return d.players.filter(p => !p.left && now - p.seen < 30000);
+}
+function beat(tid) { if (Date.now() - beatAt > 8000) { beatAt = Date.now(); api(`t/${tid}/me`, { pid: myPid }).catch(() => {}); } }
+async function openHost() {
+  $('hostErr').textContent = ''; $('hostNames').innerHTML = ''; $('hostInfo').textContent = 'Opening a table…';
+  $('hostStart').disabled = true;
+  openScreen('hostScreen');
+  try {
+    const { table } = await api('tables', { pid: myPid, name: nickNow(), mode: pickMode, live: pickLive, timer: pickTimer(), max: +$('maxIn').value });
+    hostTid = table.id; beatAt = Date.now();
+    $('hostInfo').textContent = `Table ${table.id} · ${describe(table)}`;
+    $('hostStart').disabled = false;
+    poll(hostTid, d => {
+      if (!d || !$('hostScreen').classList.contains('show')) return;
+      if (d.meta.status === 'playing') { startTable(d.meta); return; }
+      beat(hostTid);
+      const names = lobbyNames(d);
+      $('hostCount').textContent = `Players (${names.length} of ${d.meta.max})`;
+      $('hostNames').innerHTML = names.map(p => `<li><span>${esc(p.name)}</span><small>${p.id === myPid ? 'host (you)' : 'ready'}</small></li>`).join('');
+    }, 2000);
+  } catch (e) { $('hostInfo').textContent = ''; $('hostErr').textContent = `Couldn't open a table: ${e.message}`; }
+}
+function describe(t) {
+  return `${t.mode === 'advanced' ? 'Advanced' : 'Standard'} · live scoring ${t.live ? 'on' : 'off'} · ${t.timer} s a round`;
+}
+$('maxIn').addEventListener('change', () => { if (hostTid) api(`t/${hostTid}/settings`, { pid: myPid, max: +$('maxIn').value }).catch(() => {}); });
+$('hostStart').addEventListener('click', async () => {
+  if (!hostTid) return;
+  $('hostStart').disabled = true;
+  try { await api(`t/${hostTid}/start`, { pid: myPid }); pollFn && pollFn(); }
+  catch (e) { $('hostErr').textContent = e.message; $('hostStart').disabled = false; }
+});
+$('hostCancel').addEventListener('click', () => {
+  if (hostTid) api(`t/${hostTid}/close`, { pid: myPid }).catch(() => {});
+  hostTid = null; stopPoll(); closeScreen('hostScreen');
+});
+
+/* join */
+let listT = null, tablesSeen = [], joinPick = null, seated = false;
+function stopList() { clearInterval(listT); listT = null; }
+async function loadTables() {
+  try {
+    const { tables } = await api('tables');
+    tablesSeen = tables;
+    if (!$('joinScreen').classList.contains('show')) return;
+    $('joinNote').textContent = tables.length ? 'Pick a table to see who is there.' : 'No open tables just now. Ask someone to host, or wait here: new tables appear by themselves.';
+    $('tableList').innerHTML = tables.map(t => {
+      const full = t.count >= t.max;
+      return `<button data-tid="${t.id}" ${full ? 'disabled' : ''}><b>${esc(t.hostName)}'s table</b><span>${t.count} of ${t.max}${full ? ' · full' : ''}</span><small>${describe(t)}</small></button>`;
+    }).join('');
+    if (joinPick && !seated) showPick();
+  } catch (e) { $('joinNote').textContent = `Couldn't load tables: ${e.message}`; }
+}
+function openJoin() {
+  joinPick = null; seated = false;
+  $('joinList').hidden = false; $('joinDetail').hidden = true;
+  $('joinNote').textContent = 'Looking for tables…'; $('tableList').innerHTML = '';
+  openScreen('joinScreen');
+  loadTables(); stopList(); listT = setInterval(loadTables, 3000);
+}
+function showPick(names) {
+  const t = tablesSeen.find(x => x.id === joinPick) || null;
+  if (t) $('jdInfo').textContent = `${t.hostName}'s table (${t.id}) · ${describe(t)}`;
+  const list = names || (t ? t.names : []);
+  $('jdCount').textContent = `At the table (${list.length}${t ? ' of ' + t.max : ''})`;
+  $('jdNames').innerHTML = list.map(n => `<li>${esc(n)}</li>`).join('');
+}
+$('tableList').addEventListener('click', e => {
+  const b = e.target.closest('[data-tid]'); if (!b || b.disabled) return;
+  joinPick = b.dataset.tid; seated = false;
+  $('joinErr').textContent = ''; $('jdWait').hidden = true; $('jdReady').hidden = false; $('jdBack').textContent = 'Other tables';
+  $('joinList').hidden = true; $('joinDetail').hidden = false;
+  showPick();
+});
+$('jdReady').addEventListener('click', async () => {
+  if (!joinPick) return;
+  $('jdReady').disabled = true; $('joinErr').textContent = '';
+  try {
+    await api(`t/${joinPick}/join`, { pid: myPid, name: nickNow() });
+    seated = true; beatAt = Date.now(); stopList();
+    $('jdReady').hidden = true; $('jdWait').hidden = false; $('jdBack').textContent = 'Leave table';
+    const tid = joinPick;
+    poll(tid, (d, err) => {
+      if (!$('joinScreen').classList.contains('show') || !seated) return;
+      if (!d) { $('joinErr').textContent = err && err.status === 404 ? 'This table has gone.' : 'Trouble reaching the server; still trying.'; return; }
+      $('joinErr').textContent = '';
+      const m = d.meta;
+      if (m.status === 'playing') {
+        if ((m.roster || []).includes(myPid)) startTable(m);
+        else { stopPoll(); seated = false; $('jdWait').hidden = true; $('joinErr').textContent = 'The game started without you: the table was full.'; $('jdBack').textContent = 'Other tables'; }
+        return;
+      }
+      if (m.status === 'closed' || srvNow() - m.seen > 45000) {
+        stopPoll(); seated = false; $('jdWait').hidden = true; $('jdBack').textContent = 'Other tables';
+        $('joinErr').textContent = 'The host has closed this table.'; return;
+      }
+      beat(tid);
+      showPick(lobbyNames(d).map(p => p.name + (p.id === myPid ? ' (you)' : p.id === m.host ? ' (host)' : '')));
+    }, 2000);
+  } catch (e) { $('joinErr').textContent = e.message; }
+  $('jdReady').disabled = false;
+});
+function leaveLobby() {
+  if (seated && joinPick) api(`t/${joinPick}/leave`, { pid: myPid, round: 0 }).catch(() => {});
+  seated = false; stopPoll();
+}
+$('jdBack').addEventListener('click', () => {
+  leaveLobby(); joinPick = null;
+  $('joinList').hidden = false; $('joinDetail').hidden = true;
+  loadTables(); stopList(); listT = setInterval(loadTables, 3000);
+});
+$('joinClose').addEventListener('click', () => { leaveLobby(); stopList(); closeScreen('joinScreen'); });
+
 /* ---------- screens ---------- */
 function openScreen(id) { $(id).classList.add('show'); }
 function closeScreen(id) { $(id).classList.remove('show'); }
 const anyScreen = () => !!document.querySelector('.screen.show, #over.show');
 function showStart() {
-  $('continueBtn').hidden = !(game && game.started && !game.over);
+  $('continueBtn').hidden = !(game && game.started && !game.over && !game.mpLeft);
   openScreen('start');
 }
 $('startLogo').src = LOGO_PNG;
 try { $('nick').value = localStorage.getItem(NICK_KEY) || ''; } catch (_) {}
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
-$('nick').addEventListener('keydown', e => { if (e.key === 'Enter') $('startBtn').click(); });
+$('nick').addEventListener('keydown', e => { if (e.key === 'Enter') $('soloBtn').click(); });
 let pickMode = 'standard', pickLive = false;
 try { pickMode = localStorage.getItem('board7x7-mode') === 'advanced' ? 'advanced' : 'standard'; pickLive = localStorage.getItem('board7x7-live') === '1'; } catch (_) {}
 function showPicks() {
@@ -1378,14 +1831,31 @@ $('modeStd').addEventListener('click', () => { pickMode = 'standard'; showPicks(
 $('modeAdv').addEventListener('click', () => { pickMode = 'advanced'; showPicks(); });
 $('liveOff').addEventListener('click', () => { pickLive = false; showPicks(); });
 $('liveOn').addEventListener('click', () => { pickLive = true; showPicks(); });
-$('startBtn').addEventListener('click', () => {
-  const nick = $('nick').value.trim();
-  if (!nick) { $('nickErr').textContent = 'Enter a nickname for the leaderboard.'; $('nick').focus(); return; }
-  try { localStorage.setItem(NICK_KEY, nick); localStorage.setItem('board7x7-mode', pickMode); localStorage.setItem('board7x7-live', pickLive ? '1' : '0'); } catch (_) {}
+try { const t = +localStorage.getItem('board7x7-timer'); if (t) $('timerIn').value = t; } catch (_) {}
+const pickTimer = () => Math.min(600, Math.max(10, Math.round(+$('timerIn').value) || 30));
+const nickNow = () => $('nick').value.trim().slice(0, 16);
+function readyToGo() {                   // check the nickname, remember the choices, and leave any table you are part-way through
+  const nick = nickNow();
+  if (!nick) { $('nickErr').textContent = 'Enter a nickname first.'; $('nick').focus(); return false; }
+  if (game && game.mp && game.started && !game.over && !game.mpLeft &&
+      !window.confirm('This leaves your multiplayer game. Carry on?')) return false;
+  leaveTable();
+  $('timerIn').value = pickTimer();
+  try {
+    localStorage.setItem(NICK_KEY, nick); localStorage.setItem('board7x7-mode', pickMode);
+    localStorage.setItem('board7x7-live', pickLive ? '1' : '0'); localStorage.setItem('board7x7-timer', pickTimer());
+  } catch (_) {}
+  return true;
+}
+$('soloBtn').addEventListener('click', () => {
+  if (!readyToGo()) return;
   closeScreen('start');
-  newGame(nick, true, pickMode, pickLive);
+  newGame(nickNow(), true, pickMode, pickLive, { timer: pickTimer() });
   flyTo(VIEWS.iso);
 });
+$('hostBtn').addEventListener('click', () => { if (readyToGo()) openHost(); });
+$('joinBtn').addEventListener('click', () => { if (readyToGo()) openJoin(); });
+netOk().then(ok => { $('hostBtn').disabled = $('joinBtn').disabled = !ok; $('mpNote').hidden = ok; });
 $('help').addEventListener('click', () => openScreen('rulesScreen'));
 $('liveBox').addEventListener('click', () => { const d = $('liveDetail'); d.hidden = !d.hidden; $('liveBox').setAttribute('aria-expanded', !d.hidden); });
 document.querySelectorAll('[data-lbmode]').forEach(b => b.addEventListener('click', () => showBoard(b.dataset.lbmode)));
@@ -1404,13 +1874,14 @@ $('ccw').addEventListener('click', () => turn(-1));
 $('mirror').addEventListener('click', mirror);
 $('ok').addEventListener('click', confirm);
 $('cancel').addEventListener('click', () => { clearPending(); refresh(); });
-$('newGame').addEventListener('click', () => { closeScreen('over'); showStart(); });
+$('newGame').addEventListener('click', () => { if (game && game.mp) { stopPoll(); game.mpLeft = true; save(); refresh(); } closeScreen('over'); showStart(); });
 $('review').addEventListener('click', () => closeScreen('over'));
 
 addEventListener('keydown', e => {
   const k = e.key;
   if (k === 'Escape') {
     for (const id of ['lbScreen', 'rulesScreen']) if ($(id).classList.contains('show')) { closeScreen(id); return; }
+    if ($('joinScreen').classList.contains('show')) { $('joinClose').click(); return; }
   }
   if (e.target.tagName === 'INPUT' || anyScreen() || !game) return;
   if (e.target.tagName === 'BUTTON' && (k === 'Enter' || k === ' ')) return;
@@ -1515,6 +1986,7 @@ function frameLoop(now) {
 
 /* ---------- start ---------- */
 if (restore()) refresh(); else newGame('', false, pickMode);
+if (game.mp && game.started && !game.mpLeft) poll(game.mp, onGameData, 2000);   // pick a table game back up after a reload
 showStart();
 requestAnimationFrame(frameLoop);
 }
