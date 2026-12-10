@@ -161,11 +161,24 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
 .players .sc{font-variant-numeric:tabular-nums;color:var(--muted);min-width:2.2em;text-align:right}
 .players li.gone{opacity:.5}
 .players li.gone .nm{text-decoration:line-through}
+.players .st.gone{color:#ff9b96;font-weight:600;font-size:11px}
+.players .st.off{color:#e8b44a;font-size:11px}
+.plnote{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:#2a1d1d;color:#ffcfcc;font-size:12px;line-height:1.35}
+.lone{margin-top:8px;padding:8px;border-radius:8px;background:#3a2a10;border:1px solid #e8b44a;color:#ffe6b0;font-size:12px;line-height:1.35}
+.lone p{margin:0 0 8px}.lone .row{gap:6px}.lone button{min-height:36px;font-size:13px}
+#skipBtn{margin-top:8px;width:100%}
 #skipBtn{width:100%;margin-top:8px;min-height:38px;font-size:13px;padding:0 8px}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .note{font-size:13px;color:var(--muted);margin:0}
 .note[hidden]{display:none}
 .timerrow{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.timerset{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+#timerState{min-width:2em;color:var(--ink);font-weight:600}
+#timerSw.switch,#timerSw.switch:hover{flex:none;width:58px;min-height:34px;height:34px;padding:0;border-radius:17px;border:1px solid #4a5058;background:#2a2f35;position:relative;box-shadow:none}
+.switch i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#8a9198;transition:transform .15s,background .15s}
+#timerSw.switch[aria-checked=true]{background:var(--red);border-color:var(--red)}
+.switch[aria-checked=true] i{transform:translateX(24px);background:#fff}
+.switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #timerIn,#maxIn{width:110px;font:500 16px Inter,system-ui,sans-serif;color:var(--ink);background:#111417;border:1px solid var(--line);border-radius:10px;min-height:46px;padding:0 12px}
 #timerIn:focus-visible,#maxIn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .tables{display:grid;gap:8px}
@@ -248,7 +261,7 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
 </header>
 
 <dl id="liveDetail" class="livedetail" hidden aria-label="Score so far"></dl>
-<aside id="players" class="players" hidden aria-label="Players at this table"><h4 id="plTitle">Players</h4><ul id="plList"></ul><button id="skipBtn" hidden>Skip players out of time</button></aside>
+<aside id="players" class="players" hidden aria-label="Players at this table"><h4 id="plTitle">Players</h4><ul id="plList"></ul><p id="plNote" class="plnote" hidden></p><div id="loneBox" class="lone" hidden><p><b>Everyone else has left.</b> You can carry on alone or leave the table.</p><div class="row"><button id="loneOn" class="primary">Carry on</button><button id="loneLeave">Leave</button></div></div><button id="skipBtn" hidden>Skip players out of time</button></aside>
 
 <div id="place" role="group" aria-label="Place piece">
   <button id="ccw" title="Rotate anticlockwise (Shift+R)" aria-label="Rotate anticlockwise"><svg viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.6 14a8 8 0 1 0 1.9-8.3L4 10"/></svg></button>
@@ -290,8 +303,9 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
         <button id="liveOn" aria-pressed="false">On<small>Score shown as you play</small></button>
       </div>
     </div>
-    <div class="field"><label for="timerIn">Round timer</label>
-      <div class="timerrow"><input id="timerIn" type="number" inputmode="numeric" min="10" max="600" step="5" value="30"><span>seconds added to your clock each round</span></div>
+    <div class="field"><span class="lab">Round timer</span>
+      <div class="timerrow"><button id="timerSw" class="switch" role="switch" aria-checked="true" aria-label="Round timer"><i></i></button><span id="timerState">On</span>
+        <span id="timerSet" class="timerset"><input id="timerIn" type="number" inputmode="numeric" min="10" max="600" step="5" value="90" aria-label="Seconds added to your clock each round"><span>seconds added each round</span></span></div>
     </div>
     <div class="row" id="resumeRow" hidden><button id="continueBtn" class="primary">Continue game</button><button id="cancelBtn">Cancel game</button></div>
     <div class="row"><button id="rulesBtn">How to play</button><button id="lbBtn">Leaderboard</button></div>
@@ -375,14 +389,15 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
       <li><b>Open ends:</b> a plant room's pipe or ladder connection that joins nothing loses a point, like any other open end.</li>
     </ul>
     <h3>Round timer</h3>
-    <p>Set the timer on the opening screen (30 seconds unless you change it). Your clock gets that much time at the start of every round, and anything you don't use carries over. It stops when you finish the round. If it runs out it goes red, flashes and counts below zero, but you can keep playing.</p>
+    <p>Set the timer on the opening screen (90 seconds unless you change it), or switch it off to play without a clock. Your clock gets that much time at the start of every round, and anything you don't use carries over. It stops when you finish the round. If it runs out it goes red, flashes and counts below zero, but you can keep playing.</p>
     <h3>Multiplayer</h3>
     <ul>
       <li><b>Host</b> opens a table with your game type, live scoring and timer settings. Choose the maximum number of players (2 to 8), watch names arrive as people join, and press Start game whenever you are ready.</li>
       <li><b>Join table</b> lists the open tables with their settings and how many players are seated. Pick one to see who is there, press Ready, and wait for the host to start.</li>
       <li>Everyone rolls exactly the same dice each round but builds on their own board. Special pieces are your own; nothing another player does affects yours.</li>
       <li>When your dice are placed, press Ready. That stops your clock. The next round starts when every player is ready. With live scoring on, everyone's score shows in the players list.</li>
-      <li>If someone runs out of time, everyone who still has time left sees <b>Skip players out of time</b>. When all of them press it, the slow player is removed from the game.</li>
+      <li>If someone runs out of time, everyone who still has time left sees <b>Skip players out of time</b>. When all of them press it, the slow player is removed from the game. A player whose device stops answering for 45 seconds shows as offline and can be skipped the same way, timer or not.</li>
+      <li>When a player leaves, the players list says so and the round carries on without them. If you are the last one left you can carry on alone or leave.</li>
       <li>Multiplayer scores go on the leaderboard like any other game.</li>
     </ul>
     <h3>Live scoring</h3>
@@ -607,27 +622,59 @@ function makeMats(icon) {
           new MSM({ color: 0x141414, metalness: 0.2, roughness: 0.45 }),                    // transition cube
           new MSM({ color: lin(icon ? 0x555b59 : 0x9ea3a1), roughness: 0.85 }),             // goosewing grey walls
           new MSM({ color: lin(0x80868a), roughness: 0.7, side: THREE.DoubleSide }),        // roof
-          new MSM({ color: lin(icon ? 0xf2f3f2 : 0xc9ccca), roughness: 0.9 })];             // raised floor
+          new MSM({ color: lin(icon ? 0xf2f3f2 : 0xc9ccca), roughness: 0.9 }),              // raised floor
+          new MSM({ color: lin(icon ? 0x9c3b24 : 0x8e3a24), metalness: 0.25, roughness: 0.6 }),  // 6 red oxide pipe
+          new MSM({ color: lin(0x3b1810), roughness: 0.9, side: THREE.DoubleSide }),        // 7 inside of a pipe
+          new MSM({ color: 0x030303, roughness: 0.75 }),                                    // 8 black cable sheath
+          new MSM({ color: lin(0xc8743a), metalness: 0.85, roughness: 0.3 })];              // 9 copper core
 }
 
 // pipe
-const PR = 0.12;
+const PR = 0.12, PIN = PR - 0.02;          // pipe outside and bore radius: the ends are open so you can see in
+function pipeTube(a, len, z, mats) {         // open tube along z, centred on z
+  for (const [r, m] of [[PR, mats[6]], [PIN, mats[7]]]) {
+    const c = new M(new THREE.CylinderGeometry(r, r, len, 24, 1, true), m);
+    c.rotation.x = Math.PI / 2; c.position.z = z; a.add(c);
+  }
+}
+function flange(a, mats) {                   // a ring, so the bore shows through
+  const sh = new THREE.Shape(); sh.absarc(0, 0, 0.17, 0, Math.PI * 2, false);
+  const hole = new THREE.Path(); hole.absarc(0, 0, PIN, 0, Math.PI * 2, true); sh.holes.push(hole);
+  const f = new M(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false, curveSegments: 24 }), mats[6]);
+  f.position.z = -0.5; a.add(f);
+}
 function pipeArm(g, dir, mats, withPipe = true) {
   const a = new THREE.Group(); a.rotation.y = DIR_ANGLE[dir];
-  if (withPipe) {
-    const c = new M(new THREE.CylinderGeometry(PR, PR, 0.5, 24), mats[0]);
-    c.rotation.x = Math.PI / 2; c.position.z = -0.25; a.add(c);
-  }
-  const f = new M(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 24), mats[1]);
-  f.rotation.x = Math.PI / 2; f.position.z = -0.475; a.add(f);
+  if (withPipe) pipeTube(a, 0.5, -0.25, mats);
+  flange(a, mats);
   g.add(a); return a;
 }
 function pipeBend(g, mats) {
   const holder = new THREE.Group(); holder.rotation.y = Math.PI; holder.position.set(0.5, 0, -0.5);
-  const t = new M(new THREE.TorusGeometry(0.5, PR, 18, 32, Math.PI / 2), mats[0]);
-  t.rotation.x = -Math.PI / 2; holder.add(t); g.add(holder);
+  for (const [r, m] of [[PR, mats[6]], [PIN, mats[7]]]) {
+    const t = new M(new THREE.TorusGeometry(0.5, r, 18, 32, Math.PI / 2), m);
+    t.rotation.x = -Math.PI / 2; holder.add(t);
+  }
+  g.add(holder);
   pipeArm(g, 'N', mats, false); pipeArm(g, 'E', mats, false);
 }
+// cables: two black cables with copper cores along every run of ladder, CO either side of its middle
+const CR = 0.028, CO = 0.085, CY = -0.06 + 0.025 + CR;   // resting on the rungs (ladder rails are 0.12 tall)
+function cable(g, pts, mats) {                // pts: [x, y, z] along the cable; y defaults to resting on the rungs
+  const v = pts.map(([x, y, z]) => new THREE.Vector3(x, y == null ? CY : y, z));
+  const curve = v.length === 2 ? new THREE.LineCurve3(v[0], v[1]) : new THREE.CatmullRomCurve3(v);
+  g.add(new M(new THREE.TubeGeometry(curve, v.length === 2 ? 1 : 24, CR, 10, false), mats[8]));
+  for (const t of [0, 1]) {                   // each end: black face with the copper core showing
+    const p = curve.getPointAt(t), d = curve.getTangentAt(t);
+    if (!t) d.negate();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+    const cap = new M(new THREE.CircleGeometry(CR, 10), mats[8]);
+    cap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d); cap.position.copy(p); g.add(cap);
+    const core = new M(new THREE.CylinderGeometry(CR * 0.5, CR * 0.5, 0.02, 8), mats[9]);
+    core.quaternion.copy(q); core.position.copy(p); g.add(core);
+  }
+}
+const arcPts = (cx, cz, r, a0, a1, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + r * Math.cos(a), null, cz + r * Math.sin(a)]; });
 
 // cable ladder: two side rails 0.45 apart with rungs underneath
 const LW = 0.225, RH = 0.12, RT = 0.025;
@@ -651,36 +698,47 @@ function rung(g, x, z, len, ang, mat, y = -RH / 2 + 0.015) {
   const m = new M(new THREE.BoxGeometry(len, 0.02, 0.035), mat);
   m.position.set(x, y, z); m.rotation.y = ang; g.add(m);
 }
-function trayArm(g, dir, [railM, rungM], from = 0) {   // ladder from `from` out to one edge
-  const a = new THREE.Group(); a.rotation.y = DIR_ANGLE[dir];
+function trayArm(g, dir, mats, from = 0) {   // ladder from `from` out to one edge
+  const [railM, rungM] = mats, a = new THREE.Group(); a.rotation.y = DIR_ANGLE[dir];
   const len = 0.5 - from, mid = -(from + 0.5) / 2;
   rail(a, RT, len, -LW, mid, railM); rail(a, RT, len, LW, mid, railM);
   for (const z of [-0.4, -0.2]) if (z < -from - 0.02) rung(a, 0, z, LW * 2, 0, rungM);
   if (from) rung(a, 0, -from - 0.06, LW * 2, 0, rungM);
+  for (const x of [-CO, CO]) cable(a, [[x, null, -from], [x, null, -0.5]], mats);
   g.add(a); return a;
 }
-function trayStraight(g, [railM, rungM]) {
+function trayStraight(g, mats) {
+  const [railM, rungM] = mats;
   rail(g, RT, 1, -LW, 0, railM); rail(g, RT, 1, LW, 0, railM);
   for (const z of [-0.4, -0.2, 0, 0.2, 0.4]) rung(g, 0, z, LW * 2, 0, rungM);
+  for (const x of [-CO, CO]) cable(g, [[x, null, -0.5], [x, null, 0.5]], mats);
 }
-function trayBend(g, [railM, rungM]) {
+function trayBend(g, mats) {
+  const [railM, rungM] = mats;
   arcRail(g, 0.5, -0.5, 0.5 - LW, Math.PI / 2, Math.PI, railM);
   arcRail(g, 0.5, -0.5, 0.5 + LW, Math.PI / 2, Math.PI, railM);
   for (let i = 0; i < 5; i++) {
     const a = Math.PI / 2 + (i + 0.5) / 5 * Math.PI / 2;
     rung(g, 0.5 + 0.5 * Math.cos(a), -0.5 + 0.5 * Math.sin(a), LW * 2, -a, rungM);
   }
+  for (const r of [0.5 - CO, 0.5 + CO]) cable(g, arcPts(0.5, -0.5, r, Math.PI / 2, Math.PI), mats);
 }
-function trayTee(g, [railM, rungM]) {
+function trayTee(g, mats) {              // run W–E, branch to S. One cable runs straight; one turns off each way into the branch
+  const [railM, rungM] = mats;
   rail(g, 1, RT, 0, -LW, railM);
   arcRail(g, -0.5, 0.5, 0.5 - LW, -Math.PI / 2, 0, railM);
   arcRail(g, 0.5, 0.5, 0.5 - LW, Math.PI, Math.PI * 1.5, railM);
   for (const x of [-0.4, -0.2, 0, 0.2, 0.4]) rung(g, x, 0, LW * 2, Math.PI / 2, rungM);
   rung(g, 0, 0.42, LW * 2, 0, rungM);
+  rung(g, 0, LW + 0.03, 0.75, 0, rungM);       // where the branch leaves the run, rail to curved rail
+  cable(g, [[-0.5, null, -CO], [0.5, null, -CO]], mats);
+  cable(g, arcPts(-0.5, 0.5, 0.5 - CO, -Math.PI / 2, 0), mats);
+  cable(g, arcPts(0.5, 0.5, 0.5 - CO, Math.PI * 1.5, Math.PI), mats);
 }
 // tray that rises over a pipe crossing beneath it, level again at both edges
 const HUMP = 0.27, humpY = z => HUMP * (1 + Math.cos(2 * Math.PI * z)) / 2;
-function trayHump(g, [railM, rungM]) {
+function trayHump(g, mats) {
+  const [railM, rungM] = mats;
   for (const x of [-LW, LW]) {
     const s = new THREE.Shape(), n = 32;
     for (let i = 0; i <= n; i++) { const z = -0.5 + i / n; i ? s.lineTo(z, humpY(z) + RH / 2) : s.moveTo(z, humpY(z) + RH / 2); }
@@ -689,19 +747,32 @@ function trayHump(g, [railM, rungM]) {
     m.rotation.y = -Math.PI / 2; m.position.x = x + RT / 2; g.add(m);
   }
   for (const z of [-0.4, -0.2, 0, 0.2, 0.4]) rung(g, 0, z, LW * 2, 0, rungM, humpY(z) - RH / 2 + 0.015);
+  for (const x of [-CO, CO]) cable(g, Array.from({ length: 17 }, (_, i) => { const z = -0.5 + i / 16; return [x, CY + humpY(z), z]; }), mats);
 }
-const CUBE = 0.5;
-function cube(g, mats) {
-  const c = new M(new THREE.BoxGeometry(CUBE, CUBE * 0.84, CUBE), mats[2]); g.add(c);
+// the black transition box: narrow along the runs so more pipe and ladder shows, wide enough across a ladder to swallow its rails
+const BOX_N = 0.36, BOX_W = 0.54, BOX_H = 0.34;
+function boxSize(conn) {                 // [x, z] sizes for a box with these arms
+  const t = d => conn[d] === 'T';
+  return [t('N') || t('S') ? BOX_W : BOX_N, t('E') || t('W') ? BOX_W : BOX_N];
 }
-function trayCross(g, [railM, rungM]) {                // four-way ladder: inside-corner rails at every corner
-  const r = 0.5 - LW;
+function cube(g, mats, conn) {
+  const [x, z] = boxSize(conn);
+  g.add(new M(new THREE.BoxGeometry(x, BOX_H, z), mats[2]));
+}
+const boxFrom = (conn, d) => { const [x, z] = boxSize(conn); return (d === 'N' || d === 'S' ? z : x) / 2; };
+function trayCross(g, mats) {            // four-way ladder: inside-corner rails at every corner, a cable round each corner
+  const [railM, rungM] = mats, r = 0.5 - LW;
   arcRail(g, -0.5, -0.5, r, 0, Math.PI / 2, railM);
   arcRail(g, 0.5, -0.5, r, Math.PI / 2, Math.PI, railM);
   arcRail(g, 0.5, 0.5, r, Math.PI, Math.PI * 1.5, railM);
   arcRail(g, -0.5, 0.5, r, -Math.PI / 2, 0, railM);
   for (const v of [-0.4, 0.4]) { rung(g, 0, v, LW * 2, 0, rungM); rung(g, v, 0, LW * 2, Math.PI / 2, rungM); }
   rung(g, 0, 0, LW * 2, 0, rungM); rung(g, 0, 0, LW * 2, Math.PI / 2, rungM);
+  const c = 0.5 - CO;
+  cable(g, arcPts(-0.5, -0.5, c, 0, Math.PI / 2), mats);
+  cable(g, arcPts(0.5, -0.5, c, Math.PI / 2, Math.PI), mats);
+  cable(g, arcPts(0.5, 0.5, c, Math.PI, Math.PI * 1.5), mats);
+  cable(g, arcPts(-0.5, 0.5, c, -Math.PI / 2, 0), mats);
 }
 
 /* plant room sections: sizes are relative to the piece's height, where the tile top is at FLOOR0 */
@@ -738,10 +809,9 @@ function diagRoof(g, mats) {                  // one flat face: low along the di
 }
 function pipeRun(g, dir, mats, from) {        // pipe from `from` out to an edge, with its flange
   const a = new THREE.Group(); a.rotation.y = DIR_ANGLE[dir];
-  const len = 0.5 - from, c = new M(new THREE.CylinderGeometry(PR, PR, len, 24), mats[0]);
-  c.rotation.x = Math.PI / 2; c.position.z = -(from + 0.5) / 2; a.add(c);
-  const f = new M(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 24), mats[1]);
-  f.rotation.x = Math.PI / 2; f.position.z = -0.475; a.add(f); g.add(a);
+  pipeTube(a, 0.5 - from, -(from + 0.5) / 2, mats); flange(a, mats);
+  const end = new M(new THREE.CircleGeometry(PIN, 20), mats[7]); end.position.z = -from; a.add(end);   // the bore stops inside the wall
+  g.add(a);
 }
 // strips of building `d` deep along some edges of the square (`sides`), round grass in the middle. Each strip is
 // open to its edge of the square, walled on the grass side, under a single-pitch roof that is as high as the other
@@ -806,18 +876,21 @@ function buildType(type, mats, icon) {
     case 'pipe-straight': pipeArm(g, 'N', mats); pipeArm(g, 'S', mats); break;
     case 'pipe-bend': pipeBend(g, mats); break;
     case 'pipe-tee': for (const d of 'WES') pipeArm(g, d, mats);
-      g.add(new M(new THREE.SphereGeometry(PR * 1.02, 24, 16), mats[0])); break;
+      g.add(new M(new THREE.SphereGeometry(PR * 1.02, 24, 16), mats[6])); break;
     case 'tray-straight': trayStraight(g, mats); break;
     case 'tray-bend': trayBend(g, mats); break;
     case 'tray-tee': trayTee(g, mats); break;
-    case 'trans-straight': cube(g, mats); pipeArm(g, 'N', mats); trayArm(g, 'S', mats, CUBE / 2); break;
-    case 'trans-angle': cube(g, mats); pipeArm(g, 'N', mats); trayArm(g, 'E', mats, CUBE / 2); break;
+    case 'trans-straight': case 'trans-angle': {
+      const c = TYPES[type].conn; cube(g, mats, c);
+      for (const [d, k] of Object.entries(c)) k === 'P' ? pipeArm(g, d, mats) : trayArm(g, d, mats, boxFrom(c, d));
+      break;
+    }
     case 'x-pipe4': for (const d of DIRS) pipeArm(g, d, mats);
-      g.add(new M(new THREE.SphereGeometry(PR * 1.05, 24, 16), mats[0])); break;
+      g.add(new M(new THREE.SphereGeometry(PR * 1.05, 24, 16), mats[6])); break;
     case 'x-tray4': trayCross(g, mats); break;
     default: {                                            // specials with a transition: black cube, arms by type
-      cube(g, mats);
-      for (const [d, k] of Object.entries(TYPES[type].conn)) k === 'P' ? pipeArm(g, d, mats) : trayArm(g, d, mats, CUBE / 2);
+      const c = TYPES[type].conn; cube(g, mats, c);
+      for (const [d, k] of Object.entries(c)) k === 'P' ? pipeArm(g, d, mats) : trayArm(g, d, mats, boxFrom(c, d));
       break;
     }
     case 'cross': pipeArm(g, 'E', mats); pipeArm(g, 'W', mats); trayHump(g, mats); break;
@@ -853,8 +926,9 @@ for (const [row, col, dir, kind] of DEPOT_SPEC) {
   const mats = makeMats(false), g = new THREE.Group();
   if (kind === 'P') {
     pipeArm(g, 'N', mats);
-    const cap = new M(new THREE.SphereGeometry(PR, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mats[1]);
+    const cap = new M(new THREE.SphereGeometry(PR, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mats[6]);
     cap.rotation.x = Math.PI / 2; g.add(cap);
+    const end = new M(new THREE.CircleGeometry(PIN, 20), mats[7]); end.position.z = -0.001; g.add(end);   // the bottom of the bore
   } else {
     trayArm(g, 'N', mats);
     const plate = new M(new THREE.BoxGeometry(LW * 2 + RT, RH, RT), mats[0]); g.add(plate);
@@ -863,6 +937,112 @@ for (const [row, col, dir, kind] of DEPOT_SPEC) {
   g.position.set(x, PIECE_Y, z);
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   board.add(g);
+}
+
+/* ---------- little animations: water pours from open pipe ends, open cable ends spark ---------- */
+// An end is open when nothing joins it: no matching piece next to it, no matching depot beyond the board edge,
+// or (for a depot) nothing on its square joining back to it.
+const dotTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,.75)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c);
+})();
+function dotCloud(max, size, additive) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(max * 3).fill(-100), 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: dotTex, vertexColors: true, transparent: true, depthWrite: false,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, opacity: 0.95 }));
+  pts.frustumCulled = false; board.add(pts); return pts;
+}
+const WATER_PER = 64, WATER_MAX = 40, SPARK_PER = 22, SPARK_MAX = 90, TILE_TOP = FRAME_H + 0.08;
+const fx = { water: dotCloud(WATER_PER * WATER_MAX, 0.11, false), spark: dotCloud(SPARK_PER * SPARK_MAX, 0.085, false), w: [], s: [], sig: '' };
+function openEnds() {
+  const out = [], on = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+  for (const [t, p] of placed) for (const [d, k] of Object.entries(p.conn)) {
+    const { row, col } = t.userData, [dr, dc] = STEP[d], r = row + dr, c = col + dc;
+    if (on(r, c)) { const q = placed.get(grid[r][c]); if (q && q.conn[OPP[d]] === k) continue; }
+    else { const dp = depots.get(`${row},${col},${d}`); if (dp && dp.kind === k) continue; }
+    out.push({ k, x: t.position.x + dc / 2, z: t.position.z - dr / 2, dx: dc, dz: -dr, land: on(r, c) ? TILE_TOP : 0.02 });
+  }
+  for (const dp of depots.values()) {
+    const t = grid[dp.row][dp.col], q = placed.get(t), [dr, dc] = STEP[dp.dir];
+    if (q && q.conn[dp.dir] === dp.kind) continue;
+    out.push({ k: dp.kind, x: t.position.x + dc / 2, z: t.position.z - dr / 2, dx: -dc, dz: dr, land: TILE_TOP });
+  }
+  return out;
+}
+function updateFx() {                    // after the board changes: work out which ends pour or spark
+  const ends = reduceMotion ? [] : openEnds(), sig = ends.map(e => `${e.k}${e.x},${e.z},${e.dx},${e.dz}`).join(';');
+  if (sig === fx.sig) return;
+  fx.sig = sig;
+  const old = new Map(fx.w.map(e => [e.key, e]));
+  fx.w = ends.filter(e => e.k === 'P').slice(0, WATER_MAX).map((e, i) => {
+    const key = `${e.x},${e.z},${e.dx},${e.dz}`, was = old.get(key);
+    return { ...e, key, parts: was ? was.parts : Array.from({ length: WATER_PER }, (_, j) => ({ wait: j / WATER_PER * 0.45, live: false })) };
+  });
+  fx.s = ends.filter(e => e.k === 'T').flatMap(e => [-CO, CO].map(o => ({ ...e, x: e.x + e.dz * o, z: e.z - e.dx * o, next: Math.random() * 1.5,
+    parts: Array.from({ length: SPARK_PER }, () => ({ life: 0 })) }))).slice(0, SPARK_MAX);
+  for (const c of [fx.water, fx.spark]) { c.geometry.attributes.position.array.fill(-100); c.geometry.attributes.position.needsUpdate = true; }
+}
+function stepFx(dt) {
+  const wp = fx.water.geometry.attributes.position.array, wc = fx.water.geometry.attributes.color.array;
+  let i = 0;
+  for (const e of fx.w) for (const p of e.parts) {
+    if (!p.live) {
+      p.wait -= dt;
+      if (p.wait <= 0) {                 // leave the bottom of the bore, heading out of the pipe
+        const lat = (Math.random() - 0.5) * PIN * 1.1;
+        p.x = e.x + e.dz * lat; p.z = e.z - e.dx * lat; p.y = PIECE_Y - PIN * (0.25 + Math.random() * 0.55);
+        const sp = 0.5 + Math.random() * 0.18;
+        p.vx = e.dx * sp + (Math.random() - 0.5) * 0.06; p.vz = e.dz * sp + (Math.random() - 0.5) * 0.06; p.vy = Math.random() * 0.06;
+        p.live = true; p.splash = 0; p.b = 0.8 + Math.random() * 0.2;
+      }
+    }
+    if (p.live) {
+      p.vy -= 4.5 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.splash > 0) {
+        p.splash -= dt;
+        if (p.splash <= 0 || p.y < e.land) { p.live = false; p.wait = Math.random() * 0.05; }
+      } else if (p.y <= e.land) {        // hits the square below: splash
+        p.y = e.land + 0.01; p.splash = 0.18 + Math.random() * 0.12;
+        p.vy = 0.35 + Math.random() * 0.45; p.vx = (Math.random() - 0.5) * 0.7; p.vz = (Math.random() - 0.5) * 0.7;
+      }
+    }
+    const k = i * 3, lit = p.live && p.splash > 0 ? 1.25 : 1;
+    if (p.live) { wp[k] = p.x; wp[k + 1] = p.y; wp[k + 2] = p.z; } else wp[k + 1] = -100;
+    wc[k] = 0.06 * p.b * lit; wc[k + 1] = 0.36 * p.b * lit; wc[k + 2] = 0.95 * p.b; i++;
+  }
+  for (; i < WATER_PER * WATER_MAX && wp[i * 3 + 1] !== -100; i++) wp[i * 3 + 1] = -100;
+  fx.water.geometry.attributes.position.needsUpdate = fx.water.geometry.attributes.color.needsUpdate = true;
+
+  const sp = fx.spark.geometry.attributes.position.array, sc = fx.spark.geometry.attributes.color.array, y0 = PIECE_Y + CY;
+  i = 0;
+  for (const e of fx.s) {
+    e.next -= dt;
+    if (e.next <= 0) {                   // a crackle: a burst of sparks out of the end of the cable
+      e.next = 0.4 + Math.random() * 1.8;
+      let n = 10 + Math.floor(Math.random() * 12);
+      for (const p of e.parts) {
+        if (p.life > 0 || n-- <= 0) continue;
+        const v = 0.4 + Math.random() * 0.9;
+        p.x = e.x; p.y = y0; p.z = e.z; p.max = p.life = 0.2 + Math.random() * 0.4;
+        p.vx = e.dx * v + (Math.random() - 0.5) * 1.1; p.vz = e.dz * v + (Math.random() - 0.5) * 1.1; p.vy = 0.2 + Math.random() * 0.9;
+      }
+    }
+    for (const p of e.parts) {
+      const k = i * 3; i++;
+      if (p.life <= 0) { sp[k + 1] = -100; continue; }
+      p.life -= dt; p.vy -= 3.2 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.y < TILE_TOP) { p.y = TILE_TOP; p.vy *= -0.3; p.vx *= 0.5; p.vz *= 0.5; }
+      const f = Math.max(0, p.life / p.max);   // white hot, then yellow, orange, gone
+      sp[k] = p.x; sp[k + 1] = p.y; sp[k + 2] = p.z;
+      sc[k] = 1; sc[k + 1] = 0.3 + 0.65 * f; sc[k + 2] = 0.45 * f * f * f;
+    }
+  }
+  for (; i < SPARK_PER * SPARK_MAX && sp[i * 3 + 1] !== -100; i++) sp[i * 3 + 1] = -100;
+  fx.spark.geometry.attributes.position.needsUpdate = fx.spark.geometry.attributes.color.needsUpdate = true;
 }
 
 /* ---------- dice face pictures: render each piece from above ---------- */
@@ -1143,7 +1323,7 @@ function restore() {
   game = { round: s.round, faces: s.faces, used: s.used.map(Boolean), spec: s.spec.map(r => r == null ? null : +r),
     over: !!s.over, nick: String(s.nick || '').slice(0, 16), mode, rounds: mode === 'advanced' ? 6 : 7, live: !!s.live,
     started: !!s.started, saved: !!s.saved, run: s.run || null, rank: s.rank,
-    timer: Math.min(600, Math.max(10, +s.timer || 30)), tLeft: +s.tLeft || 0, tAt: s.tAt == null ? null : +s.tAt,
+    timer: +s.timer === 0 ? 0 : Math.min(600, Math.max(10, +s.timer || 90)), tLeft: +s.tLeft || 0, tAt: s.tAt == null ? null : +s.tAt,
     mp: /^[A-Z2-9]{4}$/.test(s.mp) ? s.mp : null, seed: typeof s.seed === 'string' ? s.seed : null,
     readyRound: +s.readyRound || 0, removed: !!s.removed, mpLeft: !!s.mpLeft };
   setBoardLook(mode);
@@ -1292,7 +1472,7 @@ function newGame(nick, started, mode = 'standard', live = false, opts = {}) {
   game = { round: 1, faces: [], used: [], spec: [null, null, null, null, null, null], over: false,
     nick: nick || '', mode, rounds: mode === 'advanced' ? 6 : 7, live: !!live,
     started: !!started, saved: false, run: null, rank: undefined,
-    timer: opts.timer || 30, tLeft: 0, tAt: null, mp: opts.mp || null, seed: opts.seed || null,
+    timer: opts.timer != null ? opts.timer : 90, tLeft: 0, tAt: null, mp: opts.mp || null, seed: opts.seed || null,
     readyRound: 0, removed: false, mpLeft: false };
   setBoardLook(mode);
   roundStack = []; deselect();
@@ -1314,7 +1494,7 @@ function fmtClock(sec) {
 }
 function tick() {
   if (!game) return;
-  const box = $('timerBox'), on = game.started && !game.mpLeft;
+  const box = $('timerBox'), on = game.started && !game.mpLeft && game.timer > 0;
   box.hidden = !on;
   if (on) {
     const { left, running } = myClock();
@@ -1331,7 +1511,7 @@ function refresh() {
   if (!game) return;
   $('roundNo').textContent = game.round;
   $('roundOf').innerHTML = `<span class="of">of </span><span class="sl">/</span>${roundsOf()}`;
-  fillGaps(); renderDice(); renderSpecials(); renderLive(); tick();
+  fillGaps(); updateFx(); renderDice(); renderSpecials(); renderLive(); tick();
   $('players').hidden = !(game.mp && game.started && !game.mpLeft);
   const lock = locked(), done = !rolling && !game.over && !lock && roundDone(), last = game.round >= roundsOf();
   $('undo').disabled = game.over || lock || (!pending && !roundStack.length);
@@ -1650,6 +1830,7 @@ function mpView() {
   const active = roster.filter(p => !gone(p));
   const ready = p => !!p.readyAt[R];
   const running = p => !gone(p) && !finished && !ready(p);
+  const offline = p => !gone(p) && p.id !== myPid && srvNow() - (p.seen || 0) > 45000;   // stopped sending: browser closed or lost signal
   function left(p) {                     // seconds left on a player's clock
     let used = 0;
     for (let k = 1; k <= R; k++) {
@@ -1658,7 +1839,8 @@ function mpView() {
     }
     return meta.timer * R - used / 1000;
   }
-  return { meta, roster, byId, removed, gone, R, finished, active, ready, running, left, rounds };
+  const late = p => running(p) && (offline(p) || (meta.timer > 0 && left(p) < 0));   // can be skipped
+  return { meta, roster, byId, removed, gone, R, finished, active, ready, running, left, rounds, offline, late };
 }
 
 function mpWaitMsg() {
@@ -1696,10 +1878,20 @@ function onGameData(d) {
     game.round++; roundStack = [];
     roll();
   }
-  // skip players out of time once everyone with time left has agreed
+  beat(game.mp);                         // keep showing the others we're still here
+  // players who leave: say so once
+  for (const p of v.roster) {
+    const g = v.gone(p);
+    if (g && p.id !== myPid && !leftSeen.has(p.id)) {
+      leftSeen.add(p.id);
+      if (leftReady) leftNote.push(`${p.name} ${v.removed[p.id] ? 'was skipped' : 'has left the game'}.`);
+    }
+  }
+  leftReady = true;
+  // skip late players (out of time, or gone quiet) once everyone else still playing has agreed
   for (const x of v.active) {
-    if (!v.running(x) || v.left(x) >= 0) continue;
-    const voters = v.active.filter(p => p !== x && v.left(p) >= 0);
+    if (!v.late(x)) continue;
+    const voters = v.active.filter(p => p !== x && !v.late(p));
     const key = x.id + ':' + v.R;
     if (voters.length && voters.every(p => p.votes[x.id] === v.R) && !asked.has(key)) {
       asked.add(key); api(`t/${game.mp}/remove`, { pid: myPid, target: x.id, round: v.R }).catch(() => asked.delete(key));
@@ -1709,24 +1901,31 @@ function onGameData(d) {
   refresh();
   if ($('over').classList.contains('show')) renderResults();
 }
-function outOfTime(v) { return v.active.filter(p => p.id !== myPid && v.running(p) && v.left(p) < 0); }
+const leftSeen = new Set(), leftNote = []; let leftReady = false, loneOk = false;
+function outOfTime(v) { return v.active.filter(p => p.id !== myPid && v.late(p)); }
 function renderPlayers() {
   const v = mpView(), me = v.byId[myPid];
   $('plTitle').textContent = `Table ${v.meta.id} · round ${Math.min(v.R, v.rounds)} of ${v.rounds}`;
   $('plList').innerHTML = v.roster.map(p => {
     const g = v.gone(p), isMe = p.id === myPid, left = v.left(p);
-    const st = g ? (v.removed[p.id] ? 'skipped' : 'left') : p.final != null ? 'done' : v.ready(p) ? '✓ ready' : fmtClock(left);
-    const cls = g ? '' : p.final != null || v.ready(p) ? 'ok' : left < 0 ? 'neg run' : '';
+    const timed = v.meta.timer > 0, off = v.offline(p) && v.running(p);
+    const st = g ? (v.removed[p.id] ? 'skipped' : 'left game') : p.final != null ? 'done' : v.ready(p) ? '✓ ready' : off ? 'offline' : timed ? fmtClock(left) : 'playing';
+    const cls = g ? 'gone' : p.final != null || v.ready(p) ? 'ok' : off ? 'off' : timed && left < 0 ? 'neg run' : '';
     const sc = v.meta.live ? `<span class="sc">${isMe ? score().total : p.score ?? 0}</span>` : '<span></span>';
     return `<li class="${isMe ? 'me' : ''}${g ? ' gone' : ''}"><span class="nm">${esc(p.name)}${isMe ? ' (you)' : ''}</span><span class="st ${cls}">${st}</span>${sc}</li>`;
   }).join('');
+  const n = $('plNote');
+  n.hidden = !leftNote.length; n.textContent = leftNote.slice(-2).join(' ');
+  const lone = !!me && !v.gone(me) && !game.over && !game.removed && v.roster.length > 1 && v.active.length === 1 && !loneOk;
+  $('loneBox').hidden = !lone;
   const outs = outOfTime(v), b = $('skipBtn');
-  const canVote = me && !v.gone(me) && !game.removed && v.left(me) >= 0 && outs.length > 0;
+  const canVote = me && !v.gone(me) && !game.removed && !v.late(me) && outs.length > 0;
   b.hidden = !canVote;
   if (canVote) {
     const voted = outs.every(x => me.votes[x.id] === v.R);
+    const why = outs.every(x => v.offline(x)) ? 'Skip players who have gone offline' : 'Skip players out of time';
     b.disabled = voted;
-    b.textContent = voted ? 'Waiting for the others to agree' : `Skip players out of time (${outs.map(x => x.name).join(', ')})`;
+    b.textContent = voted ? 'Waiting for the others to agree' : `${why} (${outs.map(x => x.name).join(', ')})`;
   }
 }
 function renderResults() {
@@ -1740,6 +1939,8 @@ function renderResults() {
     `<li class="${p.id === myPid ? 'me' : ''}"><span>${sc != null ? i + 1 : ''}</span><span>${esc(p.name)}${g ? ` <small>(${v.removed[p.id] ? 'skipped' : 'left'})</small>` : ''}</span>
       <span>${sc != null ? sc : g ? '<small>no score</small>' : '<small>still playing</small>'}</span></li>`).join('') + '</ol>';
 }
+$('loneOn').addEventListener('click', () => { loneOk = true; renderPlayers(); });
+$('loneLeave').addEventListener('click', () => { leaveTable(); tbl = null; showStart(); });
 $('skipBtn').addEventListener('click', () => {
   if (!tbl) return;
   const v = mpView(), me = v.byId[myPid], outs = outOfTime(v);
@@ -1752,7 +1953,7 @@ $('skipBtn').addEventListener('click', () => {
 function startTable(meta) {              // the host pressed Start: everyone at the table begins
   stopPoll(); stopList();
   ['start', 'hostScreen', 'joinScreen'].forEach(closeScreen);
-  tbl = null; asked.clear();
+  tbl = null; asked.clear(); leftSeen.clear(); leftNote.length = 0; leftReady = false; loneOk = false;
   newGame(nickNow(), true, meta.mode, meta.live, { timer: meta.timer, mp: meta.id, seed: meta.seed });
   save(); flyTo(VIEWS.iso);
   poll(meta.id, onGameData, 2000);
@@ -1790,7 +1991,7 @@ async function openHost() {
   } catch (e) { $('hostInfo').textContent = ''; $('hostErr').textContent = `Couldn't open a table: ${e.message}`; }
 }
 function describe(t) {
-  return `${t.mode === 'advanced' ? 'Advanced' : 'Standard'} · live scoring ${t.live ? 'on' : 'off'} · ${t.timer} s a round`;
+  return `${t.mode === 'advanced' ? 'Advanced' : 'Standard'} · live scoring ${t.live ? 'on' : 'off'} · ${t.timer ? t.timer + ' s a round' : 'no timer'}`;
 }
 $('maxIn').addEventListener('change', () => { if (hostTid) api(`t/${hostTid}/settings`, { pid: myPid, max: +$('maxIn').value }).catch(() => {}); });
 $('hostStart').addEventListener('click', async () => {
@@ -1903,17 +2104,25 @@ $('modeStd').addEventListener('click', () => { pickMode = 'standard'; showPicks(
 $('modeAdv').addEventListener('click', () => { pickMode = 'advanced'; showPicks(); });
 $('liveOff').addEventListener('click', () => { pickLive = false; showPicks(); });
 $('liveOn').addEventListener('click', () => { pickLive = true; showPicks(); });
-try { const t = +localStorage.getItem('board7x7-timer'); if (t) $('timerIn').value = t; } catch (_) {}
-const pickTimer = () => Math.min(600, Math.max(10, Math.round(+$('timerIn').value) || 30));
+let timerOn = true;
+try { const t = +localStorage.getItem('board7x7-timer'); if (t) $('timerIn').value = t; timerOn = localStorage.getItem('board7x7-timeron') !== '0'; } catch (_) {}
+const timerSecs = () => Math.min(600, Math.max(10, Math.round(+$('timerIn').value) || 90));
+const pickTimer = () => timerOn ? timerSecs() : 0;
+function showTimerPick() {
+  $('timerSw').setAttribute('aria-checked', timerOn); $('timerState').textContent = timerOn ? 'On' : 'Off';
+  $('timerSet').hidden = !timerOn;
+}
+showTimerPick();
+$('timerSw').addEventListener('click', () => { timerOn = !timerOn; showTimerPick(); });
 const nickNow = () => $('nick').value.trim().slice(0, 16);
 function readyToGo() {                   // check the nickname, remember the choices, and leave any table you are part-way through
   const nick = nickNow();
   if (!nick) { $('nickErr').textContent = 'Enter a nickname first.'; $('nick').focus(); return false; }
   leaveTable();
-  $('timerIn').value = pickTimer();
+  $('timerIn').value = timerSecs();
   try {
     localStorage.setItem(NICK_KEY, nick); localStorage.setItem('board7x7-mode', pickMode);
-    localStorage.setItem('board7x7-live', pickLive ? '1' : '0'); localStorage.setItem('board7x7-timer', pickTimer());
+    localStorage.setItem('board7x7-live', pickLive ? '1' : '0'); localStorage.setItem('board7x7-timer', timerSecs()); localStorage.setItem('board7x7-timeron', timerOn ? '1' : '0');
   } catch (_) {}
   return true;
 }
@@ -2044,6 +2253,7 @@ function frameLoop(now) {
   if (!anim && !mode && !reduceMotion && $('start').classList.contains('show')) sph.theta += dt * 0.00012;
   applyCamera();
   for (const p of placed.values()) animatePiece(p.obj, now);
+  stepFx(dt / 1000);
   if (pending) {
     animatePiece(pending.obj, now);
     // keep the placement controls just below the piece on screen

@@ -85,7 +85,7 @@ export async function handle(req, store) {
       for (let tries = 0; tries < 10 && !id; tries++) {
         const code = Array.from({ length: 4 }, () => CODE[Math.floor(Math.random() * CODE.length)]).join('');
         const meta = { id: code, host: body.pid, hostName: name, mode: MODES.includes(body.mode) ? body.mode : 'standard',
-          live: !!body.live, timer: int(body.timer, 10, 600, 30), max: int(body.max, 2, 8, 4),
+          live: !!body.live, timer: +body.timer === 0 ? 0 : int(body.timer, 10, 600, 90), max: int(body.max, 2, 8, 4),
           created: now, seen: now, status: 'open', seed: Math.random().toString(36).slice(2, 12) };
         const res = await store.setJSON(`t/${code}/meta`, meta, { onlyIfNew: true });
         if (res.modified !== false) id = code;
