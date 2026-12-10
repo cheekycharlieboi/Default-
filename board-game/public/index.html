@@ -362,7 +362,7 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
     <p>The advanced game is played over 6 rounds. The grey squares become grass, the outside area; the 9 centre squares stay red with the logo.</p>
     <ul>
       <li><b>Dice:</b> four normal dice (shown light) and two plant room dice (shown red). The normal dice must be placed if possible, as before. The plant room dice are optional. The six special pieces work exactly as in the standard game.</li>
-      <li><b>Plant room sections</b> are small pieces of building in goosewing grey, each with a raised floor, a pitched roof and at least one wall. The plant room dice show: one wall (a strip of plant room a quarter of the square deep along one edge: a U of walls with its open side on the edge, under a single-pitch roof; the rest of the square is grass); one wall with a pipe connection on the opposite edge; one wall with a ladder connection on the opposite edge; three walls; a diagonal wall with grass on one side; and a diagonal wall with a pipe and a ladder connection at right angles.</li>
+      <li><b>Plant room sections</b> are small pieces of building in goosewing grey, each with a raised floor, a pitched roof and at least one wall. The plant room dice show: one wall (a strip of plant room a quarter of the square deep along one edge: a U of walls with its open side on the edge, under a single-pitch roof; the rest of the square is grass); the same strip with a pipe, or a ladder, coming out through its wall and running across the grass to the opposite edge; three walls; a diagonal wall with grass on one side; and a diagonal wall with a pipe and a ladder connection at right angles.</li>
       <li><b>Placing plant rooms:</b> they can go on any empty square, turned or mirrored any way, including next to the board edge. They don't need to connect to anything, and they can sit in front of open pipe or ladder ends, but that doesn't close those ends. Normal pieces can't go inside a plant room.</li>
       <li><b>Enclosing:</b> at the end of each round, any empty square with plant room walls on three or more sides gets a roof and becomes a plant room section. The board edge doesn't count as a wall.</li>
     </ul>
@@ -565,8 +565,8 @@ const SPECIALS = ['x-pipe4', 'x-tray4', 'x-p3t1', 'x-t3p1', 'x-straight', 'x-ang
 // plant room sections (advanced game). `walls` are edges closed by a wall (for a diagonal piece, its grass side)
 Object.assign(TYPES, {
   'pr-wall':        { name: 'Plant room, one wall',              conn: {},                 plant: true, walls: ['E', 'S', 'W'], strip: 0.25, edgeWalls: [] },
-  'pr-wall-pipe':   { name: 'Plant room, wall and pipe',         conn: { S: 'P' },         plant: true, walls: ['N'] },
-  'pr-wall-ladder': { name: 'Plant room, wall and ladder',       conn: { S: 'T' },         plant: true, walls: ['N'] },
+  'pr-wall-pipe':   { name: 'Plant room, wall and pipe',         conn: { S: 'P' },         plant: true, walls: ['E', 'S', 'W'], strip: 0.25, edgeWalls: [] },
+  'pr-wall-ladder': { name: 'Plant room, wall and ladder',       conn: { S: 'T' },         plant: true, walls: ['E', 'S', 'W'], strip: 0.25, edgeWalls: [] },
   'pr-3wall':       { name: 'Plant room, three walls',           conn: {},                 plant: true, walls: ['N', 'E', 'W'] },
   'pr-diag':        { name: 'Plant room, diagonal wall',         conn: {},                 plant: true, walls: ['N', 'E'], diag: true },
   'pr-diag-conn':   { name: 'Diagonal plant room, pipe and ladder', conn: { S: 'P', W: 'T' }, plant: true, walls: ['N', 'E'], diag: true },
@@ -771,13 +771,16 @@ function buildStrip(g, mats, d, icon) {
 }
 function buildPlant(type, mats, icon) {
   const g = new THREE.Group(), T = TYPES[type];
-  if (T.strip) { buildStrip(g, mats, T.strip, icon); return g; }
+  if (T.strip) {                              // quarter strip of building; a pipe or ladder leaves through its wall across the grass
+    buildStrip(g, mats, T.strip, icon);
+    const out = -0.5 + T.strip - WALL_T / 2;  // the middle of the wall, measured towards the south edge
+    if (type === 'pr-wall-pipe') pipeRun(g, 'S', mats, out);
+    if (type === 'pr-wall-ladder') trayArm(g, 'S', mats, out);
+    return g;
+  }
   prFloor(g, mats, T.diag);
   if (T.diag) { prDiagWall(g, mats); if (!icon) diagRoof(g, mats); }
   else for (const d of T.walls) prWall(g, mats, d);
-  const inner = 0.5 - WALL_T;                 // a run starts just inside the wall it comes from
-  if (type === 'pr-wall-pipe') pipeRun(g, 'S', mats, -inner);
-  if (type === 'pr-wall-ladder') trayArm(g, 'S', mats, -inner + 0.02);
   if (type === 'pr-diag-conn') { pipeRun(g, 'S', mats, 0.07); trayArm(g, 'W', mats, 0.25); }
   return g;
 }
