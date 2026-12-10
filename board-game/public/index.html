@@ -362,7 +362,7 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
     <p>The advanced game is played over 6 rounds. The grey squares become grass, the outside area; the 9 centre squares stay red with the logo.</p>
     <ul>
       <li><b>Dice:</b> four normal dice (shown light) and two plant room dice (shown red). The normal dice must be placed if possible, as before. The plant room dice are optional. The six special pieces work exactly as in the standard game.</li>
-      <li><b>Plant room sections</b> are small pieces of building in goosewing grey, each with a raised floor, a pitched roof and at least one wall. The plant room dice show: one wall; one wall with a pipe connection on the opposite edge; one wall with a ladder connection on the opposite edge; three walls; a diagonal wall with grass on one side; and a diagonal wall with a pipe and a ladder connection at right angles.</li>
+      <li><b>Plant room sections</b> are small pieces of building in goosewing grey, each with a raised floor, a pitched roof and at least one wall. The plant room dice show: one wall (a strip of plant room a quarter of the square deep along one edge, walled on the grass side with short returns at each end; the rest of the square is grass); one wall with a pipe connection on the opposite edge; one wall with a ladder connection on the opposite edge; three walls; a diagonal wall with grass on one side; and a diagonal wall with a pipe and a ladder connection at right angles.</li>
       <li><b>Placing plant rooms:</b> they can go on any empty square, turned or mirrored any way, including next to the board edge. They don't need to connect to anything, and they can sit in front of open pipe or ladder ends, but that doesn't close those ends. Normal pieces can't go inside a plant room.</li>
       <li><b>Enclosing:</b> at the end of each round, any empty square with plant room walls on three or more sides gets a roof and becomes a plant room section. The board edge doesn't count as a wall.</li>
     </ul>
@@ -564,7 +564,7 @@ const TYPES = {
 const SPECIALS = ['x-pipe4', 'x-tray4', 'x-p3t1', 'x-t3p1', 'x-straight', 'x-angle'];
 // plant room sections (advanced game). `walls` are edges closed by a wall (for a diagonal piece, its grass side)
 Object.assign(TYPES, {
-  'pr-wall':        { name: 'Plant room, one wall',              conn: {},                 plant: true, walls: ['N'] },
+  'pr-wall':        { name: 'Plant room, one wall',              conn: {},                 plant: true, walls: ['E', 'S', 'W'], strip: 0.25, edgeWalls: [] },
   'pr-wall-pipe':   { name: 'Plant room, wall and pipe',         conn: { S: 'P' },         plant: true, walls: ['N'] },
   'pr-wall-ladder': { name: 'Plant room, wall and ladder',       conn: { S: 'T' },         plant: true, walls: ['N'] },
   'pr-3wall':       { name: 'Plant room, three walls',           conn: {},                 plant: true, walls: ['N', 'E', 'W'] },
@@ -748,8 +748,26 @@ function pipeRun(g, dir, mats, from) {        // pipe from `from` out to an edge
   const f = new M(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 24), mats[1]);
   f.rotation.x = Math.PI / 2; f.position.z = -0.475; a.add(f); g.add(a);
 }
+// a strip of building `d` deep along the north edge: floor, a wall on the grass side with short returns at each end, and its own roof
+const STRIP_RIDGE = 0.42;
+function buildStrip(g, mats, d, icon) {
+  const h = EAVE - FLOOR0 - FLOOR_T, wy = FLOOR0 + FLOOR_T + h / 2, zIn = -0.5 + d;
+  const floor = new M(new THREE.BoxGeometry(0.98, FLOOR_T, d - 0.01), mats[5]);
+  floor.position.set(0, FLOOR0 + FLOOR_T / 2, -0.5 + d / 2); floor.receiveShadow = true; g.add(floor);
+  const wall = new M(new THREE.BoxGeometry(1, h, WALL_T), mats[3]);
+  wall.position.set(0, wy, zIn - WALL_T / 2); g.add(wall);
+  for (const sx of [-1, 1]) {                   // returns: the wall turns the corner back to the edge
+    const r = new M(new THREE.BoxGeometry(WALL_T, h, d - WALL_T), mats[3]);
+    r.position.set(sx * (0.5 - WALL_T / 2), wy, -0.5 + (d - WALL_T) / 2); g.add(r);
+  }
+  if (icon) return;
+  const a = [-0.5, EAVE, -0.5], b = [0.5, EAVE, -0.5], c = [0.5, STRIP_RIDGE, -0.5 + d / 2], e = [-0.5, STRIP_RIDGE, -0.5 + d / 2],
+        f = [0.5, EAVE, zIn], k = [-0.5, EAVE, zIn];
+  g.add(new M(triGeo([a, b, c, a, c, e, e, c, f, e, f, k, a, e, k, b, f, c]), mats[4]));
+}
 function buildPlant(type, mats, icon) {
   const g = new THREE.Group(), T = TYPES[type];
+  if (T.strip) { buildStrip(g, mats, T.strip, icon); return g; }
   prFloor(g, mats, T.diag);
   if (T.diag) { prDiagWall(g, mats); if (!icon) diagRoof(g, mats); }
   else for (const d of T.walls) prWall(g, mats, d);
@@ -791,7 +809,7 @@ function makePiece(type, rot, mir) {
   const obj = new THREE.Group(), flip = new THREE.Group();
   flip.add(buildType(type, mats)); flip.scale.x = mir ? -1 : 1; obj.add(flip);
   // square plant sections get a gable roof that stays aligned east–west whatever way the piece turns
-  const roof = T.plant && !T.diag ? gableRoof(mats) : null;
+  const roof = T.plant && !T.diag && !T.strip ? gableRoof(mats) : null;
   if (roof) obj.add(roof);
   obj.traverse(o => { if (o.isMesh) o.castShadow = true; });
   obj.rotation.y = -rot * Math.PI / 2;
@@ -1025,7 +1043,7 @@ function placePiece(tile, type, rot, mir, round, src, idx, drop) {
   obj.userData.tile = tile; obj.userData.drop = drop && !reduceMotion ? 0.7 : 0;
   board.add(obj);
   placed.set(tile, { type, rot, mir, conn: orient(TYPES[type].conn, rot, mir), obj, mats, round, src, idx,
-    plant: !!TYPES[type].plant, walls: dirSet(TYPES[type].walls, rot, mir) });
+    plant: !!TYPES[type].plant, walls: dirSet(TYPES[type].walls, rot, mir), edge: dirSet(TYPES[type].edgeWalls || TYPES[type].walls, rot, mir) });
 }
 function unplace(tile) {
   const p = placed.get(tile); if (!p) return;
@@ -1046,7 +1064,7 @@ function enclose() {
       const { row, col } = t.userData, [dr, dc] = STEP[d], r = row + dr, c = col + dc;
       if (r < 0 || r >= N || c < 0 || c >= N) continue;
       const q = placed.get(grid[r][c]);
-      if (q && q.plant && q.walls.includes(OPP[d])) walls++;
+      if (q && q.plant && q.edge.includes(OPP[d])) walls++;
     }
     if (walls >= 3) placePiece(t, 'pr-roof', 0, false, game.round, 'auto', 0, true);
   }
