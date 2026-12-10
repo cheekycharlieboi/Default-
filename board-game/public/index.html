@@ -362,7 +362,7 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
     <p>The advanced game is played over 6 rounds. The grey squares become grass, the outside area; the 9 centre squares stay red with the logo.</p>
     <ul>
       <li><b>Dice:</b> four normal dice (shown light) and two plant room dice (shown red). The normal dice must be placed if possible, as before. The plant room dice are optional. The six special pieces work exactly as in the standard game.</li>
-      <li><b>Plant room sections</b> are small pieces of building in goosewing grey, each with a raised floor, a pitched roof and at least one wall. The plant room dice show: one wall (a strip of plant room a quarter of the square deep along one edge: a U of walls with its open side on the edge, under a single-pitch roof; the rest of the square is grass); the same strip with a pipe, or a ladder, coming out through its wall and running across the grass to the opposite edge; three walls; a diagonal wall with grass on one side; and a diagonal wall with a pipe and a ladder connection at right angles.</li>
+      <li><b>Plant room sections</b> are small pieces of building in goosewing grey, each with a raised floor, a pitched roof and at least one wall. The plant room dice show: one wall (a strip of plant room a quarter of the square deep along one edge: a U of walls with its open side on the edge, under a single-pitch roof; the rest of the square is grass); the same strip with a pipe, or a ladder, coming out through its wall and running across the grass to the opposite edge; three walls (strips of plant room along three edges, round grass in the middle, each under a single-pitch roof); a diagonal wall with grass on one side; and a diagonal wall with a pipe and a ladder connection at right angles.</li>
       <li><b>Placing plant rooms:</b> they can go on any empty square, turned or mirrored any way, including next to the board edge. They don't need to connect to anything, and they can sit in front of open pipe or ladder ends, but that doesn't close those ends. Normal pieces can't go inside a plant room.</li>
       <li><b>Enclosing:</b> at the end of each round, any empty square with plant room walls on three or more sides gets a roof and becomes a plant room section. The board edge doesn't count as a wall.</li>
     </ul>
@@ -567,7 +567,7 @@ Object.assign(TYPES, {
   'pr-wall':        { name: 'Plant room, one wall',              conn: {},                 plant: true, walls: ['E', 'S', 'W'], strip: 0.25, edgeWalls: [] },
   'pr-wall-pipe':   { name: 'Plant room, wall and pipe',         conn: { S: 'P' },         plant: true, walls: ['E', 'S', 'W'], strip: 0.25, edgeWalls: [] },
   'pr-wall-ladder': { name: 'Plant room, wall and ladder',       conn: { S: 'T' },         plant: true, walls: ['E', 'S', 'W'], strip: 0.25, edgeWalls: [] },
-  'pr-3wall':       { name: 'Plant room, three walls',           conn: {},                 plant: true, walls: ['N', 'E', 'W'] },
+  'pr-3wall':       { name: 'Plant room, three walls',           conn: {},                 plant: true, walls: ['S'], strip: 0.25, sides: ['N', 'E', 'W'], edgeWalls: [] },
   'pr-diag':        { name: 'Plant room, diagonal wall',         conn: {},                 plant: true, walls: ['N', 'E'], diag: true },
   'pr-diag-conn':   { name: 'Diagonal plant room, pipe and ladder', conn: { S: 'P', W: 'T' }, plant: true, walls: ['N', 'E'], diag: true },
   'pr-roof':        { name: 'Enclosed plant room',               conn: {},                 plant: true, walls: [] },
@@ -748,31 +748,40 @@ function pipeRun(g, dir, mats, from) {        // pipe from `from` out to an edge
   const f = new M(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 24), mats[1]);
   f.rotation.x = Math.PI / 2; f.position.z = -0.475; a.add(f); g.add(a);
 }
-// a strip of building `d` deep along the north edge: a U of walls (long wall on the grass side, short returns
-// back to the edge) round a raised floor, open on the north edge, under a single-pitch roof that is as high as
-// the other plant room ridges on the open side and drops to the eaves over the wall
-function buildStrip(g, mats, d, icon) {
-  const h = EAVE - FLOOR0 - FLOOR_T, wy = FLOOR0 + FLOOR_T + h / 2, zIn = -0.5 + d;
-  const floor = new M(new THREE.BoxGeometry(0.98, FLOOR_T, d - 0.01), mats[5]);
-  floor.position.set(0, FLOOR0 + FLOOR_T / 2, -0.5 + d / 2); floor.receiveShadow = true; g.add(floor);
-  const wall = new M(new THREE.BoxGeometry(1, h, WALL_T), mats[3]);
-  wall.position.set(0, wy, zIn - WALL_T / 2); g.add(wall);
-  for (const sx of [-1, 1]) {                   // returns: the wall turns the corner back to the edge
-    const r = new M(new THREE.BoxGeometry(WALL_T, h, d - WALL_T), mats[3]);
-    r.position.set(sx * (0.5 - WALL_T / 2), wy, -0.5 + (d - WALL_T) / 2); g.add(r);
-  }
-  if (icon) return;
-  const hi = -0.5, lo = zIn;                    // roof: high along the open edge, low over the wall
-  g.add(new M(triGeo([[-0.5, RIDGE, hi], [0.5, RIDGE, hi], [0.5, EAVE, lo], [-0.5, RIDGE, hi], [0.5, EAVE, lo], [-0.5, EAVE, lo]]), mats[4]));
-  for (const x of [-0.5 + WALL_T / 2, 0.5 - WALL_T / 2]) {      // triangular end walls above the returns
-    const t = [[x, EAVE, hi], [x, RIDGE, hi], [x, EAVE, lo]];
-    g.add(new M(triGeo([...t, t[0], t[2], t[1]]), mats[3]));
+// strips of building `d` deep along some edges of the square (`sides`), round grass in the middle. Each strip is
+// open to its edge of the square, walled on the grass side, under a single-pitch roof that is as high as the other
+// plant room ridges along the edge and drops to the eaves over the wall. Where two strips meet the roofs meet in a
+// valley; a strip end with no neighbour gets a short return wall back to the edge and a triangular end wall.
+function buildStrips(g, mats, sides, d, icon) {
+  const h = EAVE - FLOOR0 - FLOOR_T, wy = FLOOR0 + FLOOR_T + h / 2, zIn = -0.5 + d, ORDER = ['N', 'E', 'S', 'W'];
+  for (const side of sides) {
+    const i = ORDER.indexOf(side);
+    const before = sides.includes(ORDER[(i + 3) % 4]), after = sides.includes(ORDER[(i + 1) % 4]);   // neighbours at local −x and +x
+    const s = new THREE.Group(); s.rotation.y = DIR_ANGLE[side]; g.add(s);
+    const fx0 = before ? -0.5 + d : -0.5;     // floor: each corner square belongs to the strip that reaches it last
+    const floor = new M(new THREE.BoxGeometry(0.5 - fx0 - 0.01, FLOOR_T, d - 0.01), mats[5]);
+    floor.position.set((fx0 + 0.5) / 2, FLOOR0 + FLOOR_T / 2, -0.5 + d / 2); floor.receiveShadow = true; s.add(floor);
+    const wx0 = before ? -0.5 + d - WALL_T : -0.5, wx1 = after ? 0.5 - d + WALL_T : 0.5;
+    const wall = new M(new THREE.BoxGeometry(wx1 - wx0, h, WALL_T), mats[3]);
+    wall.position.set((wx0 + wx1) / 2, wy, zIn - WALL_T / 2); s.add(wall);
+    for (const [free, sx] of [[!before, -1], [!after, 1]]) {
+      if (!free) continue;
+      const r = new M(new THREE.BoxGeometry(WALL_T, h, d - WALL_T), mats[3]);
+      r.position.set(sx * (0.5 - WALL_T / 2), wy, -0.5 + (d - WALL_T) / 2); s.add(r);
+      if (icon) continue;
+      const x = sx * (0.5 - WALL_T / 2), t = [[x, EAVE, -0.5], [x, RIDGE, -0.5], [x, EAVE, zIn]];
+      s.add(new M(triGeo([...t, t[0], t[2], t[1]]), mats[3]));
+    }
+    if (icon) continue;
+    const lx0 = before ? -0.5 + d : -0.5, lx1 = after ? 0.5 - d : 0.5;
+    const H0 = [-0.5, RIDGE, -0.5], H1 = [0.5, RIDGE, -0.5], L1 = [lx1, EAVE, zIn], L0 = [lx0, EAVE, zIn];
+    s.add(new M(triGeo([H0, H1, L1, H0, L1, L0]), mats[4]));
   }
 }
 function buildPlant(type, mats, icon) {
   const g = new THREE.Group(), T = TYPES[type];
   if (T.strip) {                              // quarter strip of building; a pipe or ladder leaves through its wall across the grass
-    buildStrip(g, mats, T.strip, icon);
+    buildStrips(g, mats, T.sides || ['N'], T.strip, icon);
     const out = -0.5 + T.strip - WALL_T / 2;  // the middle of the wall, measured towards the south edge
     if (type === 'pr-wall-pipe') pipeRun(g, 'S', mats, out);
     if (type === 'pr-wall-ladder') trayArm(g, 'S', mats, out);
