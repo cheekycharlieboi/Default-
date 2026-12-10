@@ -364,7 +364,7 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
       <li><b>Dice:</b> four normal dice (shown light) and two plant room dice (shown red). The normal dice must be placed if possible, as before. The plant room dice are optional. The six special pieces work exactly as in the standard game.</li>
       <li><b>Plant room sections</b> are small pieces of building in goosewing grey, each with a raised floor, a sloping roof and at least one wall. The plant room dice show: one wall (a strip of plant room a quarter of the square deep along one edge: a U of walls with its open side on the edge, under a single-pitch roof; the rest of the square is grass); the same strip with a pipe, or a ladder, coming out through its wall and running across the grass to the opposite edge; three walls (strips of plant room along three edges, round grass in the middle, each under a single-pitch roof); a diagonal wall with grass on one side and a roof rising from the wall to a point over the far corner; and a diagonal wall with a pipe and a ladder coming out through the wall and running at right angles across the grass to the two grass-side edges.</li>
       <li><b>Placing plant rooms:</b> they can go on any empty square, turned or mirrored any way, including next to the board edge. They don't need to connect to anything, and they can sit in front of open pipe or ladder ends, but that doesn't close those ends. Normal pieces can't go inside a plant room.</li>
-      <li><b>Enclosing:</b> at the end of each round, any empty square with plant room walls on three or more sides gets a roof and becomes a plant room section. The board edge doesn't count as a wall.</li>
+      <li><b>Filling in:</b> at the end of each round, any empty square with plant room on three or more of its sides is filled in with floor and roof and becomes part of that plant room. A side counts when the inside of a plant room section reaches it; grass sides, walled sides and the board edge don't count. Filled squares count as plant room too, so one fill can lead to another. If the fourth side isn't plant room, it stays open and you can see in.</li>
     </ul>
     <h3>Advanced scoring</h3>
     <ul>
@@ -564,10 +564,10 @@ const TYPES = {
 const SPECIALS = ['x-pipe4', 'x-tray4', 'x-p3t1', 'x-t3p1', 'x-straight', 'x-angle'];
 // plant room sections (advanced game). `walls` are edges closed by a wall (for a diagonal piece, its grass side)
 Object.assign(TYPES, {
-  'pr-wall':        { name: 'Plant room, one wall',              conn: {},                 plant: true, walls: ['E', 'S', 'W'], strip: 0.25, edgeWalls: [] },
-  'pr-wall-pipe':   { name: 'Plant room, wall and pipe',         conn: { S: 'P' },         plant: true, walls: ['E', 'S', 'W'], strip: 0.25, edgeWalls: [] },
-  'pr-wall-ladder': { name: 'Plant room, wall and ladder',       conn: { S: 'T' },         plant: true, walls: ['E', 'S', 'W'], strip: 0.25, edgeWalls: [] },
-  'pr-3wall':       { name: 'Plant room, three walls',           conn: {},                 plant: true, walls: ['S'], strip: 0.25, sides: ['N', 'E', 'W'], edgeWalls: [] },
+  'pr-wall':        { name: 'Plant room, one wall',              conn: {},                 plant: true, walls: ['E', 'S', 'W'], strip: 0.25 },
+  'pr-wall-pipe':   { name: 'Plant room, wall and pipe',         conn: { S: 'P' },         plant: true, walls: ['E', 'S', 'W'], strip: 0.25 },
+  'pr-wall-ladder': { name: 'Plant room, wall and ladder',       conn: { S: 'T' },         plant: true, walls: ['E', 'S', 'W'], strip: 0.25 },
+  'pr-3wall':       { name: 'Plant room, three walls',           conn: {},                 plant: true, walls: ['S'], strip: 0.25, sides: ['N', 'E', 'W'] },
   'pr-diag':        { name: 'Plant room, diagonal wall',         conn: {},                 plant: true, walls: ['N', 'E'], diag: true },
   'pr-diag-conn':   { name: 'Diagonal plant room, pipe and ladder', conn: { N: 'P', E: 'T' }, plant: true, walls: ['N', 'E'], diag: true },
   'pr-roof':        { name: 'Enclosed plant room',               conn: {},                 plant: true, walls: [] },
@@ -732,11 +732,6 @@ function triGeo(pts) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3));
   geo.computeVertexNormals(); return geo;
 }
-function gableRoof(mats) {                    // ridge runs east–west, so neighbouring roofs line up
-  const a = [-0.5, EAVE, -0.5], b = [0.5, EAVE, -0.5], c = [0.5, RIDGE, 0], d = [-0.5, RIDGE, 0],
-        e = [0.5, EAVE, 0.5], f = [-0.5, EAVE, 0.5];
-  return new M(triGeo([a, b, c, a, c, d, d, c, e, d, e, f, a, d, f, b, e, c]), mats[4]);
-}
 function diagRoof(g, mats) {                  // one flat face: low along the diagonal wall, up to a point over the far corner at ridge height
   const A = [-0.5, EAVE, -0.5], C = [0.5, EAVE, 0.5], P = [-0.5, RIDGE, 0.5];
   g.add(new M(triGeo([A, P, C]), mats[4]));
@@ -778,8 +773,18 @@ function buildStrips(g, mats, sides, d, icon) {
     s.add(new M(triGeo([H0, H1, L1, H0, L1, L0]), mats[4]));
   }
 }
+// a square filled in between plant rooms: floor, and a flat roof at ridge height. The strips' roofs are at ridge
+// height along their open edges, so the flat roof meets them; where a diagonal piece's sloping roof is lower
+// along the shared edge, fillGaps() closes the triangle between the two roofs.
+function buildFill(g, mats) {
+  const floor = new M(new THREE.BoxGeometry(1, FLOOR_T, 1), mats[5]);
+  floor.position.y = FLOOR0 + FLOOR_T / 2; floor.receiveShadow = true; g.add(floor);
+  const lid = new M(new THREE.PlaneGeometry(1, 1), mats[4]);
+  lid.rotation.x = -Math.PI / 2; lid.position.y = RIDGE; g.add(lid);
+}
 function buildPlant(type, mats, icon) {
   const g = new THREE.Group(), T = TYPES[type];
+  if (type === 'pr-roof') { buildFill(g, mats); return g; }
   if (T.strip) {                              // quarter strip of building; a pipe or ladder leaves through its wall across the grass
     buildStrips(g, mats, T.sides || ['N'], T.strip, icon);
     const out = -0.5 + T.strip - WALL_T / 2;  // the middle of the wall, measured towards the south edge
@@ -824,9 +829,7 @@ function makePiece(type, rot, mir) {
   const mats = makeMats(false), T = TYPES[type];
   const obj = new THREE.Group(), flip = new THREE.Group();
   flip.add(buildType(type, mats)); flip.scale.x = mir ? -1 : 1; obj.add(flip);
-  // square plant sections get a gable roof that stays aligned east–west whatever way the piece turns
-  const roof = T.plant && !T.diag && !T.strip ? gableRoof(mats) : null;
-  if (roof) obj.add(roof);
+  const roof = null;
   obj.traverse(o => { if (o.isMesh) o.castShadow = true; });
   obj.rotation.y = -rot * Math.PI / 2;
   obj.userData = { flip, roof, plant: !!T.plant, target: obj.rotation.y, phase: Math.random() * 6.28, drop: 0 };
@@ -1059,7 +1062,7 @@ function placePiece(tile, type, rot, mir, round, src, idx, drop) {
   obj.userData.tile = tile; obj.userData.drop = drop && !reduceMotion ? 0.7 : 0;
   board.add(obj);
   placed.set(tile, { type, rot, mir, conn: orient(TYPES[type].conn, rot, mir), obj, mats, round, src, idx,
-    plant: !!TYPES[type].plant, walls: dirSet(TYPES[type].walls, rot, mir), edge: dirSet(TYPES[type].edgeWalls || TYPES[type].walls, rot, mir) });
+    plant: !!TYPES[type].plant, walls: dirSet(TYPES[type].walls, rot, mir) });
 }
 function unplace(tile) {
   const p = placed.get(tile); if (!p) return;
@@ -1071,18 +1074,53 @@ function release(tile) {                 // take a piece placed this round back 
   unplace(tile);
 }
 
-// an empty square with plant room walls on 3 or more sides is roofed over (the board edge is not a wall)
+// where the inside of a plant room section reaches its edge `d` (grass sides and walled sides don't count)
+const opensTo = (p, d) => !!(p && p.plant && !p.walls.includes(d));
+function plantSides(t) {
+  let n = 0;
+  for (const d of DIRS) {
+    const { row, col } = t.userData, [dr, dc] = STEP[d], r = row + dr, c = col + dc;
+    if (r >= 0 && r < N && c >= 0 && c < N && opensTo(placed.get(grid[r][c]), OPP[d])) n++;
+  }
+  return n;
+}
+// at the end of a round, every empty square with plant room on 3 or more sides is filled in with floor and roof and
+// joins the plant room. Filled squares count as plant room too, so one fill can lead to the next.
 function enclose() {
-  for (const t of tiles) {
-    if (placed.has(t)) continue;
-    let walls = 0;
-    for (const d of DIRS) {
-      const { row, col } = t.userData, [dr, dc] = STEP[d], r = row + dr, c = col + dc;
-      if (r < 0 || r >= N || c < 0 || c >= N) continue;
-      const q = placed.get(grid[r][c]);
-      if (q && q.plant && q.edge.includes(OPP[d])) walls++;
+  for (let more = true; more;) {
+    more = false;
+    for (const t of tiles) {
+      if (placed.has(t) || plantSides(t) < 3) continue;
+      placePiece(t, 'pr-roof', 0, false, game.round, 'auto', 0, true);
+      more = true;
     }
-    if (walls >= 3) placePiece(t, 'pr-roof', 0, false, game.round, 'auto', 0, true);
+  }
+  fillGaps();
+}
+// close the triangle between a filled square's flat roof and a diagonal neighbour's roof, which slopes along the shared edge
+function fillGaps() {
+  for (const [t, p] of placed) {
+    if (p.type !== 'pr-roof') continue;
+    const { row, col } = t.userData, key = [], tris = [];
+    for (const d of DIRS) {
+      const [dr, dc] = STEP[d], r = row + dr, c = col + dc;
+      const q = r >= 0 && r < N && c >= 0 && c < N ? placed.get(grid[r][c]) : null;
+      if (!q || !TYPES[q.type].diag || !opensTo(q, OPP[d])) continue;
+      // the diagonal piece's roof peaks over its inside corner: find where that is, relative to this square
+      let [x, z] = [q.mir ? 0.5 : -0.5, 0.5];
+      for (let k = 0; k < q.rot; k++) [x, z] = [-z, x];
+      x += dc; z -= dr;                       // from the neighbour's centre to this square's frame (rows count northwards)
+      const ends = { N: [[-0.5, -0.5], [0.5, -0.5]], S: [[-0.5, 0.5], [0.5, 0.5]], E: [[0.5, -0.5], [0.5, 0.5]], W: [[-0.5, -0.5], [-0.5, 0.5]] }[d];
+      const [hi, lo] = Math.hypot(ends[0][0] - x, ends[0][1] - z) < 0.01 ? ends : [ends[1], ends[0]];
+      key.push(d + hi.join());
+      const L = [lo[0], EAVE, lo[1]], LH = [lo[0], RIDGE, lo[1]], H = [hi[0], RIDGE, hi[1]];
+      tris.push(L, LH, H, L, H, LH);
+    }
+    const sig = key.join('|');
+    if (p.gapSig === sig) continue;
+    p.gapSig = sig;
+    if (p.gaps) { p.obj.remove(p.gaps); p.gaps.geometry.dispose(); p.gaps = null; }
+    if (tris.length) { p.gaps = new M(triGeo(tris), p.mats[4]); p.gaps.castShadow = true; p.obj.add(p.gaps); }
   }
 }
 
@@ -1293,7 +1331,7 @@ function refresh() {
   if (!game) return;
   $('roundNo').textContent = game.round;
   $('roundOf').innerHTML = `<span class="of">of </span><span class="sl">/</span>${roundsOf()}`;
-  renderDice(); renderSpecials(); renderLive(); tick();
+  fillGaps(); renderDice(); renderSpecials(); renderLive(); tick();
   $('players').hidden = !(game.mp && game.started && !game.mpLeft);
   const lock = locked(), done = !rolling && !game.over && !lock && roundDone(), last = game.round >= roundsOf();
   $('undo').disabled = game.over || lock || (!pending && !roundStack.length);
@@ -1984,7 +2022,6 @@ function animatePiece(obj, now) {
   obj.position.y = PIECE_Y + u.drop + (reduceMotion || u.plant ? 0 : Math.sin(now / 750 + u.phase) * 0.012);   // buildings sit still
   const d = u.target - obj.rotation.y;
   obj.rotation.y = reduceMotion || Math.abs(d) < 1e-3 ? u.target : obj.rotation.y + d * 0.22;
-  if (u.roof) u.roof.rotation.y = -obj.rotation.y;
 }
 function frameLoop(now) {
   const dt = Math.min(64, now - prev); prev = now;
