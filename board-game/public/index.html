@@ -293,7 +293,7 @@ button.primary{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0
     <div class="field"><label for="timerIn">Round timer</label>
       <div class="timerrow"><input id="timerIn" type="number" inputmode="numeric" min="10" max="600" step="5" value="30"><span>seconds added to your clock each round</span></div>
     </div>
-    <button id="continueBtn" hidden>Continue game</button>
+    <div class="row" id="resumeRow" hidden><button id="continueBtn" class="primary">Continue game</button><button id="cancelBtn">Cancel game</button></div>
     <div class="row"><button id="rulesBtn">How to play</button><button id="lbBtn">Leaderboard</button></div>
     <div class="row3"><button id="soloBtn" class="primary">Solo</button><button id="hostBtn">Host</button><button id="joinBtn">Join table</button></div>
     <p class="note" id="mpNote" hidden>Hosting and joining tables need the game's website.</p>
@@ -1885,7 +1885,7 @@ function openScreen(id) { $(id).classList.add('show'); }
 function closeScreen(id) { $(id).classList.remove('show'); }
 const anyScreen = () => !!document.querySelector('.screen.show, #over.show');
 function showStart() {
-  $('continueBtn').hidden = !(game && game.started && !game.over && !game.mpLeft);
+  $('resumeRow').hidden = !(game && game.started && !game.over && !game.mpLeft);
   openScreen('start');
 }
 $('startLogo').src = LOGO_PNG;
@@ -1909,8 +1909,6 @@ const nickNow = () => $('nick').value.trim().slice(0, 16);
 function readyToGo() {                   // check the nickname, remember the choices, and leave any table you are part-way through
   const nick = nickNow();
   if (!nick) { $('nickErr').textContent = 'Enter a nickname first.'; $('nick').focus(); return false; }
-  if (game && game.mp && game.started && !game.over && !game.mpLeft &&
-      !window.confirm('This leaves your multiplayer game. Carry on?')) return false;
   leaveTable();
   $('timerIn').value = pickTimer();
   try {
@@ -1932,6 +1930,12 @@ $('help').addEventListener('click', () => openScreen('rulesScreen'));
 $('liveBox').addEventListener('click', () => { const d = $('liveDetail'); d.hidden = !d.hidden; $('liveBox').setAttribute('aria-expanded', !d.hidden); });
 document.querySelectorAll('[data-lbmode]').forEach(b => b.addEventListener('click', () => showBoard(b.dataset.lbmode)));
 $('continueBtn').addEventListener('click', () => { closeScreen('start'); flyTo(VIEWS.iso); });
+$('cancelBtn').addEventListener('click', () => {          // abandon the game in progress (leaving its table, if any)
+  leaveTable(); stopPoll(); tbl = null;
+  newGame('', false, pickMode);
+  try { localStorage.removeItem(KEY); } catch (_) {}
+  showStart();
+});
 $('rulesBtn').addEventListener('click', () => openScreen('rulesScreen'));
 $('lbBtn').addEventListener('click', () => showBoard(pickMode));
 $('lbFromOver').addEventListener('click', () => showBoard(game.mode));
