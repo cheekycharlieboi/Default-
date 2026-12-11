@@ -2467,9 +2467,8 @@ function finishGame() {
     const run = { nick: game.nick || 'Player', score: score().total, date: today(), mode: game.mode, at: Date.now() };
     game.run = run; game.rank = undefined;
     submitScore(run).then(loadBoard).then(({ runs }) => {
-      const i = top20(runs.filter(r => r.mode === run.mode)).findIndex(r => r.at === run.at && r.nick === run.nick);
-      game.rank = i + 1; save();
-      if ($('over').classList.contains('show')) showSummary();
+      game.boardRuns = runs.filter(r => r.mode === run.mode);
+      reRank();
     });
   }
   save(); refresh(); showSummary();
@@ -2510,6 +2509,24 @@ const top20 = runs => runs.sort((a, b) => b.score - a.score || a.at - b.at).slic
 const keepTop = runs => ['standard', 'advanced'].flatMap(m => top20(runs.filter(r => r.mode === m)));   // best 20 of each game
 function localRuns() {
   try { return (JSON.parse(localStorage.getItem(LB_LOCAL)) || []).map(cleanRun).filter(Boolean); } catch (_) { return []; }
+}
+// where this game's score sits on its leaderboard; in a multiplayer game the other players' finished
+// scores count too, even if they have not reached the leaderboard yet, so a higher score at the same table is always above yours
+function reRank() {
+  const run = game.run; if (!run || !game.boardRuns) return;
+  const runs = game.boardRuns.slice();
+  if (game.mp && typeof tbl !== 'undefined' && tbl && tbl.players) {
+    for (const p of tbl.players) {
+      if (p.id === myPid || p.final == null) continue;
+      const nick = (p.name || 'Player').slice(0, 16);
+      if (!runs.some(r => r.nick === nick && r.score === p.final))
+        runs.push({ nick, score: p.final, date: run.date, mode: run.mode, at: p.final > run.score ? 0 : run.at + 1 });
+    }
+  }
+  const rank = top20(runs).findIndex(r => r.at === run.at && r.nick === run.nick) + 1;
+  if (rank === game.rank) return;
+  game.rank = rank; save();
+  if ($('over').classList.contains('show')) showSummary();
 }
 async function loadBoard() {
   if (await netOk()) {
@@ -2714,6 +2731,7 @@ function onGameData(d) {
   if (game.over && v.active.every(p => p.final != null)) stopPoll();   // all results are in
   refresh();
   if ($('over').classList.contains('show')) renderResults();
+  if (game.over) reRank();
 }
 const leftSeen = new Set(), leftNote = []; let leftReady = false, loneOk = false;
 function outOfTime(v) { return v.active.filter(p => p.id !== myPid && v.late(p)); }
