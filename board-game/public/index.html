@@ -139,6 +139,7 @@ button.primary::before{border-width:3px}
 #resumeRow:not([hidden]) + .btnrow,.btnrow + .btnrow3{padding-top:14px;background:var(--wline) center top/100% 6px no-repeat}
 .closebar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
 .closebar h2{margin:0}
+.copy{margin:2px 0 0;text-align:center}.copy .linkish{all:unset;cursor:pointer;font-size:14px;color:var(--ink);opacity:.7}.copy .linkish:hover{text-decoration:underline}
 .rules h3{font-size:22px;font-weight:400;margin:18px 0 4px;color:var(--red)}
 .rules p,.rules li{color:var(--ink);font-size:18px;margin:0 0 6px}
 .rules ul{padding-left:20px;margin:4px 0}
@@ -383,6 +384,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
     <div class="row btnrow"><button id="rulesBtn">How to play</button><button id="lbBtn">Leaderboard</button></div>
     <div class="btnrow3"><button id="soloBtn" class="primary">Solo</button><button id="hostBtn">Host</button><button id="joinBtn">Join table</button></div>
     <p class="note" id="mpNote" hidden>Hosting and joining tables need the game's website.</p>
+    <p class="copy"><button id="copyBtn" class="linkish">© 2026 Charles Jordan. All rights reserved.</button></p>
   </div>
 </div>
 
@@ -498,6 +500,10 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
     <p>Turn on live scoring on the opening screen to see your score in the top bar as you play. Tap it for the breakdown. The final score is still shown at the end.</p>
     <h3>Controls</h3>
     <p>Drag to spin the board, right-drag (or Shift+drag) to move it, scroll or pinch to zoom, double-click to centre on a point. Keys: 1–6 pick a die, R and Shift+R rotate, M mirrors, Enter places, Esc cancels, Ctrl+Z undoes.</p>
+    <h3 id="legal">Copyright</h3>
+    <p><b>© 2026 Charles Jordan. All rights reserved.</b></p>
+    <p><i>Armstrong – Pipes &amp; Ladders</i> (the "Game") was created by Charles Jordan in personal time, using personal equipment and software, and not as part of any employment. Charles Jordan owns the concept, rules, design, artwork and software, and all intellectual property in them.</p>
+    <p>The Game may be used free of charge only with the permission of Charles Jordan. That permission may be withdrawn at any time, without notice. You may not copy, change, sell, republish or share the Game or any part of it unless Charles Jordan has given written permission first.</p>
   </div>
 </div>
 
@@ -3051,6 +3057,7 @@ $('cancelBtn').addEventListener('click', () => {          // abandon the game in
   showStart();
 });
 $('rulesBtn').addEventListener('click', () => openScreen('rulesScreen'));
+$('copyBtn').addEventListener('click', () => { openScreen('rulesScreen'); setTimeout(() => $('legal').scrollIntoView({ block: 'start' }), 50); });
 $('lbBtn').addEventListener('click', () => showBoard(pickMode));
 $('lbFromOver').addEventListener('click', () => showBoard(game.mode));
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeScreen(b.dataset.close)));
