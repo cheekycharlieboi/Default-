@@ -1157,7 +1157,7 @@ function buildStrips(g, mats, sides, d, icon, extra = {}) {
     }
     if (north && extra.shutter) shutterScene(s, mats, zIn, zw);
     if (north && extra.ladder) ladderScene(s, mats, zIn, zw);
-    if (north && extra.panel) panelScene(s, mats);
+    if (north && extra.panel) panelScene(s, mats, zw);
     if (north && extra.pump) pumpScene(s, mats, zw);
   }
 }
@@ -1244,26 +1244,26 @@ function ladderScene(s, mats, zIn, zw) {
   const hinge = new THREE.Group(); hinge.position.set(LDX - 0.05, IN_Y, zw - WALL_T / 2); s.add(hinge);   // door, opening inwards
   box(hinge, 0.1, 0.22, 0.012, 0.05, 0.11, 0.006, fm.door);
   box(hinge, 0.012, 0.006, 0.012, 0.085, 0.11, -0.004, fm.steel);
-  // a chart on an easel at the back of the room, facing the door wall
-  const CX = 0.15, CZ = -0.47;
-  for (const x of [-0.04, 0.04]) { const l = box(s, 0.008, 0.2, 0.008, CX + x, IN_Y + 0.1, CZ, fm.dark); l.rotation.x = -0.08; }
-  const chart = new M(new THREE.PlaneGeometry(0.11, 0.09), new MSM({ roughness: 0.8, map: canvasTex(128, 104, (c, w, h) => {
+  // a big chart on the inside of the wall, beside the door
+  const CX = 0.15, WF = zw - WALL_T / 2;
+  box(s, 0.19, 0.15, 0.004, CX, IN_Y + 0.2, WF - 0.002, fm.dark);                 // frame
+  const chart = new M(new THREE.PlaneGeometry(0.18, 0.14), new MSM({ roughness: 0.8, map: canvasTex(128, 104, (c, w, h) => {
     c.fillStyle = '#fbfbf7'; c.fillRect(0, 0, w, h);
     c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(10, 8); c.lineTo(10, h - 10); c.lineTo(w - 6, h - 10); c.stroke();
     const bars = [30, 52, 40, 70, 22, 58]; bars.forEach((b, i) => { c.fillStyle = i % 2 ? '#bf1925' : '#2f5fa8'; c.fillRect(16 + i * 17, h - 10 - b, 11, b); });
     c.strokeStyle = '#2b8a3e'; c.lineWidth = 3; c.beginPath(); [60, 30, 75, 20, 55, 40].forEach((y, i) => c[i ? 'lineTo' : 'moveTo'](20 + i * 17, y)); c.stroke();
     c.fillStyle = '#bf1925'; c.font = 'bold 22px sans-serif'; c.fillText('?', w - 22, 24);
   }) }));
-  chart.position.set(CX, IN_Y + 0.17, CZ + 0.008); chart.rotation.x = -0.08; chart.userData.unmirror = true; s.add(chart);
+  chart.position.set(CX, IN_Y + 0.2, WF - 0.0045); chart.rotation.y = Math.PI; chart.userData.unmirror = true; s.add(chart);
   const man = makeMan(fm); s.add(man);
-  const R = [CX, IN_Y, CZ + 0.09], P = Math.PI, ID = [LDX + 0.05, IN_Y, -0.45], OD = [LDX, FLOOR0, -0.16], LB = [0, FLOOR0, zl + 0.07];
+  const R = [CX, IN_Y, -0.43], P = Math.PI, ID = [LDX + 0.05, IN_Y, -0.45], OD = [LDX, FLOOR0, -0.16], LB = [0, FLOOR0, zl + 0.07];
   const go = route([
-    [0, ...R, 'scratch', P], [1.5, ...R, 'stand', P], [1.7, ...R, 'walk'], [3.1, ...ID, 'stand', 0], [3.6, ...ID, 'walk'],
+    [0, ...R, 'scratch', 0], [1.5, ...R, 'stand', 0], [1.7, ...R, 'walk'], [3.1, ...ID, 'stand', 0], [3.6, ...ID, 'walk'],
     [4.6, ...OD, 'walk'], [5.6, ...LB, 'stand', P], [5.9, ...LB, 'climb', P], [8.1, 0, ROOF_TOP + 0.02, zl + 0.07, 'walk'],
     [8.8, 0, PARA_TOP + 0.01, zl - 0.06, 'walk'], [9.4, 0, ROOF_TOP, -0.42, 'stand', 0], [9.8, 0, ROOF_TOP, -0.42, 'look', 0],
     [11.6, 0, ROOF_TOP, -0.42, 'stand', P], [11.9, 0, ROOF_TOP, -0.42, 'climb', P], [12.5, 0, PARA_TOP + 0.01, zl - 0.06, 'climb', P],
     [13.2, 0, ROOF_TOP + 0.02, zl + 0.07, 'climb', P], [15.4, ...LB, 'walk'], [16.4, ...OD, 'stand', P], [16.9, ...OD, 'walk'],
-    [17.9, ...ID, 'walk'], [19.4, ...R, 'stand', P], [19.8, ...R, 'scratch', P], [23, ...R, 'scratch', P],
+    [17.9, ...ID, 'walk'], [19.4, ...R, 'stand', 0], [19.8, ...R, 'scratch', 0], [23, ...R, 'scratch', 0],
   ]);
   const peek = peeker(g, mats);
   const door = t => { hinge.rotation.y = 1.6 * (seg(t, 3.0, 3.6) - seg(t, 4.9, 5.5) + seg(t, 16.3, 16.9) - seg(t, 18.2, 18.8)); };
@@ -1276,23 +1276,33 @@ function ladderScene(s, mats, zIn, zw) {
   };
 }
 // the wall-and-ladder section: a control panel inside, its lamps flashing in turn
-function panelScene(s, mats) {
-  const fm = figMats(), g = s.parent, PX = 0.2, PZ = -0.47;
-  box(s, 0.2, 0.25, 0.05, PX, IN_Y + 0.125, PZ, fm.pale);
-  box(s, 0.2, 0.012, 0.055, PX, IN_Y + 0.006, PZ, fm.dark);
-  box(s, 0.03, 0.05, 0.04, PX - 0.07, IN_Y + 0.275, PZ, fm.dark);                 // cable gland box on top
-  box(s, 0.03, 0.012, 0.16, PX - 0.07, IN_Y + 0.3, PZ + 0.07, fm.dark);            // and the cables over to the wall
-  const lamps = [], cols = [[0xff2a2a, 0x4a1010], [0x35ff5a, 0x0f3a18], [0xffc21a, 0x4a3a0a]];
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
-    const m = new M(new THREE.CircleGeometry(0.011, 14), glowMat(cols[c][1]));
-    m.position.set(PX - 0.05 + c * 0.05, IN_Y + 0.2 - r * 0.04, PZ + 0.026); s.add(m); lamps.push({ m, c: cols[c], i: r * 3 + c });
+// an electrical cabinet with its back to a wall: x along the wall, y0 its bottom, front facing –z (into the room).
+// Returns its lamps; flashLamps() makes them blink in turn.
+const LAMP_COLS = [[0xff2a2a, 0x4a1010], [0x35ff5a, 0x0f3a18], [0xffc21a, 0x4a3a0a]];
+function cabinet(s, fm, x, y0, w, h, d, wallZ, rows = 2) {
+  box(s, w, h, d, x, y0 + h / 2, wallZ - d / 2, fm.pale);
+  box(s, w * 0.96, 0.004, 0.004, x, y0 + h * 0.42, wallZ - d - 0.001, fm.door);        // the line between the doors
+  const lamps = [], cw = w / 4;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < 3; c++) {
+    const m = new M(new THREE.CircleGeometry(Math.min(0.011, w / 14), 14), glowMat(LAMP_COLS[c][1]));
+    m.rotation.y = Math.PI; m.position.set(x + (c - 1) * cw, y0 + h * 0.82 - r * h * 0.15, wallZ - d - 0.002); s.add(m);
+    lamps.push({ m, c: LAMP_COLS[c], i: r * 3 + c + Math.round(x * 10) });
   }
-  for (let c = 0; c < 4; c++) box(s, 0.016, 0.02, 0.012, PX - 0.06 + c * 0.04, IN_Y + 0.1, PZ + 0.03, fm.dark);   // switches
+  for (let c = 0; c < 3; c++) box(s, 0.014, 0.018, 0.01, x + (c - 1) * cw, y0 + h * 0.3, wallZ - d - 0.005, fm.dark);   // switches
+  return lamps;
+}
+const flashLamps = (lamps, T) => { const ph = Math.floor(T * 2.5) % 2; for (const l of lamps) l.m.material.color.setHex(l.c[(l.i + ph) % 2 ? 1 : 0]); };
+// the wall-and-ladder section: two control panels against the wall where the cables come in, their lamps flashing
+function panelScene(s, mats, zw) {
+  const fm = figMats(), g = s.parent, WF = zw - WALL_T / 2, H = 0.25;
+  const lamps = [...cabinet(s, fm, -0.24, IN_Y + 0.012, 0.18, H, 0.05, WF), ...cabinet(s, fm, 0.24, IN_Y + 0.012, 0.18, H, 0.05, WF)];
+  for (const x of [-0.24, 0.24]) box(s, 0.19, 0.012, 0.055, x, IN_Y + 0.006, WF - 0.026, fm.dark);   // plinths
+  box(s, 0.62, 0.035, 0.03, 0, IN_Y + H + 0.04, WF - 0.017, fm.door);                       // cable trunking along the wall
   const peek = peeker(g, mats);
   g.userData.scene = {
     kind: 'panel', len: 8,
     run(t) { peek(peekWin(t, 0, 8)); }, done() { peek(0); },
-    tick(dt, T) { const ph = Math.floor(T * 2.5) % 2; for (const l of lamps) l.m.material.color.setHex(l.c[(l.i + ph) % 2 ? 1 : 0]); },
+    tick(dt, T) { flashLamps(lamps, T); },
   };
 }
 // the wall-and-pipe section: a red pump with an inverter on top whose screen flashes; its pipes turn into the wall
@@ -1314,13 +1324,14 @@ function pumpScene(s, mats, zw) {
   box(s, 0.1, Y - IN_Y - 0.025, 0.07, PX, (IN_Y + Y - 0.025) / 2, PZ, fm.dark);
   const mot = new M(new THREE.CylinderGeometry(0.032, 0.032, 0.08, 18), fm.red); mot.position.set(PX, Y + 0.065, PZ); s.add(mot);
   const cowl = new M(new THREE.CylinderGeometry(0.03, 0.033, 0.02, 18), fm.dark); cowl.position.set(PX, Y + 0.115, PZ); s.add(cowl);
-  box(s, 0.06, 0.05, 0.03, PX, Y + 0.075, PZ + 0.045, fm.pale);                     // the inverter, on the motor
-  const scr = new M(new THREE.PlaneGeometry(0.036, 0.022), glowMat(0x1a3a6a)); scr.position.set(PX, Y + 0.083, PZ + 0.061); s.add(scr);
+  box(s, 0.06, 0.05, 0.03, PX, Y + 0.075, PZ - 0.045, fm.pale);                     // the inverter, on the motor, facing the room
+  const scr = new M(new THREE.PlaneGeometry(0.036, 0.022), glowMat(0x1a3a6a)); scr.rotation.y = Math.PI; scr.position.set(PX, Y + 0.083, PZ - 0.061); s.add(scr);
+  const lamps = cabinet(s, fm, -0.22, IN_Y + 0.1, 0.14, 0.16, 0.04, zw - WALL_T / 2);   // its control panel on the wall
   const peek = peeker(g, mats), cols = [0x23d0ff, 0x2fff8a, 0x1a3a6a, 0xffd21a, 0x23d0ff, 0x1a3a6a];
   g.userData.scene = {
     kind: 'pump', len: 8,
     run(t) { peek(peekWin(t, 0, 8)); }, done() { peek(0); },
-    tick(dt, T) { scr.material.color.setHex(cols[Math.floor(T * 3) % cols.length]); },
+    tick(dt, T) { scr.material.color.setHex(cols[Math.floor(T * 3) % cols.length]); flashLamps(lamps, T); },
   };
 }
 // the diagonal wall, along the line z = x, as a group whose x runs along the wall and whose –z side faces the grass
@@ -1344,39 +1355,47 @@ function waveScene(g, w, mats, DX, WX) {
   }
   const hinge = new THREE.Group(); hinge.position.set(DX - 0.065, IN_Y, -WALL_T / 2); w.add(hinge);   // door, hinged on the grass face
   box(hinge, 0.13, 0.25, 0.014, 0.065, 0.125, -0.007, fm.door);
-  // the yard: a low fence round three sides, and a bench against the wall facing out
-  const FX0 = -0.43, FX1 = -0.07, FZ = -0.27, fy = FLOOR0;
+  // the yard: a low fence along the two outside edges of the square, and a picnic table with his lunch on it
+  const fy = FLOOR0;
   const rail = (x0, z0, x1, z1) => {
-    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 0.06)), a = Math.atan2(x1 - x0, z1 - z0);
+    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 0.07)), a = Math.atan2(x1 - x0, z1 - z0);
     for (const y of [0.035, 0.065]) { const b = box(w, 0.008, 0.008, len, (x0 + x1) / 2, fy + y, (z0 + z1) / 2, fm.green); b.rotation.y = a; }
     for (let i = 0; i <= n; i++) box(w, 0.01, 0.075, 0.01, lerp(x0, x1, i / n), fy + 0.0375, lerp(z0, z1, i / n), fm.green);
   };
-  rail(FX0, -WALL_T / 2, FX0, FZ); rail(FX0, FZ, FX1, FZ); rail(FX1, FZ, FX1, -WALL_T / 2);
-  const BX = -0.15, BZ = -0.075;
-  box(w, 0.13, 0.008, 0.04, BX, fy + 0.042, BZ - 0.005, fm.wood);
-  box(w, 0.13, 0.04, 0.008, BX, fy + 0.07, BZ + 0.018, fm.wood);
-  for (const x of [-0.055, 0.055]) box(w, 0.008, 0.042, 0.035, BX + x, fy + 0.021, BZ - 0.005, fm.dark);
-  // the desk, a stool and the computer inside, by the window
-  const DKX = 0.2, DKZ = 0.25, iy = IN_Y;
-  box(w, 0.17, 0.008, 0.07, DKX, iy + 0.085, DKZ, fm.wood);
-  for (const x of [-0.078, 0.078]) for (const z of [-0.03, 0.03]) box(w, 0.008, 0.085, 0.008, DKX + x, iy + 0.0425, DKZ + z, fm.dark);
-  box(w, 0.04, 0.045, 0.04, DKX, iy + 0.0225, DKZ - 0.11, fm.dark);
-  box(w, 0.07, 0.048, 0.006, DKX + 0.035, iy + 0.13, DKZ + 0.012, fm.dark);                  // monitor
-  box(w, 0.008, 0.02, 0.008, DKX + 0.035, iy + 0.095, DKZ + 0.016, fm.dark);
-  box(w, 0.05, 0.004, 0.018, DKX, iy + 0.091, DKZ - 0.018, fm.dark);                          // keyboard
-  const scr = new M(new THREE.PlaneGeometry(0.062, 0.04), glowMat(0x1a2f55));
-  scr.rotation.y = Math.PI; scr.position.set(DKX + 0.035, iy + 0.13, DKZ + 0.0085); w.add(scr);
+  rail(-0.63, -WALL_T / 2, 0, -0.665); rail(0, -0.665, 0.63, -WALL_T / 2);
+  const BX = -0.12, TZ = -0.33, BZ = -0.245;
+  box(w, 0.17, 0.008, 0.09, BX, fy + 0.07, TZ, fm.wood);                                     // table
+  for (const x of [-0.07, 0.07]) box(w, 0.01, 0.066, 0.07, BX + x, fy + 0.033, TZ, fm.wood);
+  box(w, 0.17, 0.008, 0.04, BX, fy + 0.042, BZ, fm.wood);                                     // bench
+  for (const x of [-0.07, 0.07]) box(w, 0.01, 0.038, 0.03, BX + x, fy + 0.019, BZ, fm.wood);
+  const plate = new M(new THREE.CylinderGeometry(0.024, 0.024, 0.004, 18), fm.pale); plate.position.set(BX - 0.01, fy + 0.076, TZ + 0.01); w.add(plate);
+  const bread = new MSM({ color: lin(0xe9c98a), roughness: 0.9 }), fill = new MSM({ color: lin(0x6fae3e), roughness: 0.9 });
+  box(w, 0.032, 0.006, 0.024, BX - 0.01, fy + 0.081, TZ + 0.01, bread); box(w, 0.034, 0.004, 0.026, BX - 0.01, fy + 0.086, TZ + 0.01, fill);
+  box(w, 0.032, 0.006, 0.024, BX - 0.01, fy + 0.091, TZ + 0.01, bread);
+  const mug = new M(new THREE.CylinderGeometry(0.01, 0.009, 0.022, 12), fm.red); mug.position.set(BX + 0.045, fy + 0.085, TZ + 0.005); w.add(mug);
+  const apple = new M(new THREE.SphereGeometry(0.01, 10, 8), new MSM({ color: lin(0x5fa83a), roughness: 0.5 })); apple.position.set(BX + 0.04, fy + 0.084, TZ - 0.025); w.add(apple);
+  // inside: a long desk with its back against the wall under the window, the screen facing into the room
+  const DKX = WX, DKZ = WALL_T / 2 + 0.05, iy = IN_Y, MX = DKX + 0.07;
+  box(w, 0.3, 0.008, 0.1, DKX, iy + 0.085, DKZ, fm.wood);
+  for (const x of [-0.14, 0.14]) for (const z of [-0.042, 0.042]) box(w, 0.008, 0.085, 0.008, DKX + x, iy + 0.0425, DKZ + z, fm.dark);
+  box(w, 0.04, 0.045, 0.04, DKX - 0.03, iy + 0.0225, 0.2, fm.dark);                             // stool
+  box(w, 0.08, 0.046, 0.006, MX, iy + 0.117, DKZ - 0.02, fm.dark);                              // monitor
+  box(w, 0.008, 0.02, 0.008, MX, iy + 0.093, DKZ - 0.024, fm.dark);
+  box(w, 0.06, 0.004, 0.02, DKX - 0.03, iy + 0.091, DKZ + 0.03, fm.dark);                        // keyboard
+  box(w, 0.04, 0.03, 0.03, DKX - 0.1, iy + 0.104, DKZ - 0.01, fm.card);                          // a box of files
+  const scr = new M(new THREE.PlaneGeometry(0.072, 0.04), glowMat(0x1a2f55));
+  scr.position.set(MX, iy + 0.117, DKZ - 0.0165); w.add(scr);
   const man = makeMan(fm); w.add(man);
-  const P = Math.PI, SD = [DKX, iy, DKZ - 0.11], SDa = [DKX, iy, DKZ - 0.17], IN = [DX, iy, 0.1], OUT = [DX, fy, -0.17],
-    SB = [BX, fy, BZ - 0.015], SBa = [BX, fy, BZ - 0.06];
+  const P = Math.PI, SD = [DKX - 0.03, iy, 0.2], SDa = [DKX - 0.03, iy, 0.27], IN = [DX, iy, 0.1], OUT = [DX, fy, -0.17],
+    SB = [BX, fy, BZ + 0.005], SBa = [BX, fy, BZ + 0.065];
   const toBench = route([
-    [0, ...SD, 'sit', 0], [0.9, ...SD, 'rise', 0], [1.5, ...SDa, 'walk'], [3.0, ...IN, 'stand', P], [3.5, ...IN, 'walk'],
+    [0, ...SD, 'sit', P], [0.9, ...SD, 'rise', P], [1.5, ...SDa, 'walk'], [3.0, ...IN, 'stand', P], [3.5, ...IN, 'walk'],
     [4.4, ...OUT, 'walk'], [5.3, ...SBa, 'stand', P], [5.7, ...SBa, 'lower', P], [6.3, ...SB, 'sit', P], [6.6, ...SB, 'wave', P],
     [8.8, ...SB, 'sit', P], [9.5, ...SB, 'sit', P],
   ]);
   const toDesk = route([
     [0, ...SB, 'sit', P], [0.6, ...SB, 'rise', P], [1.2, ...SBa, 'walk'], [2.2, ...OUT, 'stand', 0], [2.7, ...OUT, 'walk'],
-    [3.6, ...IN, 'walk'], [5.1, ...SDa, 'stand', 0], [5.5, ...SDa, 'lower', 0], [6.1, ...SD, 'type', 0], [8.5, ...SD, 'type', 0],
+    [3.6, ...IN, 'walk'], [5.1, ...SDa, 'stand', P], [5.5, ...SDa, 'lower', P], [6.1, ...SD, 'type', P], [8.5, ...SD, 'type', P],
   ]);
   const peek = peeker(g, mats);
   let atBench = false;
@@ -1399,18 +1418,25 @@ function waveScene(g, w, mats, DX, WX) {
 }
 // the diagonal room with the pipe and ladder: a man welding at a bench, sparks flying
 function weldScene(g, w, mats) {
-  const fm = figMats(), BZ = 0.3, top = IN_Y + 0.085;
-  box(w, 0.22, 0.01, 0.075, 0, top - 0.005, BZ, fm.steel);
-  for (const x of [-0.1, 0.1]) for (const z of [-0.03, 0.03]) box(w, 0.01, 0.08, 0.01, x, IN_Y + 0.04, BZ + z, fm.dark);
-  box(w, 0.2, 0.006, 0.06, 0, IN_Y + 0.025, BZ, fm.dark);
-  box(w, 0.07, 0.006, 0.04, -0.03, top + 0.003, BZ - 0.01, fm.door);           // two plates being joined
-  box(w, 0.006, 0.035, 0.04, 0.005, top + 0.0175, BZ - 0.01, fm.door);
-  const bottle = new M(new THREE.CylinderGeometry(0.018, 0.018, 0.12, 12), fm.green); bottle.position.set(0.15, IN_Y + 0.06, BZ + 0.08); w.add(bottle);
-  box(w, 0.05, 0.05, 0.04, -0.15, IN_Y + 0.025, BZ + 0.08, fm.blue);           // the welding set
-  const man = makeMan(fm, true); man.position.set(0.005, IN_Y, BZ + 0.085); man.rotation.y = Math.PI; w.add(man);
+  const fm = figMats(), BW = 0.44, BD = 0.15, BZ = WALL_T / 2 + BD / 2, top = IN_Y + 0.085;   // a big bench, its back edge on the wall
+  box(w, BW, 0.012, BD, 0, top - 0.006, BZ, fm.steel);
+  for (const x of [-BW / 2 + 0.01, BW / 2 - 0.01]) for (const z of [-BD / 2 + 0.01, BD / 2 - 0.01]) box(w, 0.012, 0.08, 0.012, x, IN_Y + 0.04, BZ + z, fm.dark);
+  box(w, BW - 0.02, 0.006, BD - 0.02, 0, IN_Y + 0.025, BZ, fm.dark);
+  box(w, 0.06, 0.06, 0.05, -BW / 2 + 0.05, top + 0.03, BZ - 0.035, fm.blue);                // vice
+  // the job: a red oxide pipe with a flange, being welded to a 90° bend with a flange on its other end
+  const r = 0.026, PY = top + 0.012 + r, L = BZ + 0.035, R = 0.065, X0 = -0.17, XS = -0.03;
+  for (const x of [-0.13, 0.06]) box(w, 0.03, 0.012, 0.04, x, top + 0.006, x > 0 ? L - R : L, fm.dark);   // blocks under it
+  const straight = new M(new THREE.CylinderGeometry(r, r, XS - X0, 18), mats[6]); straight.rotation.z = Math.PI / 2; straight.position.set((X0 + XS) / 2, PY, L); w.add(straight);
+  const bend = new M(new THREE.TorusGeometry(R, r, 12, 18, Math.PI / 2), mats[6]); bend.rotation.x = Math.PI / 2; bend.position.set(XS, PY, L - R); w.add(bend);
+  const fl1 = new M(new THREE.CylinderGeometry(r * 1.7, r * 1.7, 0.012, 20), mats[6]); fl1.rotation.z = Math.PI / 2; fl1.position.set(X0, PY, L); w.add(fl1);
+  const fl2 = new M(new THREE.CylinderGeometry(r * 1.7, r * 1.7, 0.012, 20), mats[6]); fl2.rotation.x = Math.PI / 2; fl2.position.set(XS + R, PY, L - R); w.add(fl2);
+  const seam = new M(new THREE.CylinderGeometry(r * 1.06, r * 1.06, 0.006, 18), fm.dark); seam.rotation.z = Math.PI / 2; seam.position.set(XS, PY, L); w.add(seam);
+  const bottle = new M(new THREE.CylinderGeometry(0.018, 0.018, 0.12, 12), fm.green); bottle.position.set(0.3, IN_Y + 0.06, 0.26); w.add(bottle);
+  box(w, 0.05, 0.05, 0.04, -0.3, IN_Y + 0.025, 0.25, fm.blue);                               // the welding set
+  const man = makeMan(fm, true); man.position.set(XS + 0.01, IN_Y, BZ + BD / 2 + 0.05); man.rotation.y = Math.PI; w.add(man);
   const torch = new THREE.Group(); man.userData.arms[1].add(torch);
   box(torch, 0.006, 0.006, 0.04, 0, -0.075, 0.02, fm.dark);
-  const P = [0.005, top + 0.006, BZ - 0.01];
+  const P = [XS, PY + r, L + 0.004];
   const glow = new M(new THREE.SphereGeometry(0.012, 10, 8), glowMat(0xdff4ff)); glow.position.set(...P); w.add(glow);
   const NS = 40, geo = new THREE.BufferGeometry(), pos = new Float32Array(NS * 3).fill(-9), col = new Float32Array(NS * 3);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -1433,7 +1459,7 @@ function weldScene(g, w, mats) {
         if (p.life > 0) {
           p.life -= dt; p.vy -= 3 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
           if (p.y < IN_Y + 0.003) { p.y = IN_Y + 0.003; p.vy *= -0.3; p.vx *= 0.5; p.vz *= 0.5; }
-          if (p.y < top && Math.abs(p.x) < 0.11 && Math.abs(p.z - BZ) < 0.037 && p.vy < 0 && p.y > top - 0.02) { p.y = top; p.vy *= -0.3; }
+          if (p.y < top && Math.abs(p.x) < BW / 2 && Math.abs(p.z - BZ) < BD / 2 && p.vy < 0 && p.y > top - 0.02) { p.y = top; p.vy *= -0.3; }
         }
         const k = i * 3, b = Math.max(0, Math.min(1, p.life * 2.5));
         if (p.life > 0) { pos[k] = p.x; pos[k + 1] = p.y; pos[k + 2] = p.z; } else pos[k + 1] = -9;
@@ -1444,7 +1470,7 @@ function weldScene(g, w, mats) {
   };
 }
 // a square filled in between plant rooms: flat roof with two big dry air coolers on it, three fans each. Their pipes
-// come together in a tee and drop through the roof to two red pumps side by side, then a chiller, and back up.
+// come together in a tee and drop through the roof to two chillers, each with its own red pump, and back up.
 function buildFill(g, mats, icon) {
   const floor = new M(new THREE.BoxGeometry(1, FLOOR_T, 1), mats[5]);
   floor.position.y = FLOOR0 + FLOOR_T / 2; floor.receiveShadow = true; g.add(floor);
@@ -1479,34 +1505,33 @@ function buildFill(g, mats, icon) {
     pipe(V(sx * 0.455, yc, 0), V(sx * 0.455, yp, 0));
     const collar = new M(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 14), mats[3]); collar.position.set(sx * 0.455, ROOF_TOP + 0.015, 0); g.add(collar);
   }
-  // inside: flow drops to a header, splits through two pumps, joins again and goes into the chiller
-  pipe(V(0.455, yp, 0), V(0.38, yp, 0));
-  pipe(V(0.38, yp, -0.12), V(0.38, yp, 0.12));
-  const pumps = [];
-  for (const z of [-0.12, 0.12]) {
-    pipe(V(0.38, yp, z), V(0.12, yp, z));
-    const vol = new M(new THREE.CylinderGeometry(0.035, 0.035, 0.045, 18), fm.red); vol.position.set(0.25, yp, z); g.add(vol);
-    const mot = new M(new THREE.CylinderGeometry(0.028, 0.028, 0.07, 16), fm.red); mot.position.set(0.25, yp + 0.055, z); g.add(mot);
-    const cowl = new M(new THREE.CylinderGeometry(0.026, 0.03, 0.018, 16), fm.dark); cowl.position.set(0.25, yp + 0.098, z); g.add(cowl);
-    box(g, 0.08, yp - IN_Y - 0.022, 0.06, 0.25, (IN_Y + yp - 0.022) / 2, z, fm.dark);
+  // inside: flow drops to a header and splits to two chillers side by side, each with its own red pump, then back up
+  const CZs = [-0.19, 0.19], CY = IN_Y + 0.1, pumps = [], scrs = [];
+  pipe(V(0.455, yp, 0), V(0.38, yp, 0)); pipe(V(0.38, yp, CZs[0]), V(0.38, yp, CZs[1]));
+  pipe(V(-0.455, yp, 0), V(-0.38, yp, 0)); pipe(V(-0.38, yp, CZs[0]), V(-0.38, yp, CZs[1]));
+  for (const z of CZs) {
+    pipe(V(0.38, yp, z), V(0.07, yp, z)); pipe(V(-0.29, yp, z), V(-0.38, yp, z));
+    const vol = new M(new THREE.CylinderGeometry(0.035, 0.035, 0.045, 18), fm.red); vol.position.set(0.24, yp, z); g.add(vol);
+    const mot = new M(new THREE.CylinderGeometry(0.028, 0.028, 0.07, 16), fm.red); mot.position.set(0.24, yp + 0.055, z); g.add(mot);
+    const cowl = new M(new THREE.CylinderGeometry(0.026, 0.03, 0.018, 16), fm.dark); cowl.position.set(0.24, yp + 0.098, z); g.add(cowl);
+    box(g, 0.08, yp - IN_Y - 0.022, 0.06, 0.24, (IN_Y + yp - 0.022) / 2, z, fm.dark);
     pumps.push(mot);
+    // the chiller: a shell, two compressors on top and a control box with a screen on its outer side
+    const shell = new M(new THREE.CylinderGeometry(0.062, 0.062, 0.34, 22), fm.pale); shell.rotation.z = Math.PI / 2; shell.position.set(-0.11, CY, z); g.add(shell);
+    for (const x of [-0.285, 0.065]) { const e = new M(new THREE.CylinderGeometry(0.066, 0.066, 0.012, 22), fm.blue); e.rotation.z = Math.PI / 2; e.position.set(x, CY, z); g.add(e); }
+    for (const x of [-0.24, 0.02]) for (const dz of [-0.05, 0.05]) box(g, 0.02, CY - 0.05 - IN_Y, 0.02, x, (IN_Y + CY - 0.05) / 2, z + dz, fm.dark);
+    for (const x of [-0.18, -0.05]) box(g, 0.07, 0.06, 0.07, x, CY + 0.09, z, fm.blue);
+    const sz = Math.sign(z);
+    box(g, 0.1, 0.1, 0.03, -0.11, CY, z + sz * 0.075, fm.pale);
+    const scr = new M(new THREE.PlaneGeometry(0.05, 0.03), glowMat(0x2fa8ff)); scr.rotation.y = sz > 0 ? 0 : Math.PI;
+    scr.position.set(-0.11, CY + 0.015, z + sz * 0.0905); g.add(scr); scrs.push(scr);
   }
-  pipe(V(0.12, yp, -0.12), V(0.12, yp, 0.12));
-  pipe(V(0.12, yp, 0), V(0.07, yp, 0));
-  // the chiller: a shell, two compressors and a control box
-  const shell = new M(new THREE.CylinderGeometry(0.075, 0.075, 0.36, 22), fm.pale); shell.rotation.z = Math.PI / 2; shell.position.set(-0.115, IN_Y + 0.11, 0); g.add(shell);
-  for (const x of [-0.295, 0.065]) { const e = new M(new THREE.CylinderGeometry(0.08, 0.08, 0.014, 22), fm.blue); e.rotation.z = Math.PI / 2; e.position.set(x, IN_Y + 0.11, 0); g.add(e); }
-  for (const x of [-0.25, 0.02]) for (const z of [-0.07, 0.07]) box(g, 0.02, 0.04, 0.02, x, IN_Y + 0.02, z, fm.dark);
-  for (const x of [-0.19, -0.04]) box(g, 0.08, 0.07, 0.08, x, IN_Y + 0.22, 0, fm.blue);
-  box(g, 0.1, 0.1, 0.03, -0.115, IN_Y + 0.11, 0.1, fm.pale);
-  const scr = new M(new THREE.PlaneGeometry(0.05, 0.03), glowMat(0x2fa8ff)); scr.position.set(-0.115, IN_Y + 0.125, 0.1151 + 0.0005); g.add(scr);
-  pipe(V(-0.31, yp, 0), V(-0.455, yp, 0));
   g.userData.fans = fans;
   const peek = peeker(g, mats);
   g.userData.scene = {
     kind: 'coolers', len: 8,
     run(t) { peek(peekWin(t, 0, 8)); }, done() { peek(0); },
-    tick(dt, T) { for (const m of pumps) m.rotation.y += dt * 30; scr.material.color.setHex(Math.floor(T * 1.5) % 2 ? 0x2fa8ff : 0x48e070); },
+    tick(dt, T) { scrs.forEach((m, i) => m.material.color.setHex(Math.floor(T * 1.5 + i) % 2 ? 0x2fa8ff : 0x48e070)); },
   };
 }
 function buildPlant(type, mats, icon) {
