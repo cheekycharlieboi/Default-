@@ -998,6 +998,7 @@ function makeMan(fm, visor) {             // about 0.2 tall, feet at 0, facing +
     arms.push(sh);
   }
   box(rig, 0.074, 0.075, 0.04, 0, 0.122, 0, fm.shirt);
+  const logo = new M(shirtGeo, shirtMat); logo.position.set(0, 0.128, 0.0205); rig.add(logo);   // a white A on his shirt
   const head = new THREE.Group(); head.position.y = 0.165; rig.add(head);
   const face = new M(new THREE.SphereGeometry(0.022, 12, 10), fm.skin); face.position.y = 0.015; head.add(face);
   const hat = new M(new THREE.SphereGeometry(0.025, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), fm.hat); hat.position.y = 0.022; head.add(hat);
@@ -1118,6 +1119,24 @@ function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
 }
+const shirtMat = new THREE.MeshBasicMaterial({ transparent: true, map: (() => {
+  const t = document.createElement('canvas'); t.width = t.height = 64; const c = t.getContext('2d');
+  c.fillStyle = '#fff'; c.font = 'bold 54px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('A', 32, 36);
+  const tx = new THREE.CanvasTexture(t); tx.encoding = THREE.sRGBEncoding; return tx;
+})() }), shirtGeo = new THREE.PlaneGeometry(0.04, 0.04);
+// a sign: dark text on a white board with a red edge, facing +z (turn it with rotY); height h, as wide as the text needs
+function sign(parent, text, x, y, z, rotY = 0, h = 0.05, dark = false) {
+  const H = 64, c0 = document.createElement('canvas').getContext('2d'), font = 'bold 40px Arial, sans-serif';
+  c0.font = font; const W = Math.ceil(c0.measureText(text).width) + 40;
+  const tex = canvasTex(W, H, (c, w, hh) => {
+    c.fillStyle = dark ? '#2a2826' : '#fbfaf6'; c.fillRect(0, 0, w, hh);
+    c.strokeStyle = LOGO_RED; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, hh - 6);
+    c.fillStyle = dark ? '#ffffff' : '#2a2826'; c.font = font; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, hh / 2 + 2);
+  });
+  const m = new M(new THREE.PlaneGeometry(h * W / H, h), new MSM({ map: tex, roughness: 0.7 }));
+  m.position.set(x, y, z); m.rotation.y = rotY; m.userData.unmirror = true; parent.add(m);
+  return m;
+}
 const redLogoTex = (() => {               // the Armstrong word mark, in red, for over the shutter door
   const t = canvasTex(872, 172, () => {});
   const img = new Image();
@@ -1168,8 +1187,8 @@ function shutterScene(s, mats, zIn, zw) {
   const fm = figMats(), H = 0.24, g = s.parent;
   const shutter = box(s, 0.3, H, 0.014, 0, IN_Y + H / 2, zw, fm.door);
   box(s, 0.34, 0.05, 0.05, 0, IN_Y + H + 0.025, zIn + 0.025, fm.steel);        // the roll box over the door
-  const sign = new M(new THREE.PlaneGeometry(0.46, 0.46 * 172 / 872), new MSM({ map: redLogoTex, transparent: true, roughness: 0.6, side: THREE.DoubleSide }));
-  sign.position.set(0, IN_Y + H + 0.105, zIn + 0.002); sign.userData.unmirror = true; s.add(sign);
+  const mark = new M(new THREE.PlaneGeometry(0.46, 0.46 * 172 / 872), new MSM({ map: redLogoTex, transparent: true, roughness: 0.6 }));
+  mark.position.set(0, IN_Y + H + 0.105, zIn + 0.002); mark.userData.unmirror = true; s.add(mark);
   // ramp, a little narrower than the door
   const sh = new THREE.Shape([[0.25, IN_Y], [0.115, FLOOR0], [0.25, FLOOR0]].map(([x, y]) => new THREE.Vector2(x, y)));
   const rg = new THREE.ExtrudeGeometry(sh, { depth: 0.26, bevelEnabled: false }); rg.rotateY(Math.PI / 2); rg.translate(-0.13, 0, 0);
@@ -1196,6 +1215,7 @@ function shutterScene(s, mats, zIn, zw) {
   for (const x of [RX - 0.035, RX + 0.035]) for (const y of [TB - 0.006, IN_Y + 0.225]) box(s, 0.01, 0.012, 0.12, x, y, RZ, fm.orange);
   const low = makePallet(fm); low.rotation.y = Math.PI / 2; low.position.set(RX, IN_Y, RZ); s.add(low);
   const pal = makePallet(fm); s.add(pal);
+  sign(s, 'Goods Inwards', 0, IN_Y + 0.36, zw - WALL_T / 2 - 0.003, Math.PI);
   const truck = makeForklift(fm); s.add(truck);
   const { forks, beacon } = truck.userData;
   const rampY = z => z <= zIn ? IN_Y : z >= -0.115 ? FLOOR0 : lerp(IN_Y, FLOOR0, (z - zIn) / (-0.115 - zIn));
@@ -1247,14 +1267,30 @@ function ladderScene(s, mats, zIn, zw) {
   // a big chart on the inside of the wall, beside the door
   const CX = 0.15, WF = zw - WALL_T / 2;
   box(s, 0.19, 0.15, 0.004, CX, IN_Y + 0.2, WF - 0.002, fm.dark);                 // frame
-  const chart = new M(new THREE.PlaneGeometry(0.18, 0.14), new MSM({ roughness: 0.8, map: canvasTex(128, 104, (c, w, h) => {
-    c.fillStyle = '#fbfbf7'; c.fillRect(0, 0, w, h);
-    c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(10, 8); c.lineTo(10, h - 10); c.lineTo(w - 6, h - 10); c.stroke();
-    const bars = [30, 52, 40, 70, 22, 58]; bars.forEach((b, i) => { c.fillStyle = i % 2 ? '#bf1925' : '#2f5fa8'; c.fillRect(16 + i * 17, h - 10 - b, 11, b); });
-    c.strokeStyle = '#2b8a3e'; c.lineWidth = 3; c.beginPath(); [60, 30, 75, 20, 55, 40].forEach((y, i) => c[i ? 'lineTo' : 'moveTo'](20 + i * 17, y)); c.stroke();
-    c.fillStyle = '#bf1925'; c.font = 'bold 22px sans-serif'; c.fillText('?', w - 22, 24);
+  const chart = new M(new THREE.PlaneGeometry(0.18, 0.14), new MSM({ roughness: 0.8, map: canvasTex(256, 200, (c, w, h) => {
+    // a mechanical schematic: tank, pump, valves and a heat exchanger in a loop, with a title block
+    c.fillStyle = '#eef4fb'; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#1d3f73'; c.fillStyle = '#1d3f73'; c.lineWidth = 3; c.strokeRect(4, 4, w - 8, h - 8);
+    c.lineWidth = 2.5;
+    const line = pts => { c.beginPath(); pts.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.stroke(); };
+    c.strokeRect(20, 40, 36, 70);                                              // tank
+    line([[56, 60], [92, 60]]);
+    c.beginPath(); c.arc(108, 60, 16, 0, Math.PI * 2); c.stroke();            // pump
+    line([[100, 48], [122, 60], [100, 72], [100, 48]]);
+    line([[124, 60], [150, 60]]);
+    line([[150, 52], [166, 68], [166, 52], [150, 68], [150, 52]]);            // valve
+    line([[166, 60], [190, 60], [190, 76]]);
+    c.strokeRect(176, 76, 56, 34);                                            // heat exchanger
+    line([[180, 93], [188, 82], [196, 104], [204, 82], [212, 104], [220, 82], [228, 93]]);
+    line([[204, 110], [204, 140], [38, 140], [38, 110]]);                     // return
+    line([[110, 132], [124, 140], [110, 148]]);                               // flow arrow
+    line([[70, 140], [70, 128]]); line([[62, 120], [78, 136], [78, 120], [62, 136], [62, 120]]);   // another valve
+    c.font = 'bold 12px Arial, sans-serif';
+    c.fillText('T-1', 24, 34); c.fillText('P-1', 98, 92); c.fillText('V-2', 148, 46); c.fillText('HX-1', 188, 124); c.fillText('V-3', 84, 126);
+    c.strokeRect(150, 160, 98, 32); c.fillText('CHW SYSTEM', 156, 174); c.font = '10px Arial, sans-serif'; c.fillText('DWG M-401 REV C', 156, 188);
   }) }));
   chart.position.set(CX, IN_Y + 0.2, WF - 0.0045); chart.rotation.y = Math.PI; chart.userData.unmirror = true; s.add(chart);
+  sign(s, 'Quality Area', CX, IN_Y + 0.38, WF - 0.003, Math.PI);
   const man = makeMan(fm); s.add(man);
   const R = [CX, IN_Y, -0.43], P = Math.PI, ID = [LDX + 0.05, IN_Y, -0.45], OD = [LDX, FLOOR0, -0.16], LB = [0, FLOOR0, zl + 0.07];
   const go = route([
@@ -1296,6 +1332,7 @@ const flashLamps = (lamps, T) => { const ph = Math.floor(T * 2.5) % 2; for (cons
 function panelScene(s, mats, zw) {
   const fm = figMats(), g = s.parent, WF = zw - WALL_T / 2, H = 0.25;
   const lamps = [...cabinet(s, fm, -0.24, IN_Y + 0.012, 0.18, H, 0.05, WF), ...cabinet(s, fm, 0.24, IN_Y + 0.012, 0.18, H, 0.05, WF)];
+  sign(s, 'Controls Workshop', 0, IN_Y + 0.4, WF - 0.003, Math.PI);
   for (const x of [-0.24, 0.24]) box(s, 0.19, 0.012, 0.055, x, IN_Y + 0.006, WF - 0.026, fm.dark);   // plinths
   box(s, 0.62, 0.035, 0.03, 0, IN_Y + H + 0.04, WF - 0.017, fm.door);                       // cable trunking along the wall
   const peek = peeker(g, mats);
@@ -1327,6 +1364,7 @@ function pumpScene(s, mats, zw) {
   box(s, 0.06, 0.05, 0.03, PX, Y + 0.075, PZ - 0.045, fm.pale);                     // the inverter, on the motor, facing the room
   const scr = new M(new THREE.PlaneGeometry(0.036, 0.022), glowMat(0x1a3a6a)); scr.rotation.y = Math.PI; scr.position.set(PX, Y + 0.083, PZ - 0.061); s.add(scr);
   const lamps = cabinet(s, fm, -0.22, IN_Y + 0.1, 0.14, 0.16, 0.04, zw - WALL_T / 2);   // its control panel on the wall
+  sign(s, 'Commissioning Zone', 0.06, IN_Y + 0.42, zw - WALL_T / 2 - 0.003, Math.PI);
   const peek = peeker(g, mats), cols = [0x23d0ff, 0x2fff8a, 0x1a3a6a, 0xffd21a, 0x23d0ff, 0x1a3a6a];
   g.userData.scene = {
     kind: 'pump', len: 8,
@@ -1385,6 +1423,8 @@ function waveScene(g, w, mats, DX, WX) {
   box(w, 0.04, 0.03, 0.03, DKX - 0.1, iy + 0.104, DKZ - 0.01, fm.card);                          // a box of files
   const scr = new M(new THREE.PlaneGeometry(0.072, 0.04), glowMat(0x1a2f55));
   scr.position.set(MX, iy + 0.117, DKZ - 0.0165); w.add(scr);
+  sign(w, 'PEG Design Office', WX, IN_Y + 0.36, WALL_T / 2 + 0.003);
+  sign(w, 'Unit 401', DX, IN_Y + 0.31, -WALL_T / 2 - 0.003, Math.PI, 0.045, true);
   const man = makeMan(fm); w.add(man);
   const P = Math.PI, SD = [DKX - 0.03, iy, 0.2], SDa = [DKX - 0.03, iy, 0.27], IN = [DX, iy, 0.1], OUT = [DX, fy, -0.17],
     SB = [BX, fy, BZ + 0.005], SBa = [BX, fy, BZ + 0.065];
@@ -1433,6 +1473,7 @@ function weldScene(g, w, mats) {
   const seam = new M(new THREE.CylinderGeometry(r * 1.06, r * 1.06, 0.006, 18), fm.dark); seam.rotation.z = Math.PI / 2; seam.position.set(XS, PY, L); w.add(seam);
   const bottle = new M(new THREE.CylinderGeometry(0.018, 0.018, 0.12, 12), fm.green); bottle.position.set(0.3, IN_Y + 0.06, 0.26); w.add(bottle);
   box(w, 0.05, 0.05, 0.04, -0.3, IN_Y + 0.025, 0.25, fm.blue);                               // the welding set
+  sign(w, 'Shop Floor', 0, IN_Y + 0.32, WALL_T / 2 + 0.003);
   const man = makeMan(fm, true); man.position.set(XS + 0.01, IN_Y, BZ + BD / 2 + 0.05); man.rotation.y = Math.PI; w.add(man);
   const torch = new THREE.Group(); man.userData.arms[1].add(torch);
   box(torch, 0.006, 0.006, 0.04, 0, -0.075, 0.02, fm.dark);
