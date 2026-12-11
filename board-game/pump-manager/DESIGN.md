@@ -46,6 +46,8 @@ pump run far from its best flow loses damage tokens. **The first player to reach
   2. **Play it:** place a pipe, or use the upgrade.
   3. **Adjust:** pump on/off, speed, Tango motors, valves, energy top-up.
   4. **Press Finished:** your network runs for one shift and your pools change.
+- Until you press Finished you can change your mind: tap another die, or another spot for your pipe, without
+  resetting. (There is no reset button.)
 - Solo: after each of your picks, a rival takes a random die (never the red pump upgrade die).
 
 **Your three pools**
@@ -57,16 +59,21 @@ pump run far from its best flow loses damage tokens. **The first player to reach
 | Damage tokens | red tokens: start at 100, count down; at 0 you are out |
 
 Under each pool is a **+/− figure**: how it would change if you pressed Finished now. Every change you make
-updates it straight away.
+updates it straight away. Warnings show when your pump would switch off for lack of energy (this round or
+next), or when you would go bankrupt (this round or, at this rate, next).
+
+- **Out of the game:** at 0 damage tokens, or bankrupt (credits below 0). Your pipes become free to claim.
+- **Energy:** if your energy plus top-up can't cover a whole shift, your pump switches off for that shift.
 
 ---
 
 ## 4. Dice
 
 The pool holds:
-- **Pipe dice** (white): 2 per player + 1 (3 in solo). Faces: straight, straight, bend, bend, tee, 2× straight.
+- **Pipe dice** (white): 2 per player + 1 (3 in solo). Faces: straight, straight, bend, bend, tee, double
+  straight (the second straight must join on to the first).
 - **Pipework upgrade die** (white, like the pipe dice): large pipe, large pipe, valve, valve, +10 credits, +10 credits.
-- **Pump upgrade die** (red): maintenance ×2, pump upgrade ×2, pump manager ×1, BMS panel ×1.
+- **Pump upgrade die** (red): maintenance, valve, pump upgrade ×2, pump manager, BMS panel.
 
 **Fresh dice:** when the red pump upgrade die is the only one left (or none are left), all the dice are rolled
 again. So the pipework upgrade die is always taken by someone before a re-roll.
@@ -74,7 +81,7 @@ again. So the pipework upgrade die is always taken by someone before a re-roll.
 | Face | Effect |
 |---|---|
 | Large pipe | Swap up to 2 of your small sections for large. |
-| Valve | Fit a control valve on one of your sections. |
+| Valve | Fit a control valve on one of your straights or bends (not tees or crosses). |
 | +10 credits | Take 10 credits. |
 | Maintenance | +40 damage tokens (up to 100). |
 | Pump upgrade | Buy your next pump (4300: 40 credits, Tango: 100). Resets damage tokens to 100. |
@@ -88,7 +95,8 @@ Taking a die you can't afford, or don't want, still uses your turn (and keeps it
 ## 5. Pipes and the board
 
 - Pipes must join your own network exactly once (no loops). Tees make branches.
-- **Stacking:** a bend placed on your own straight, or a straight on your own bend, makes a tee.
+- **Stacking:** a pipe placed on your own pipe makes a tee or a cross (crosses only come from stacking). A pipe
+  with a valve can't be stacked on.
 - **Crossing:** two players' straights may cross in one square at right angles.
 - **No parallel running:** two pipes may not share a square, except in the square directly in front of a
   customer, where two players can sit side by side to both connect.
@@ -96,26 +104,33 @@ Taking a die you can't afford, or don't want, still uses your turn (and keeps it
   one (grey); anyone can join to them and claim them. Cut-off pieces already touching a player's network go to
   that player.
 - **Open ends:** while your pump runs, any pipe end that points to an empty square (or a square without a
-  matching pipe of yours) spills water on the floor, wasting flow and energy. A control valve anywhere upstream,
+  matching pipe of yours) spills water on the floor. It behaves like a thirsty building that needs only 20 kPa
+  and pays nothing: it steals flow and energy but doesn't stop everything. A control valve anywhere upstream,
   closed, stops it. A pipe end pointing **off the edge of the board** is capped and does not spill.
 
 ---
 
 ## 6. Customers and contracts
 
-Each customer has a contract flow (l/s), a minimum inlet pressure (kPa), a pay rate (credits per l/s) and a
-duration.
+Each customer has a contract flow (l/s), a head needed at its inlet (kPa), a pay rate (credits per l/s) and a
+duration. At exactly the head needed it takes exactly its contract flow; more head gives more flow; below 60 %
+of its head needed (its static part) it takes nothing.
+
+- **Overloaded:** more than 130 % of the flow or the head needed. An overloaded site pays only half the contract
+  amount (shared in proportion to flow), with no bonus. Over-supply below that earns nothing extra.
+- **Bars:** beside each customer, a flow bar and a head bar (black, with the need marked in white and overload
+  in red). A dot shows what is delivered: amber short, green met, red overloaded.
 
 - Payment per shift: rate × flow delivered, up to the contract flow. Over-supply earns nothing.
 - Full-supply bonus: +50 % of the contract's value when the total supply is at least 95 % of the contract and
   you supply the most.
 - Two players on one customer are paid in proportion to their share.
 - Rates are shown red / amber / green (worst to best) in the contracts table.
-- **Duration:** every new contract (including those at the start) lasts **4 to 8 rounds**, never fewer than 4.
-- **When a contract ends:** the customer closes; the pipes in the three squares in front of the old site (the
-  square in front and one either side along the edge) are cleared, which can cut networks; the customer reopens
-  anywhere else on the edge with a new contract, even right next to another customer (only not on a pump's
-  square or another customer's square).
+- **Duration:** every contract (including those at the start) lasts **8 to 14 rounds**.
+- **When a contract ends:** the customer closes. In the three squares in front of the old site (the square in
+  front and one either side along the edge) small pipes are destroyed with their valves, and large pipes are
+  knocked down to small (keeping their valves). This can cut networks. The customer reopens anywhere else on the
+  edge, even right next to another customer, but at least three spaces from any pump.
 - Contracts grow as the rounds go by: flow about double and rates about +50 % by round 20, and a little more after.
 
 ---
@@ -152,13 +167,15 @@ peaks at the best efficiency point (BEP).
 ## 9. Hydraulics
 
 - Pipe loss per section: h = r × Q², r = 0.35 kPa/(l/s)² small, 0.06 large.
-- Customer: takes flow once its inlet pressure is above its minimum; 40 kPa above the minimum gives its contract
-  flow; more pressure gives more flow.
-- Open end: flow = 1.0 × √(head there).
+- Customer: flow = contract × √((h − 0.6 H) ÷ 0.4 H), H = head needed.
+- Open end: flow = 0.35 × √(head there − 20).
 - Valve: 0 % is closed, 100 % fully open; extra resistance in between.
 - The device solves the network to find the **duty point** (red dot) where the pump curve meets the system curve.
-- **System curve:** starts on the head axis at the lowest minimum pressure of the connected customers (like
-  static lift), not at 0, 0. With an open end it does start at 0, 0.
+- **System curve:** starts on the head axis at the lowest static head of the connected customers, not at 0, 0
+  (with an open end, at 20 kPa).
+- **Needed point (index run):** the total contract flow of your connected customers, at the head of the index
+  run: the worst combination of a building's head needed plus the pipe losses on the way to it (valves open,
+  spills left out). Shown as a hollow circle on the chart.
 
 **Pump-curve panel:** pump curve at the current speed (plus 30/40/50/60 Hz for variable speed pumps), efficiency
 lines in 5 % steps with the lowest (damage edge) in red and the damage zone shaded, system curve, power curve,

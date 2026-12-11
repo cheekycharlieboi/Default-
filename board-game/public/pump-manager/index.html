@@ -45,7 +45,7 @@ h1,h2,h3{font-weight:400;margin:.2em 0}
 .die.up{background:#fbe3e4;border-color:var(--red);color:var(--red)}
 .die.sel{outline:3px solid var(--accent);outline-offset:2px}
 .die svg{width:34px;height:34px}
-.die b{font-weight:400;font-size:13px}
+.die b{font-weight:400;font-size:12px;text-align:center;hyphens:manual;overflow-wrap:anywhere;line-height:1.05}
 .ctl{display:grid;grid-template-columns:84px 1fr 78px;gap:6px;align-items:center;margin:6px 0}
 .ctl input[type=range]{width:100%}
 .ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:-4px}
@@ -85,11 +85,11 @@ details summary{cursor:pointer}
     <details open><summary>how to play</summary>
     <p>first, each player picks a spot on the edge for their pump, with at least three spaces between it and any customer.</p>
     <p>the first player to reach the credit target wins. players take turns in order; a round is one turn each. each turn: <b>choose a die</b>, <b>play it</b>, <b>adjust</b> your pump, valves and energy top-up, then press <b>finished</b>. your network then runs for one shift. the figure under each pool shows how it would change if you pressed finished now.</p>
-    <p>customers pay <span class="coin">A</span> per l/s up to their contract, plus a bonus for full supply. your pump burns <span class="cube"></span> energy. an open pipe end on the board spills water while the pump runs: close a valve upstream of it to stop it. a pipe end pointing off the edge of the board is capped.</p>
+    <p>customers pay <span class="coin">A</span> per l/s up to their contract, plus a bonus for full supply. your pump burns <span class="cube"></span> energy. an open pipe end on the board spills water while the pump runs (like a thirsty building that pays nothing): close a valve upstream of it to stop it. a pipe end pointing off the edge of the board is capped.</p>
     <p>you start with 100 <span class="tok"></span> damage tokens. running your pump far from its best flow loses them. at 0 you are out. a new pump resets them to 100.</p>
-    <p>dice: pipe dice, a white pipework upgrade die (large pipe, valve, +10 credits) and a red pump upgrade die (2 maintenance, 2 pump upgrade, pump manager, bms panel). maintenance gives back 40 damage tokens. when only the red die is left, all the dice are rolled fresh.</p>
-    <p>pipes join your own network, no loops. a bend can be stacked on a straight (or a straight on a bend) to make a tee. two players may cross at right angles; side by side only in the square in front of a customer.</p>
-    <p>contracts last at least 4 rounds: the customer moves, a bigger contract appears, and the pipes in the three squares in front of the old site are cleared. pieces cut off from a pump belong to no one: anyone can join to them and claim them.</p>
+    <p>dice: pipe dice, a white pipework upgrade die (large pipe, valve, +10 credits) and a red pump upgrade die (maintenance, valve, 2 pump upgrade, pump manager, bms panel). maintenance gives back 40 damage tokens. when only the red die is left, all the dice are rolled fresh.</p>
+    <p>pipes join your own network, no loops. stacking a pipe on your own pipe makes a tee or a cross (not on a pipe with a valve; valves only go on straights and bends). the second straight of a double straight joins on to the first. two players may cross at right angles; side by side only in the square in front of a customer.</p>
+    <p>each customer needs a flow and a head. over 130% of either overloads it and it pays only half the contract. you go out if you go bankrupt or run out of damage tokens. contracts last 8 to 14 rounds: the customer moves, a bigger contract appears, and the pipes in the three squares in front of the old site are knocked out: small pipes go, large ones drop to small. pieces cut off from a pump belong to no one: anyone can join to them and claim them.</p>
     <p>solo: after each of your picks a rival takes a random die.</p>
     </details>
   </div>
@@ -99,7 +99,9 @@ details summary{cursor:pointer}
   <div class="panel full" id="top"></div>
   <div>
     <div id="pools"></div>
-    <div class="panel" style="padding:4px"><canvas id="board"></canvas></div>
+    <div id="warn" class="panel hint down" style="display:none;border-color:var(--bad)"></div>
+    <div class="panel" style="padding:4px"><canvas id="board"></canvas>
+      <div class="hint muted" style="padding:2px 6px">by each customer: left bar flow, right bar head. white line: what they need; red line: overload. dot: <span style="color:#e0a21b">amber</span> short, <span class="up">green</span> met, <span class="down">red</span> overloaded.</div></div>
     <div class="panel"><div id="dice"></div><div id="action" class="hint" style="margin-top:6px;text-align:center"></div></div>
   </div>
   <div>
@@ -111,7 +113,6 @@ details summary{cursor:pointer}
 </div>
 
 <div id="bar" style="display:none"><div class="row">
-  <button id="resetBtn">reset turn</button>
   <span class="grow"></span>
   <button class="main" id="finishBtn">finished</button>
 </div></div>
@@ -123,8 +124,8 @@ details summary{cursor:pointer}
 // ---------- constants ----------
 const $ = s => document.querySelector(s);
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], OPP = d => (d + 2) % 4;   // directions: 0 n, 1 e, 2 s, 3 w
-const SHAPE = { S: [0, 2], B: [0, 1], T: [0, 1, 3] };
-const ROTS = { S: 2, B: 4, T: 4 };
+const SHAPE = { S: [0, 2], B: [0, 1], T: [0, 1, 3], X: [0, 1, 2, 3] };   // X: cross, only made by stacking
+const ROTS = { S: 2, B: 4, T: 4, X: 1 };
 const openings = (shape, rot) => SHAPE[shape].map(d => (d + rot) % 4);
 const COLORS = ['#c41a26', '#1f5fbf', '#2f8f4e', '#d9822b'], NEUTRAL = '#9a948a';
 const PUMPS = [
@@ -134,15 +135,16 @@ const PUMPS = [
   { name: 'tango multi-motor', short: 'tg', fixed: false, H0: 550, a: 0.8, qbep: 16, eta: .80, elow: .60, idle: .5, motors: 2, cost: 100 },
 ];
 const R_SMALL = 0.35, R_LARGE = 0.06;   // kPa per (l/s)² per section
-const DPC = 40;                          // kPa above a customer's minimum for its contract flow
-const LEAK = 1.0;                        // open pipe end: l/s per √kPa
+const STATIC = .6;                       // a building takes no flow below 60 % of its head needed
+const OVER = 1.3;                        // overloaded above 130 % of the flow or head needed
+const LEAK_H = 20, LEAK_K = .35;         // open pipe end: like a thirsty building needing only 20 kPa
 const HMAX = 800, NH = 121, HSTEP = HMAX / (NH - 1);
 const SHIFT_H = 1;                       // energy cubes per kW per shift
 const LIFE = 100;                        // damage tokens at the start and after a new pump
 const PRICES = [{ name: 'cheap', p: .5 }, { name: 'normal', p: 1 }, { name: 'peak', p: 1.5 }];
 const PIPE_FACES = ['S', 'S', 'B', 'B', 'T', 'SS'];
 const WORK_FACES = ['large', 'large', 'valve', 'valve', 'cash', 'cash'];   // pipework upgrade die (same colour as pipe dice)
-const PUMP_FACES = ['maint', 'maint', 'pump', 'pump', 'de', 'bms'];       // pump upgrade die (red); 'de' is the pump manager
+const PUMP_FACES = ['maint', 'valve', 'pump', 'pump', 'de', 'bms'];       // pump upgrade die (red); 'de' is the pump manager
 const SMART_COST = 30, CASH = 10, BONUS = .5, MAINT = 40;
 const TARGETS = [100, 150, 200];
 const GAP = 4;            // ring steps between a pump and a customer: 3 empty spaces between them
@@ -150,7 +152,7 @@ const GAP = 4;            // ring steps between a pump and a customer: 3 empty s
 const SETUP = { 1: { n: 9, cust: 4 }, 2: { n: 9, cust: 5 }, 3: { n: 11, cust: 7 }, 4: { n: 13, cust: 9 } };
 const MAX_ROUNDS = 80;    // safety stop if nobody reaches the target
 const CUST_NAMES = ['unit 401', 'hospital', 'data centre', 'school', 'hotel', 'office tower', 'factory', 'leisure centre', 'university', 'airport', 'mall', 'stadium', 'lab', 'brewery', 'library', 'cinema', 'pool', 'depot', 'hall', 'clinic'];
-const UP_LABEL = { pump: 'pump upgrade', large: 'large pipe', valve: 'valve', cash: '+' + CASH + ' credits', bms: 'bms panel', de: 'pump manager', maint: 'maintenance' };
+const UP_LABEL = { pump: 'pump upgrade', large: 'large pipe', valve: 'valve', cash: '+' + CASH + ' credits', bms: 'bms panel', de: 'pump manager', maint: 'mainte&shy;nance' };
 const r1 = v => Math.round(v * 10) / 10;
 const fmt0 = v => (Math.abs(v) < .05 ? '0' : (v > 0 ? '+' : '−') + Math.abs(r1(v)));
 const rnd = n => Math.floor(Math.random() * n);
@@ -233,9 +235,9 @@ function newContract(slot, round, first) {
   return {
     name: names[rnd(names.length)] || 'site', x: slot.x, y: slot.y, dir: slot.dir,
     contract: Math.min(24, Math.round((3 + rnd(6)) * grow)),
-    pmin: 50 + 10 * rnd(11),
+    head: 90 + 10 * rnd(11),             // kPa at the inlet for exactly the contract flow
     rate: r1((.8 + Math.random() * .8) * (1 + .5 * prog)),
-    left: 4 + rnd(5), fresh: !first,     // never fewer than 4 rounds
+    left: 8 + rnd(7), fresh: !first,     // 8 to 14 rounds
   };
 }
 function allSlots() { const out = []; for (let s = 0; s < 4; s++) for (let i = 0; i < G.n; i++) out.push(slotCell(s, i, G.n)); return out; }
@@ -244,11 +246,19 @@ function expireContracts() {
   G.customers.forEach(c => { c.fresh = false; });
   G.customers.forEach((c, i) => {
     if (--c.left > 0) return;
-    // clear the three squares in front of the old site
+    // the three squares in front of the old site: small pipes (and their valves) are destroyed,
+    // large pipes are knocked down to small and keep their valves
     const along = c.dir % 2 === 0 ? [1, 0] : [0, 1];
-    for (const k of [-1, 0, 1]) { const x = c.x + along[0] * k, y = c.y + along[1] * k; if (inB(x, y)) cell(x, y).length = 0; }
+    for (const k of [-1, 0, 1]) {
+      const x = c.x + along[0] * k, y = c.y + along[1] * k;
+      if (!inB(x, y)) continue;
+      const keep = cell(x, y).filter(q => q.size === 'l');
+      keep.forEach(q => { q.size = 's'; });
+      G.cells[y * G.n + x] = keep;
+    }
+    // the new site can be anywhere, even next to another customer, but three spaces from any pump
     const free = allSlots().filter(s => !sameCell(s, c)
-      && !G.players.some(p => p.slot && sameCell(p.slot, s))
+      && !G.players.some(p => p.slot && (sameCell(p.slot, s) || ringDist(p.slot, s) < GAP))
       && !G.customers.some((o, j) => j !== i && sameCell(o, s)));
     const s = free.length ? free[rnd(free.length)] : c;
     const old = c.name;
@@ -380,24 +390,33 @@ function canPlace(p, shape, rot, x, y) {
   return joinCheck(p, x, y, op, 1);
 }
 // every way the piece can go in this square: placed fresh, or stacked on your own straight/bend to make a tee
-function placeOpts(p, shape, x, y) {
+function placeOpts(p, shape, x, y, attach) {
   const here = cell(x, y), own = here.find(q => q.owner === p), res = [];
   if (own) {
-    if (here.length !== 1 || !((own.shape === 'S' && shape === 'B') || (own.shape === 'B' && shape === 'S'))) return res;
+    if (attach || own.valve != null || here.length !== 1) return res;
     const oo = opens(own), seen = new Set();
     for (let r = 0; r < ROTS[shape]; r++) {
       const u = [...new Set([...oo, ...openings(shape, r)])];
-      if (u.length !== 3) continue;
+      if (u.length <= oo.length || u.length < 3) continue;
       const k = u.slice().sort().join();
       if (seen.has(k)) continue;
       if (joinCheck(p, x, y, u.filter(d => !oo.includes(d)), 0)) { seen.add(k); res.push({ rot: r, stack: true, set: u }); }
     }
     return res;
   }
-  for (let r = 0; r < ROTS[shape]; r++) if (canPlace(p, shape, r, x, y)) res.push({ rot: r, stack: false });
+  for (let r = 0; r < ROTS[shape]; r++) {
+    if (!canPlace(p, shape, r, x, y)) continue;
+    // the second straight of a double straight must join the first
+    if (attach) {
+      const d = [0, 1, 2, 3].find(d => x + DX[d] === attach.x && y + DY[d] === attach.y);
+      const first = cell(attach.x, attach.y).find(q => q.id === attach.id);
+      if (d == null || !first || !openings(shape, r).includes(d) || !opens(first).includes(OPP(d))) continue;
+    }
+    res.push({ rot: r, stack: false });
+  }
   return res;
 }
-function teeFromSet(set) { for (let r = 0; r < 4; r++) { const o = openings('T', r); if (set.every(d => o.includes(d))) return r; } return 0; }
+function teeFromSet(set) { if (set.length === 4) return 0; for (let r = 0; r < 4; r++) { const o = openings('T', r); if (set.every(d => o.includes(d))) return r; } return 0; }
 
 // ---------- hydraulics ----------
 function network(p) {
@@ -425,8 +444,12 @@ function network(p) {
   root.byId = byId;
   return root;
 }
-function custFlow(c, h) { const C = G.customers[c]; return h > C.pmin ? C.contract * Math.sqrt((h - C.pmin) / DPC) : 0; }
-const leakFlow = h => h > 0 ? LEAK * Math.sqrt(h) : 0;
+
+function custFlow(c, h) {
+  const C = G.customers[c], st = STATIC * C.head;
+  return h > st ? C.contract * Math.sqrt((h - st) / (C.head - st)) : 0;
+}
+const leakFlow = h => h > LEAK_H ? LEAK_K * Math.sqrt(h - LEAK_H) : 0;
 function interp(tab, h) {
   if (h <= 0) return 0;
   const f = h / HSTEP, i = Math.floor(f);
@@ -452,6 +475,21 @@ function tabulate(node) {
     tab[i] = (lo + hi) / 2;
   }
 }
+// the head the pump must give at full contract flows: the index run, the worst building head plus pipe
+// losses on the way to it (valves fully open, spills left out)
+function indexRun(root) {
+  const want = node => { node.qd = [...new Set(downCusts(node))].reduce((s, c) => s + G.customers[c].contract, 0); node.kids.forEach(want); };
+  want(root);
+  let best = null;
+  const walk = (node, acc) => {
+    const R = node.pc.size === 'l' ? R_LARGE : R_SMALL, h = acc + R * node.qd * node.qd;
+    for (const c of node.custs) { const v = h + G.customers[c].head; if (!best || v > best.H) best = { H: v, c }; }
+    node.kids.forEach(k => walk(k, h));
+  };
+  walk(root, 0);
+  if (best) best.Q = root.qd;
+  return best;
+}
 function downCusts(node, out = []) { out.push(...node.custs); node.kids.forEach(k => downCusts(k, out)); return out; }
 function downLeaks(node) { return node.leaks.length + node.kids.reduce((s, k) => s + downLeaks(k), 0); }
 // motor losses plus hydraulic power ÷ efficiency; Q ÷ efficiency stays finite at zero flow
@@ -466,7 +504,9 @@ function solve(p) {
   const hz = P.fixed ? 60 : pl.hz, n = P.motors > 1 ? pl.motors : 1, s = hz / 60;
   const root = network(p);
   if (root) tabulate(root);
-  const res = { p, hz, n, s, P, root, Q: 0, H: s * s * P.H0, cust: {}, leak: 0, leakAt: [], running: pl.on && !pl.out && !!pl.slot, kW: 0, eta: 0, x: 0, dmg: 0 };
+  const need = root ? indexRun(root) : null;
+  const res = { p, hz, n, s, P, root, Q: 0, H: s * s * P.H0, cust: {}, chead: {}, need: null, leak: 0, leakAt: [], running: pl.on && !pl.out && !!pl.slot, kW: 0, eta: 0, x: 0, dmg: 0 };
+  res.need = need;
   if (!res.running) return res;
   const qnet = h => root ? interp(root.tab, h) : 0;
   let lo = 0, hi = n * s * Math.sqrt(P.H0 / P.a);
@@ -477,7 +517,7 @@ function solve(p) {
       if (node.R === Infinity) { node.q = 0; node.kids.forEach(k => walk(k, 0)); return; }
       const q = node.q = interp(node.tab, h), ho = h - node.R * q * q;
       node.kids.forEach(k => walk(k, ho));
-      for (const c of node.custs) res.cust[c] = (res.cust[c] || 0) + custFlow(c, ho);
+      for (const c of node.custs) { res.cust[c] = (res.cust[c] || 0) + custFlow(c, ho); res.chead[c] = Math.max(res.chead[c] || 0, ho); }
       for (const d of node.leaks) { const l = leakFlow(ho); res.leak += l; if (l > .05) res.leakAt.push({ x: node.x, y: node.y, d, l }); }
     };
     walk(root, H);
@@ -491,24 +531,30 @@ function solve(p) {
 // one shift for player p, given everyone's current settings
 function shiftFor(p, sols) {
   const pl = G.players[p], sol = sols[p], price = PRICES[priceIdx(G.round)].p;
-  let used = sol.running ? sol.kW * SHIFT_H : 0;
-  const avail = pl.energy + pl.topup, f = used > 0 ? Math.min(1, avail / used) : 1;
-  used *= f;
+  const full = sol.running ? sol.kW * SHIFT_H : 0;
+  // not enough energy for the whole shift: the pump switches off
+  const stops = sol.running && pl.energy + pl.topup < full;
+  const f = stops ? 0 : 1, used = full * f;
   let earn = 0; const per = {};
   G.customers.forEach((c, i) => {
     const mine = (sol.cust[i] || 0) * f;
-    let others = 0, best = 0;
-    sols.forEach((o, j) => { if (j !== p) { const v = o.cust[i] || 0; others += v; best = Math.max(best, v); } });
+    let others = 0, best = 0, hIn = f ? (sol.chead[i] || 0) : 0;
+    sols.forEach((o, j) => { if (j !== p) { const v = o.cust[i] || 0; others += v; best = Math.max(best, v); hIn = Math.max(hIn, o.chead[i] || 0); } });
     const tot = mine + others;
-    const paid = tot <= c.contract ? mine : c.contract * mine / tot;
-    let e = paid * c.rate;
-    const bonus = mine > .01 && tot >= .95 * c.contract && mine >= best;
-    if (bonus) e += BONUS * c.contract * c.rate;
+    const over = tot > OVER * c.contract || hIn > OVER * c.head;
+    let e, paid, bonus = false;
+    if (over) { paid = tot > 0 ? .5 * c.contract * mine / tot : 0; e = paid * c.rate; }      // overloaded: half the contract
+    else {
+      paid = tot <= c.contract ? mine : c.contract * mine / tot;
+      e = paid * c.rate;
+      bonus = mine > .01 && tot >= .95 * c.contract && mine >= best;
+      if (bonus) e += BONUS * c.contract * c.rate;
+    }
     earn += e;
-    per[i] = { mine, others, paid, e, bonus };
+    per[i] = { mine, others, tot, hIn, over, paid, e, bonus };
   });
   const cost = pl.topup * price;
-  return { earn, used, f, cost, dmg: sol.dmg * f, per, leak: sol.leak * f, dCredits: earn - cost, dEnergy: pl.topup - used, dLife: -sol.dmg * f };
+  return { earn, used, full, stops, cost, dmg: sol.dmg * f, per, leak: sol.leak * f, dCredits: earn - cost, dEnergy: pl.topup - used, dLife: -sol.dmg * f };
 }
 const allSols = () => G.players.map((_, i) => solve(i));
 
@@ -557,7 +603,7 @@ function autoTune(p) {
 
 // ---------- turn flow ----------
 const priceIdx = r => { while (G.prices.length <= r + 1) G.prices.push(rnd(3)); return G.prices[r]; };
-const freshTurn = snap => ({ die: null, pieces: [], tents: [], mode: null, largeLeft: 0, snap });
+const freshTurn = snap => ({ die: null, dieIdx: -1, pool0: G.pool.slice(), pieces: [], tents: [], mode: null, largeLeft: 0, larged: [], valveId: null, snap });
 function beginTurn(msgs = []) {
   T = freshTurn(JSON.stringify(G));
   renderAll();
@@ -573,12 +619,23 @@ function beginPlacing() {
     <p>choose where your pump goes: tap a dotted spot on the edge of the board. at least three spaces from any customer.</p>
     <button class="main" onclick="closeOverlay()">ok</button>`);
 }
-function resetTurn() { if (!T.snap) return; G = JSON.parse(T.snap); buildExt(); reown(); T = freshTurn(T.snap); renderAll(); }
+
+// back to the start of the turn, keeping the pump, valve and top-up settings
+function restoreTurn() {
+  if (!T.snap) return;
+  const pl = cur(), keep = { hz: pl.hz, motors: pl.motors, on: pl.on, topup: pl.topup };
+  const valves = new Map(ownPieces(curIdx()).filter(o => o.q.valve != null).map(o => [o.q.id, o.q.valve]));
+  G = JSON.parse(T.snap); buildExt(); reown();
+  Object.assign(cur(), keep);
+  ownPieces(curIdx()).forEach(o => { if (o.q.valve != null && valves.has(o.q.id)) o.q.valve = valves.get(o.q.id); });
+  T = freshTurn(T.snap);
+}
 
 function pickDie(i) {
-  if (T.die || G.phase !== 'play') return;
+  if (G.phase !== 'play' || G.over) return;
+  if (T.die) { if (T.dieIdx === i) return; restoreTurn(); }    // changing your mind: undo the last choice
   const d = G.pool.splice(i, 1)[0];
-  T.die = d;
+  T.die = d; T.dieIdx = i;
   const pl = cur();
   if (d.kind === 'pipe') { T.pieces = d.face === 'SS' ? ['S', 'S'] : [d.face]; T.mode = 'place'; }
   else if (d.face === 'large') { T.mode = 'large'; T.largeLeft = 2; }
@@ -598,6 +655,15 @@ function onRing(x, y) {
   if (G.placing >= G.np) { G.phase = 'play'; G.seat = 0; rollDice(); beginTurn(); }
   else beginPlacing();
 }
+const attachFor = () => T.die && T.die.face === 'SS' && T.tents.length === 1 ? T.tents[0] : null;
+const valveOk = q => (q.shape === 'S' || q.shape === 'B');   // no valves on tees or crosses
+function placeTent(x, y) {
+  const opts = placeOpts(curIdx(), T.pieces[0], x, y, attachFor());
+  if (!opts.length) return false;
+  const t = { x, y, shape: T.pieces[0] };
+  doTent(t, opts[0]); T.tents.push(t); T.pieces.shift(); reown();
+  return true;
+}
 function onCell(x, y) {
   if (!T || !T.mode || G.phase !== 'play') return;
   const p = curIdx();
@@ -605,30 +671,37 @@ function onCell(x, y) {
     const ti = T.tents.findIndex(t => t.x === x && t.y === y);
     if (ti >= 0) {       // tap a piece placed this turn to turn it
       for (let j = T.tents.length - 1; j > ti; j--) removeTent(j);
-      const t = T.tents[ti];
-      const cur0 = t.rot;
+      const t = T.tents[ti], cur0 = t.rot;
       undoTent(t); reown();
-      const opts = placeOpts(p, t.shape, x, y);
+      const opts = placeOpts(p, t.shape, x, y, ti === 1 ? T.tents[0] : null);
       const k = opts.findIndex(o => o.rot === cur0);
       doTent(t, opts[(k + 1) % opts.length] || opts[0]);
-    } else if (T.pieces.length) {
-      const shape = T.pieces[0], opts = placeOpts(p, shape, x, y);
-      if (!opts.length) return;
-      const t = { x, y, shape };
-      doTent(t, opts[0]);
-      T.tents.push(t);
-      T.pieces.shift();
+      reown();
+    } else if (!(T.pieces.length && placeTent(x, y)) && T.tents.length) {
+      // a new spot: take this turn's pieces back and start again there (if it fits)
+      const saved = T.tents.map(t => ({ ...t }));
+      for (let j = T.tents.length - 1; j >= 0; j--) removeTent(j);
+      if (!placeTent(x, y)) {
+        saved.forEach((sv, j) => {
+          const opts = placeOpts(p, sv.shape, sv.x, sv.y, j === 1 ? T.tents[0] : null);
+          const o = opts.find(o => o.rot === sv.rot) || opts[0];
+          if (o) { const t = { x: sv.x, y: sv.y, shape: sv.shape }; doTent(t, o); T.tents.push(t); T.pieces.shift(); reown(); }
+        });
+      }
     }
-    reown();
   } else if (T.mode === 'large') {
-    const pc = cell(x, y).find(q => q.owner === p && q.size === 's');
-    if (!pc || T.largeLeft <= 0) return;
-    pc.size = 'l'; T.largeLeft--;
-    if (!T.largeLeft) T.mode = null;
+    const done = cell(x, y).find(q => T.larged.includes(q.id));
+    if (done) { done.size = 's'; T.larged = T.larged.filter(id => id !== done.id); T.largeLeft++; }   // tap again to undo
+    else {
+      const pc = cell(x, y).find(q => q.owner === p && q.size === 's');
+      if (!pc || T.largeLeft <= 0) return;
+      pc.size = 'l'; T.largeLeft--; T.larged.push(pc.id);
+    }
   } else if (T.mode === 'valve') {
-    const pc = cell(x, y).find(q => q.owner === p && q.valve == null);
+    const pc = cell(x, y).find(q => q.owner === p && q.valve == null && valveOk(q));
     if (!pc) return;
-    pc.valve = 1; T.mode = null;
+    if (T.valveId != null) { const old = G.cells.flat().find(q => q.id === T.valveId); if (old) old.valve = null; }   // move it
+    pc.valve = 1; T.valveId = pc.id;
   } else return;
   renderAll();
 }
@@ -638,7 +711,7 @@ function doTent(t, opt) {
   if (opt.stack) {
     const pc = cell(t.x, t.y).find(q => q.owner === curIdx());
     t.stackOn = { id: pc.id, shape: pc.shape, rot: pc.rot, tent: !!pc.tent };
-    pc.shape = 'T'; pc.rot = teeFromSet(opt.set); pc.tent = true;
+    pc.shape = opt.set.length === 4 ? 'X' : 'T'; pc.rot = teeFromSet(opt.set); pc.tent = true;
   } else {
     const pc = { id: G.nextId++, owner: curIdx(), shape: t.shape, rot: opt.rot, size: 's', valve: null, tent: true };
     cell(t.x, t.y).push(pc); t.id = pc.id; t.stackOn = null;
@@ -654,12 +727,12 @@ function buyPump() {
   const pl = cur(), next = PUMPS[pl.tier + 1];
   if (!next || pl.credits < next.cost) return;
   pl.credits = r1(pl.credits - next.cost); pl.tier++; pl.life = LIFE; pl.hz = 50; pl.motors = 1;
-  T.mode = null; renderAll();
+  T.mode = 'bought'; renderAll();
 }
 function buySmart(which) {
   const pl = cur();
   if (pl[which] || pl.credits < SMART_COST) return;
-  pl.credits = r1(pl.credits - SMART_COST); pl[which] = true; T.mode = null; renderAll();
+  pl.credits = r1(pl.credits - SMART_COST); pl[which] = true; T.mode = 'bought'; renderAll();
 }
 function finish() {
   if (G.phase !== 'play' || G.over || (!T.die && G.pool.length)) return;
@@ -670,7 +743,9 @@ function finish() {
   pl.energy = r1(Math.max(0, pl.energy + r.dEnergy));
   pl.life = r1(Math.max(0, pl.life + r.dLife));
   const msgs = [];
+  if (r.stops) { pl.on = false; msgs.push(`${pl.name}'s pump switched off: not enough energy.`); }
   if (pl.life <= 0) { pl.out = true; pl.on = false; msgs.push(`${pl.name}'s pump ran out of damage tokens: out of the game. their pipes are free to claim.`); }
+  else if (pl.credits < 0) { pl.out = true; pl.on = false; msgs.push(`${pl.name} went bankrupt: out of the game. their pipes are free to claim.`); }
   G.cells.forEach(c => c.forEach(q => { delete q.tent; }));
   reown();
   if (G.players.every(q => q.out)) return gameOver();
@@ -725,7 +800,6 @@ function renderAll() {
   renderTop(); renderPools(); renderDice(); renderAction(); renderControls(); renderTables();
   drawBoard(); drawChart();
   $('#finishBtn').disabled = G.over || G.phase !== 'play' || (!T.die && G.pool.length > 0);
-  $('#resetBtn').disabled = G.over || G.phase !== 'play';
 }
 // recalculate after a slider moves, without rebuilding the sliders
 function refresh() { calc(); renderPools(); renderTables(); updateControlValues(); drawBoard(); drawChart(); }
@@ -744,6 +818,18 @@ function renderPools() {
     <div class="pool"><div class="n"><span class="coin">A</span>${pl.credits}</div><div class="d ${cls(r.dCredits)}">${fmt(r.dCredits)}</div><div class="l">credits</div></div>
     <div class="pool"><div class="n"><span class="cube"></span>${pl.energy}</div><div class="d ${cls(r.dEnergy)}">${fmt(r.dEnergy)}</div><div class="l">energy</div></div>
     <div class="pool"><div class="n"><span class="tok"></span>${pl.life}</div><div class="d ${cls(r.dLife)}">${fmt(r.dLife)}</div><div class="l">damage tokens · out at 0</div></div>`;
+  // warnings about this shift and the next
+  const w = [];
+  if (!pre && !G.over && !pl.out) {
+    const c1 = pl.credits + r.dCredits, e1 = pl.energy + r.dEnergy;
+    if (r.stops) w.push(`not enough energy: your pump will switch off this shift. raise the top-up.`);
+    else if (VIEW.sols[curIdx()].running && e1 + pl.topup < r.full) w.push(`next round you won't have enough energy and your pump will switch off.`);
+    if (c1 < 0) w.push(`you would go bankrupt this shift and be out of the game.`);
+    else if (c1 + r.dCredits < 0) w.push(`at this rate you will go bankrupt next round.`);
+    if (pl.life + r.dLife <= 0) w.push(`your pump would run out of damage tokens and you would be out.`);
+  }
+  $('#warn').innerHTML = w.map(t => `<div>⚠ ${t}</div>`).join('');
+  $('#warn').style.display = w.length ? '' : 'none';
 }
 function dieSvg(face) {
   const line = d => { const ex = [17, 34, 17, 0][d], ey = [0, 17, 34, 17][d]; return `<line x1="17" y1="17" x2="${ex}" y2="${ey}" stroke="#2a2826" stroke-width="5" stroke-linecap="round"/>`; };
@@ -752,29 +838,31 @@ function dieSvg(face) {
   if (face === 'T') return `<svg viewBox="0 0 34 34">${line(0)}${line(1)}${line(3)}</svg>`;
   return `<svg viewBox="0 0 34 34"><line x1="10" y1="2" x2="10" y2="32" stroke="#2a2826" stroke-width="5" stroke-linecap="round"/><line x1="24" y1="2" x2="24" y2="32" stroke="#2a2826" stroke-width="5" stroke-linecap="round"/></svg>`;
 }
-const PIECE_NAME = { S: 'straight', B: 'bend', T: 'tee' };
+const PIECE_NAME = { S: 'straight', B: 'bend', T: 'tee', X: 'cross' };
 function dieHtml(d, i, sel) {
-  if (d.kind === 'pipe') return `<div class="die${sel ? ' sel' : ''}" data-i="${i}">${dieSvg(d.face)}<span>${d.face === 'SS' ? '2 straight' : PIECE_NAME[d.face]}</span></div>`;
+  if (d.kind === 'pipe') return `<div class="die${sel ? ' sel' : ''}" data-i="${i}">${dieSvg(d.face)}<span>${d.face === 'SS' ? 'double straight' : PIECE_NAME[d.face]}</span></div>`;
   return `<div class="die${d.kind === 'pumpup' ? ' up' : ''}${sel ? ' sel' : ''}" data-i="${i}"><b>${UP_LABEL[d.face]}</b></div>`;
 }
 function renderDice() {
   if (G.phase !== 'play') { $('#dice').innerHTML = ''; return; }
-  let h = G.pool.map((d, i) => dieHtml(d, i, false)).join('');
-  if (T.die) h = dieHtml(T.die, -1, true) + `<span style="width:2px;background:#cfc6b4"></span>` + h;
-  $('#dice').innerHTML = h || '<span class="muted">no dice left</span>';
-  $('#dice').querySelectorAll('.die').forEach(el => { const i = +el.dataset.i; if (i >= 0) el.onclick = () => pickDie(i); });
+  // show the dice as they were at the start of the turn, so you can switch to another one
+  const pool = T.die ? T.pool0 : G.pool;
+  $('#dice').innerHTML = pool.map((d, i) => dieHtml(d, i, i === T.dieIdx)).join('') || '<span class="muted">no dice left</span>';
+  $('#dice').querySelectorAll('.die').forEach(el => { el.onclick = () => pickDie(+el.dataset.i); });
 }
 function renderAction() {
   const pl = cur(); let h = '';
   if (G.phase === 'start') h = `<b>${pl.name}</b>: tap a dotted spot on the edge for your pump.`;
-  else if (!T.die) h = '1. choose a die. <span class="muted">fresh dice are rolled when only the red pump upgrade die is left.</span>';
+  else if (!T.die) h = '1. choose a die. <span class="muted">you can change your mind (another die, another spot) until you press finished. fresh dice are rolled when only the red pump upgrade die is left.</span>';
   else if (T.mode === 'place') {
     const sh = T.pieces[0];
-    h = sh ? `2. tap a dotted square to place the ${PIECE_NAME[sh]}${sh !== 'T' ? ' (a bend on your straight, or a straight on your bend, makes a tee)' : ''}. tap it again to turn it.`
-      : 'tap a placed piece to turn it, or adjust and press finished.';
+    h = sh ? (attachFor() ? '2. place the second straight joined on to the first.' :
+      `2. tap a dotted square to place the ${PIECE_NAME[sh]}. stacking on your own pipe makes a tee or a cross (not on a pipe with a valve). tap it again to turn it.`)
+      : 'tap the piece to turn it, tap another dotted square to move it, or adjust and press finished.';
   }
-  else if (T.mode === 'large') h = `tap up to ${T.largeLeft} of your small pipes to make them large.`;
-  else if (T.mode === 'valve') h = 'tap one of your pipes to fit a control valve. it shuts off everything after it.';
+  else if (T.mode === 'large') h = T.largeLeft ? `tap up to ${T.largeLeft} of your small pipes to make them large (tap again to undo).` : 'done. tap one again to undo, or adjust and press finished.';
+  else if (T.mode === 'valve') h = T.valveId == null ? 'tap one of your straights or bends to fit a control valve (not tees or crosses). closed, it shuts off everything after it.' : 'valve fitted. tap another pipe to move it, or adjust and press finished.';
+  else if (T.mode === 'bought') h = 'bought. adjust and press finished.';
   else if (T.mode === 'pump') {
     const nx = PUMPS[pl.tier + 1];
     h = nx ? `<button class="main" onclick="buyPump()" ${pl.credits < nx.cost ? 'disabled' : ''}>buy ${nx.name} for ${nx.cost} credits</button> <button onclick="T.mode=null;renderAll()">don't buy</button>
@@ -834,16 +922,16 @@ function rateClass(rate) {
 }
 function renderTables() {
   const p = curIdx(), r = VIEW.shift;
-  let h = `<tr><th>customer</th><th>needs l/s</th><th>min kPa</th><th>rate /l/s</th><th>ends</th><th>you</th><th>pays</th></tr>`;
+  let h = `<tr><th>customer</th><th>needs l/s</th><th>head kPa</th><th>rate /l/s</th><th>ends</th><th>you</th><th>pays</th></tr>`;
   G.customers.forEach((c, i) => {
-    const s = r.per[i], tot = s.mine + s.others, full = tot >= .95 * c.contract;
+    const s = r.per[i], full = s.tot >= .95 * c.contract;
     const endsIn = c.left <= 1 ? 'last round' : `${c.left} rounds`;
-    h += `<tr><td>${colLetter(i).toLowerCase()} · ${c.name}${c.fresh ? ' <span class="up">new</span>' : ''}</td><td>${c.contract}</td><td>${c.pmin}</td>
+    h += `<tr><td>${colLetter(i).toLowerCase()} · ${c.name}${c.fresh ? ' <span class="up">new</span>' : ''}</td><td>${c.contract}</td><td>${c.head}</td>
       <td class="${rateClass(c.rate)}">${c.rate.toFixed(1)}</td><td class="${c.left <= 1 ? 'down' : 'muted'}">${endsIn}</td>
-      <td class="${s.mine > .05 ? (full ? 'up' : '') : 'muted'}">${r1(s.mine)}${s.others > .05 ? `<span class="muted"> +${r1(s.others)}</span>` : ''}</td>
-      <td>${r1(s.e)}${s.bonus ? ' ★' : ''}</td></tr>`;
+      <td class="${s.mine > .05 ? (s.over ? 'down' : full ? 'up' : '') : 'muted'}">${r1(s.mine)}${s.others > .05 ? `<span class="muted"> +${r1(s.others)}</span>` : ''}</td>
+      <td>${r1(s.e)}${s.bonus ? ' ★' : ''}${s.over ? ' <span class="down">½</span>' : ''}</td></tr>`;
   });
-  h += `<tr><td colspan="7" class="muted hint">rate: credits per l/s, <span class="rg">green</span> best, <span class="ra">amber</span>, <span class="rr">red</span> worst. +n: other players' flow. ★ full-supply bonus.${r.leak > .05 ? ` <span class="down">spilling ${r1(r.leak)} l/s on the floor.</span>` : ''}</td></tr>`;
+  h += `<tr><td colspan="7" class="muted hint">rate: credits per l/s, <span class="rg">green</span> best, <span class="ra">amber</span>, <span class="rr">red</span> worst. +n: other players' flow. ★ full-supply bonus. <span class="down">½</span>: overloaded (over ${Math.round(OVER * 100)}% of the flow or head needed), pays half the contract.${r.leak > .05 ? ` <span class="down">spilling ${r1(r.leak)} l/s on the floor.</span>` : ''}</td></tr>`;
   $('#custs').innerHTML = h;
   let o = `<tr><th>player</th><th>credits</th><th>energy</th><th>damage tokens</th><th>pump</th></tr>`;
   G.players.forEach((pl, i) => {
@@ -860,29 +948,31 @@ function setupCanvas(cv, w, h) {
 }
 let BOARD = null;
 function drawBoard() {
-  const cv = $('#board'), W = cv.clientWidth, n = G.n, cs = W / (n + 2), g = setupCanvas(cv, W, W);
-  BOARD = { cs };
-  const X = x => (x + 1) * cs, Y = y => (y + 1) * cs;
+  const cv = $('#board'), W = cv.clientWidth, n = G.n, cs = W / (n + 3), rw = cs * 1.5, g = setupCanvas(cv, W, W);
+  BOARD = { cs, rw };
+  const X = x => rw + x * cs, Y = y => rw + y * cs;
   g.fillStyle = '#efe8d8'; g.fillRect(0, 0, W, W);
-  g.fillStyle = '#f9f6ee'; g.fillRect(cs, cs, n * cs, n * cs);
+  g.fillStyle = '#f9f6ee'; g.fillRect(rw, rw, n * cs, n * cs);
   g.strokeStyle = '#d8cfbd'; g.lineWidth = 1;
-  for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(X(i), cs); g.lineTo(X(i), Y(n)); g.stroke(); g.beginPath(); g.moveTo(cs, Y(i)); g.lineTo(X(n), Y(i)); g.stroke(); }
-  g.strokeStyle = '#2a2826'; g.lineWidth = 2; g.strokeRect(cs, cs, n * cs, n * cs);
-  const ring = s => ({ x: X(s.x) + DX[s.dir] * cs + cs / 2, y: Y(s.y) + DY[s.dir] * cs + cs / 2 });
+  for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(X(i), rw); g.lineTo(X(i), Y(n)); g.stroke(); g.beginPath(); g.moveTo(rw, Y(i)); g.lineTo(X(n), Y(i)); g.stroke(); }
+  g.strokeStyle = '#2a2826'; g.lineWidth = 2; g.strokeRect(rw, rw, n * cs, n * cs);
+  // the outer-ring area for a slot
+  const area = s => s.dir === 0 ? { x: X(s.x), y: 0, w: cs, h: rw } : s.dir === 2 ? { x: X(s.x), y: Y(n), w: cs, h: rw }
+    : s.dir === 3 ? { x: 0, y: Y(s.y), w: rw, h: cs } : { x: X(n), y: Y(s.y), w: rw, h: cs };
+  const mid = a => ({ x: a.x + a.w / 2, y: a.y + a.h / 2 });
   const p = curIdx();
-  // where you can act
   if (G.phase === 'start') {
     g.strokeStyle = 'rgba(184,134,11,.9)'; g.lineWidth = 2; g.setLineDash([3, 3]);
-    allSlots().forEach(s => { if (pumpSlotOk(s, p) && !G.customers.some(c => sameCell(c, s) && c.dir === s.dir)) { const c = ring(s); g.beginPath(); g.arc(c.x, c.y, cs * .3, 0, 7); g.stroke(); } });
+    allSlots().forEach(s => { if (pumpSlotOk(s, p) && !G.customers.some(c => sameCell(c, s) && c.dir === s.dir)) { const c = mid(area(s)); g.beginPath(); g.arc(c.x, c.y, cs * .3, 0, 7); g.stroke(); } });
     g.setLineDash([]);
   }
   if (T && T.mode === 'place' && T.pieces.length) {
     g.fillStyle = 'rgba(184,134,11,.6)';
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (placeOpts(p, T.pieces[0], x, y).length) { g.beginPath(); g.arc(X(x) + cs / 2, Y(y) + cs / 2, cs * .12, 0, 7); g.fill(); }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (placeOpts(p, T.pieces[0], x, y, attachFor()).length) { g.beginPath(); g.arc(X(x) + cs / 2, Y(y) + cs / 2, cs * .12, 0, 7); g.fill(); }
   }
-  if (T && (T.mode === 'large' || T.mode === 'valve')) {
+  if (T && ((T.mode === 'large' && T.largeLeft) || (T.mode === 'valve' && T.valveId == null))) {
     g.strokeStyle = 'rgba(184,134,11,.9)'; g.lineWidth = 3;
-    ownPieces(p).forEach(o => { if (T.mode === 'large' ? o.q.size === 's' : o.q.valve == null) g.strokeRect(X(o.x) + 2, Y(o.y) + 2, cs - 4, cs - 4); });
+    ownPieces(p).forEach(o => { if (T.mode === 'large' ? o.q.size === 's' : (o.q.valve == null && valveOk(o.q))) g.strokeRect(X(o.x) + 2, Y(o.y) + 2, cs - 4, cs - 4); });
   }
   // pipes
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
@@ -914,34 +1004,47 @@ function drawBoard() {
   VIEW.sols.forEach(sol => sol.leakAt.forEach(l => {
     const ex = X(l.x) + cs / 2 + DX[l.d] * cs * .5, ey = Y(l.y) + cs / 2 + DY[l.d] * cs * .5;
     g.fillStyle = 'rgba(47,111,208,.45)';
-    g.beginPath(); g.ellipse(ex, ey, cs * (.25 + Math.min(.25, l.l / 40)), cs * .18, 0, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(ex, ey, cs * (.25 + Math.min(.25, l.l / 20)), cs * .18, 0, 0, 7); g.fill();
   }));
-  // pumps and customers in the outer ring
+  // pumps
   G.players.forEach((pl, i) => {
     if (!pl.slot) return;
-    const c = ring(pl.slot), sol = VIEW.sols[i];
+    const c = mid(area(pl.slot)), sol = VIEW.sols[i];
     g.fillStyle = pl.out ? NEUTRAL : pl.color; g.strokeStyle = '#2a2826'; g.lineWidth = 2;
     g.beginPath(); g.arc(c.x, c.y, cs * .42, 0, 7); g.fill(); g.stroke();
     g.fillStyle = '#fff'; g.font = `${cs * .38}px 'Gochi Hand',cursive`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(pl.out ? 'x' : PUMPS[pl.tier].short, c.x, c.y + 1);
     if (sol.running) { g.strokeStyle = '#2f8f4e'; g.lineWidth = 3; g.beginPath(); g.arc(c.x, c.y, cs * .5, 0, 7); g.stroke(); }
   });
+  // customers: a box, then a flow bar and a head bar
+  const TOP = 1.8;    // a bar's top is 180 % of the need
+  const bar = (x, y, w, h, val, need) => {
+    g.fillStyle = '#2a2826'; g.fillRect(x, y, w, h);
+    const at = v => y + h - Math.min(1, v / (need * TOP)) * h;
+    g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 1, at(need)); g.lineTo(x + w + 1, at(need)); g.stroke();
+    g.strokeStyle = '#ff5a4f'; g.beginPath(); g.moveTo(x - 1, at(need * OVER)); g.lineTo(x + w + 1, at(need * OVER)); g.stroke();
+    g.fillStyle = val > need * OVER ? '#d9342b' : val >= need * .98 ? '#2f8f4e' : '#e0a21b';
+    g.strokeStyle = '#fff'; g.lineWidth = 1;
+    g.beginPath(); g.arc(x + w / 2, at(val), Math.max(3, w * .85), 0, 7); g.fill(); g.stroke();
+  };
   G.customers.forEach((cu, i) => {
-    const c = ring(cu), s = VIEW.shift.per[i], tot = s.mine + s.others;
-    const w = cs * .86, h = cs * .86;
+    const a = area(cu), s = VIEW.shift.per[i], pad = cs * .06;
+    const bw = cs * .12, gap = cs * .1, boxW = a.w - 2 * pad - 2 * bw - 2 * gap, boxH = a.h - 2 * pad;
+    const bx = a.x + pad, by = a.y + pad;
     g.fillStyle = '#fff'; g.strokeStyle = cu.left <= 1 ? '#d9342b' : '#2a2826'; g.lineWidth = 2;
-    g.fillRect(c.x - w / 2, c.y - h / 2, w, h); g.strokeRect(c.x - w / 2, c.y - h / 2, w, h);
-    const frac = Math.min(1, tot / cu.contract);
-    g.fillStyle = frac >= .95 ? 'rgba(47,143,78,.45)' : 'rgba(47,111,208,.3)';
-    g.fillRect(c.x - w / 2 + 1, c.y + h / 2 - 1 - (h - 2) * frac, w - 2, (h - 2) * frac);
-    g.fillStyle = '#2a2826'; g.font = `${cs * .3}px 'Gochi Hand',cursive`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(colLetter(i).toLowerCase(), c.x, c.y - h * .2); g.fillText(cu.contract, c.x, c.y + h * .2);
+    g.fillRect(bx, by, boxW, boxH); g.strokeRect(bx, by, boxW, boxH);
+    g.fillStyle = '#2a2826'; g.font = `${Math.min(cs * .3, boxW * .45)}px 'Gochi Hand',cursive`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(colLetter(i).toLowerCase(), bx + boxW / 2, by + boxH * .3); g.fillText(cu.contract, bx + boxW / 2, by + boxH * .7);
+    const barH = a.h - 2 * pad - cs * .1, barY = a.y + pad + cs * .05;
+    bar(bx + boxW + gap, barY, bw, barH, s.tot, cu.contract);
+    bar(bx + boxW + 2 * gap + bw, barY, bw, barH, s.hIn, cu.head);
   });
 }
 $('#board').addEventListener('click', e => {
   if (!BOARD || !G) return;
-  const r = e.currentTarget.getBoundingClientRect(), cs = BOARD.cs;
-  const x = Math.floor((e.clientX - r.left) / cs) - 1, y = Math.floor((e.clientY - r.top) / cs) - 1;
+  const r = e.currentTarget.getBoundingClientRect(), { cs, rw } = BOARD, n = G.n;
+  const at = v => v < rw ? -1 : v >= rw + n * cs ? n : Math.floor((v - rw) / cs);
+  const x = at(e.clientX - r.left), y = at(e.clientY - r.top);
   if (inB(x, y)) onCell(x, y); else onRing(x, y);
 });
 
@@ -1001,7 +1104,7 @@ function drawChart() {
   const syP = k => Tp + ph - k / pMax * ph;
   g.strokeStyle = '#b8860b'; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath();
   pts.forEach(([q, k], i) => i ? g.lineTo(sx(q), syP(k)) : g.moveTo(sx(q), syP(k))); g.stroke(); g.setLineDash([]);
-  // system curve: starts where the network first takes flow (a customer's minimum pressure, or 0 with an open end)
+  // system curve: starts where the network first takes flow (a building's static head, or 20 kPa at an open end)
   if (sol.root) {
     g.strokeStyle = '#2f6fd0'; g.lineWidth = 2; g.beginPath(); let started = false;
     for (let i = 0; i < NH; i++) {
@@ -1011,6 +1114,13 @@ function drawChart() {
       g.lineTo(sx(q), sy(h));
     }
     g.stroke();
+  }
+  // what the network needs: total contract flow at the index-run head
+  if (sol.need) {
+    g.strokeStyle = '#2a2826'; g.lineWidth = 2; g.setLineDash([3, 3]);
+    g.beginPath(); g.moveTo(sx(sol.need.Q), sy(0)); g.lineTo(sx(sol.need.Q), sy(sol.need.H)); g.lineTo(sx(0), sy(sol.need.H)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(sx(sol.need.Q), sy(sol.need.H), 6, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#2a2826'; g.font = "12px 'Gochi Hand',cursive"; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText('needed', sx(sol.need.Q) + 8, sy(sol.need.H) - 2);
   }
   // duty point
   if (sol.running) { g.fillStyle = '#c41a26'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(sx(sol.Q), sy(Math.max(0, sol.H)), 7, 0, 7); g.fill(); g.stroke(); }
@@ -1033,6 +1143,7 @@ function drawChart() {
   $('#duty').innerHTML = (sol.running
     ? `<span style="color:#c41a26">●</span> duty ${r1(sol.Q)} l/s at ${Math.round(sol.H)} kPa · efficiency ${Math.round(sol.eta * 100)}% · ${r1(sol.kW)} kW · ${z === 'ok' ? '<span class="up">safe zone</span>' : `<span class="down">${z === 'low' ? 'too little flow' : 'too much flow'}: losing damage tokens</span>`}${sol.leak > .05 ? ` · <span class="down">spilling ${r1(sol.leak)} l/s</span>` : ''}`
     : '<span class="muted">pump is off</span>')
+    + (sol.need ? `<br>○ needed: ${r1(sol.need.Q)} l/s at ${Math.round(sol.need.H)} kPa (index run: ${colLetter(sol.need.c).toLowerCase()} · ${G.customers[sol.need.c].name}, its head plus pipe losses on the way)` : '')
     + `<br><span class="muted">black: pump curve · <span style="color:#2f6fd0">blue: system curve</span> · <span style="color:#2f8f4e">green: efficiency</span> · <span style="color:#d9342b">red line: damage edge (lowest efficiency line)</span> · <span style="color:#b8860b">dashed: power</span></span>`;
 }
 
@@ -1051,7 +1162,6 @@ $('#startBtn').onclick = () => {
   $('#setup').style.display = 'none'; $('#game').style.display = ''; $('#bar').style.display = '';
   beginPlacing();
 };
-$('#resetBtn').onclick = resetTurn;
 $('#finishBtn').onclick = finish;
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (G && T) { drawBoard(); drawChart(); } }, 150); });
 renderSetup();
