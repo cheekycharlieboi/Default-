@@ -1,199 +1,176 @@
-# Armstrong – Pump Manager The Game: design draft
+# Armstrong – Pump Manager The Game: design
 
-Status: second draft (turn based), for the 2D prototype. Every number in here is a starting value to tune by playing.
-Ideas marked **[gap]** are suggestions filling gaps in the original brief; everything else is from the brief.
+Status: rules as built in the 2D draft (`board-game/public/pump-manager/index.html`). Numbers are starting values
+to tune by playing.
 
 ---
 
 ## 1. The game in one paragraph
 
-2–4 players share one grid. Each owns an Armstrong pump on the edge of the board and builds a pipe network
-(in their own colour) out to customers around the edge. Every round, a pool of common dice is rolled and
-players draft them one at a time: pipe dice extend networks, upgrade dice improve pumps, pipes and controls.
-The game is **turn based**: when you press Finished, your network runs for one "shift": customers pay credits
-for the flow they get, your pump burns energy and can be damaged if it runs badly. Most credits at the end wins.
+1–4 players share one grid. Each places an Armstrong pump on the edge of the board and builds a pipe network
+(in their own colour) out to customers around the edge. Players take turns in order, each choosing one die
+from a shared pool: pipe dice extend networks, upgrade dice improve pipes, pumps and controls. After each turn
+the player's network runs for one shift: customers pay credits for their flow, the pump burns energy, and a
+pump run far from its best flow loses damage tokens. Most credits at the end wins.
 
 ---
 
-## 2. Rounds and turns
+## 2. Set-up
 
-**Round**
-1. Roll the dice pool (size depends on player count, see §8).
-2. Players draft one die per turn, in **snake order** (1-2-3-4-4-3-2-1…) **[gap]** so the first pick is not
-   always an advantage. The first player moves one seat each round.
-3. The round ends when the pool is empty.
-4. Show the energy price for the next round (see §6).
+- Board and customers by player count:
 
-**Your turn (turn based)**
-1. **Choose a die** from the pool.
-2. **Play it** if it is a pipe section (place it on the board), or use it if it is an upgrade.
-3. **Make adjustments:** pump Hz, Tango motors, valve sliders, energy top-up rate.
-4. **Press Finished.** Your network runs for one shift and your three pools change by the figures shown.
+  | Players | Board | Customers | Rounds |
+  |---|---|---|---|
+  | solo | 9 × 9 | 4 | 24 |
+  | 2 | 9 × 9 | 4 | 20 |
+  | 3 | 11 × 11 | 5 | 20 |
+  | 4 | 13 × 13 | 6 | 20 |
 
-No timer. Only your own shift is settled on your turn, so nothing changes for you while others play.
+- Customers are spread evenly round the edge (not on corners).
+- Each player chooses a spot on the edge for their pump. There must be **at least three spaces** round the
+  edge between a pump and any customer (a corner counts as a space).
+- Each player starts with 20 credits, 15 energy, 100 damage tokens and the small end suction pump.
+
+---
+
+## 3. Turns and rounds
+
+- Turns go strictly in seat order: 1, 2, 1, 2… (or 1, 2, 3, 4, 1, 2…).
+- **A round is one turn each.**
+- Your turn:
+  1. **Choose a die** from the pool.
+  2. **Play it:** place a pipe, or use the upgrade.
+  3. **Adjust:** pump on/off, speed, Tango motors, valves, energy top-up.
+  4. **Press Finished:** your network runs for one shift and your pools change.
+- Solo: after each of your picks, a rival takes a random die (never the red pump upgrade die).
 
 **Your three pools**
-| Pool | Shown as | |
-|---|---|---|
-| Credits | gold coins with the Armstrong "A" | the score |
-| Energy | blue cubes | powers your pump |
-| Damage | number (0–100) **[gap: token to decide]** | how worn your pump is |
 
-Each pool shows its current number, and **under it a +/− figure**: how that pool would change if you pressed
-Finished right now. Every change you make (a pipe, the Hz slider, a valve, the top-up rate) updates those
-figures straight away, so you can try settings and see the effect before committing.
-
-**Game end [gap]:** after a fixed number of rounds (6 to start with). Most credits wins.
-Tie-break: lowest damage.
-
----
-
-## 3. The board
-
-- Square grid.
-- **Crossing:** two different players' straight pipes may cross in one square at right angles.
-- **No parallel running:** two pipes may not share a square running the same way, **except** in the square
-  directly in front of a customer's site, where two players' pipes can sit side by side to both connect.
-- A player's network may not cross itself **[gap: assumed]**.
-- **Branches, no loops:** a network can split with a tee, but a branch may never join back into the same network.
-- Pumps sit on the edge, spread evenly (one per side with 4 players).
-- Customers sit on the edge between pumps, one square each. Two networks can connect to the same customer
-  through the shared square in front of it.
-- Board size and customer count by player count: see §8.
-
-**Customers**
-| Field | Example |
+| Pool | Shown as |
 |---|---|
-| Contract flow | 4–14 l/s (larger contracts are placed further from pumps) |
-| Minimum pressure at the inlet | 50–150 kPa |
-| Pay rate | credits per l/s per shift |
+| Credits | gold coins with the Armstrong "A" (the score) |
+| Energy | blue cubes |
+| Damage tokens | red tokens: start at 100, count down; at 0 you are out |
 
-Customers are dealt at random each game from a set of named sites (e.g. "Unit 401", "Hospital", "Data centre").
+Under each pool is a **+/− figure**: how it would change if you pressed Finished now. Every change you make
+updates it straight away.
 
 ---
 
 ## 4. Dice
 
-**Pipe dice** (6 faces) **[gap]**: straight, straight, bend, bend, tee, 2× straight.
-All pipe from dice is **small** pipe. Place it joined to an open end of your own network; you may rotate it.
+The pool holds:
+- **Pipe dice** (white): 2 per player + 1 (3 in solo). Faces: straight, straight, bend, bend, tee, 2× straight.
+- **Pipework upgrade die** (white, like the pipe dice): large pipe, large pipe, valve, valve, +10 credits, +10 credits.
+- **Pump upgrade die** (red): new pump, new pump, BMS panel, BMS panel, Design Envelope pump controller ×2.
 
-**Upgrade dice** (6 faces) **[gap]**:
+**Fresh dice:** when the red pump upgrade die is the only one left (or none are left), all the dice are rolled
+again. So the pipework upgrade die is always taken by someone before a re-roll.
+
 | Face | Effect |
 |---|---|
-| Pump upgrade | You may buy your next pump (credits: see §5). Without the credits you can still take the die to deny it to others. |
 | Large pipe | Swap up to 2 of your small sections for large. |
-| Large pipe | (second face, so it is common) |
-| Control valve | Place a valve on one of your sections. |
-| Maintenance | Remove 40 damage. |
-| Smart control | Buy **Design Envelope** or **BMS panel** (§7). |
+| Valve | Fit a control valve on one of your sections. |
+| +10 credits | Take 10 credits. |
+| New pump | Buy your next pump (4300: 40 credits, Tango: 100). Resets damage tokens to 100. |
+| BMS panel | Buy for 30 credits: sets your valves for you. |
+| Design Envelope | Buy for 30 credits: sets your pump speed (and Tango motors) for you. Variable speed pumps only. |
 
-Mix in each roll **[gap]**: about two pipe dice for every upgrade die (exact counts in §8).
+Taking a die you can't afford, or don't want, still uses your turn (and keeps it from others).
 
 ---
 
-## 5. Pumps
+## 5. Pipes and the board
 
-All three run on the same rules: a head–flow curve, efficiency that peaks at a best efficiency point (BEP), and
-the affinity laws for speed (flow ∝ Hz, head ∝ Hz²).
+- Pipes must join your own network exactly once (no loops). Tees make branches.
+- **Stacking:** a bend placed on your own straight, or a straight on your own bend, makes a tee.
+- **Crossing:** two players' straights may cross in one square at right angles.
+- **No parallel running:** two pipes may not share a square, except in the square directly in front of a
+  customer, where two players can sit side by side to both connect.
+- **Ownership:** a pipe belongs to whoever's pump it is joined to. Pieces cut off from every pump belong to no
+  one (grey); anyone can join to them and claim them. Cut-off pieces already touching a player's network go to
+  that player.
+- **Open ends:** while your pump runs, any pipe end that points to an empty square (or a square without a
+  matching pipe of yours) spills water on the floor, wasting flow and energy. A control valve anywhere upstream,
+  closed, stops it. A pipe end pointing **off the edge of the board** is capped and does not spill.
+
+---
+
+## 6. Customers and contracts
+
+Each customer has a contract flow (l/s), a minimum inlet pressure (kPa), a pay rate (credits per l/s) and a
+duration.
+
+- Payment per shift: rate × flow delivered, up to the contract flow. Over-supply earns nothing.
+- Full-supply bonus: +50 % of the contract's value when the total supply is at least 95 % of the contract and
+  you supply the most.
+- Two players on one customer are paid in proportion to their share.
+- Rates are shown red / amber / green (worst to best) in the contracts table.
+- **Duration:** every new contract (including those at the start) lasts **4 to 8 rounds**, never fewer than 4.
+- **When a contract ends:** the customer closes; the pipes in the three squares in front of the old site (the
+  square in front and one either side along the edge) are cleared, which can cut networks; the customer reopens
+  somewhere else on the edge (at least three spaces from any pump) with a new contract.
+- Contracts grow through the game: flow up to about double, rates up to about +50 % by the last round.
+
+---
+
+## 7. Pumps
+
+All pumps follow a head–flow curve, the affinity laws for speed (flow ∝ Hz, head ∝ Hz²), and an efficiency that
+peaks at the best efficiency point (BEP).
 
 | | Small end suction | 4300 VS with inverter | Tango (multi-motor) |
 |---|---|---|---|
-| Speed | Fixed, 60 Hz only | Slider 25–60 Hz | Slider 25–60 Hz, plus how many motors run (1–2) **[gap]** |
+| Speed | Fixed 60 Hz | 25–60 Hz | 25–60 Hz, 1 or 2 motors |
 | Curve at 60 Hz (per motor) | H = 300 − 3.0 Q² | H = 450 − 0.9 Q² | H = 550 − 0.8 Q² |
-| Shut-off head | 300 kPa | 450 kPa | 550 kPa |
 | Flow at BEP (60 Hz) | 6 l/s | 14 l/s | 16 l/s per motor |
 | Peak efficiency | 55 % | 70 % | 80 % |
-| Upgrade cost **[gap]** | start | 40 credits | 100 credits |
+| Damage edge (lowest efficiency line) | 40 % | 50 % | 60 % |
+| Cost | start | 40 | 100 |
 
-- The fixed-speed pump always runs on its 60 Hz curve, so it often pushes more flow than the contracts pay for
-  (over-producing), which wastes energy. Valves can throttle it, but throttling wastes energy too.
-- Tango motors run in parallel: at a given head, flow = flow of one motor × motors running.
-- **Power (kW)** = flow (l/s) × head (kPa) ÷ efficiency ÷ 1000. (l/s × kPa = W, so this is real.)
-
-**Damage [gap for the thresholds]**
-- Damage starts at 0. At 100 the pump stops until you take a Maintenance die. **[gap]**
-- Running below 40 % of BEP flow, or above 120 % of BEP flow (both scaled to the current Hz), adds damage
-  each shift; the further out, the more. Running near zero flow (dead-heading) adds the most.
-- Upgrading to a new pump resets damage to 0.
+- **Power** = motor losses + flow × head ÷ efficiency.
+- **Damage:** running below the lowest efficiency line (either side of best efficiency) loses damage tokens
+  each shift: 4, rising to 20 at zero flow. At 0 tokens you are out; your pipes become free to claim.
+- A new pump resets damage tokens to 100. (There is no maintenance die.)
 
 ---
 
-## 6. Energy
+## 8. Energy
 
-Each **player** has an energy pool (kWh) that powers their pump. *(The brief says "each customer"; this draft
-assumes it meant each player. Check.)*
-
-- The **top-up slider** sets how fast energy is bought from the national grid; bought energy costs credits.
-- **Energy price changes every round [gap]** (e.g. cheap / normal / peak, shown one round ahead). That gives
-  the pool a purpose: fill up when it is cheap, run on your reserve when it is dear.
-- An empty pool stops the pump.
-- Usage, top-up and damage are only settled when you press Finished.
+- Each player's energy pool powers their pump. An empty pool stops the pump part-way through the shift.
+- The top-up slider buys energy each shift at the round's price: cheap 0.5, normal 1, peak 1.5 credits per
+  cube. The next round's price is shown.
 
 ---
 
-## 7. Valves and smart controls
+## 9. Hydraulics
 
-- **Control valve:** sits on one of your sections; a slider (0–100 % open) adds resistance so a branch takes
-  only what its customer needs. Throttling costs pump energy.
-- **Design Envelope** (VS pumps only): sets the Hz for you to the lowest speed that still meets your contracts,
-  staying out of the damage zones.
-- **BMS panel:** sets all your valves for you so each customer gets its contract flow and no more.
-- Cost **[gap]**: 30 credits each, bought with the Smart control die.
+- Pipe loss per section: h = r × Q², r = 0.35 kPa/(l/s)² small, 0.06 large.
+- Customer: takes flow once its inlet pressure is above its minimum; 40 kPa above the minimum gives its contract
+  flow; more pressure gives more flow.
+- Open end: flow = 1.0 × √(head there).
+- Valve: 0 % is closed, 100 % fully open; extra resistance in between.
+- The device solves the network to find the **duty point** (red dot) where the pump curve meets the system curve.
+- **System curve:** starts on the head axis at the lowest minimum pressure of the connected customers (like
+  static lift), not at 0, 0. With an open end it does start at 0, 0.
 
----
-
-## 8. Scaling by player count [gap]
-
-| Players | Board | Customers | Dice per round (pipe + upgrade) | Picks each per round |
-|---|---|---|---|---|
-| 2 | 9 × 9 | 5 | 4 + 2 | 3 |
-| 3 | 11 × 11 | 7 | 6 + 3 | 3 |
-| 4 | 13 × 13 | 9 | 8 + 4 | 3 |
-
-A solo practice mode against the clock (same rules, no opponents) is useful for the prototype and for learning.
-
----
-
-## 9. Hydraulics: how the game works out flow
-
-Semi-real, worked out instantly from the board and the sliders:
-
-- **Pipe loss per section:** h = r × Q², with r = 0.50 kPa/(l/s)² for small pipe and 0.08 for large.
-  *(Large pipe has about one sixth of the loss, which is close to real life for a 1.5× bigger bore.)*
-- **Customer:** takes flow only once the pressure at its inlet is above its minimum; more pressure → more flow.
-- **Valve:** extra resistance set by its slider.
-- The phone solves the network: it finds the point where the pump curve meets the system curve (the
-  **duty point**, the red dot) and how the flow splits between branches.
-- **Two players on one customer:** a non-return valve at every inlet keeps the two networks hydraulically separate.
-  The customer pays each player for their share of the contract flow, in proportion to what each delivers
-  **[gap]**. The full-supply bonus goes to whichever player delivers the most, when the total meets the contract.
-
-**Payment per shift (when you press Finished) [gap]**
-- Pay rate × flow delivered, up to the contract flow. Flow over the contract earns nothing.
-- Full-supply bonus: +50 % if the contract is fully met (≥ 95 %).
-
-**The pump-curve panel** (in front of each player)
-- Axes: flow (l/s) across, head (kPa) up.
-- Pump curve at the current Hz (plus faint 30/40/50/60 Hz lines for VS pumps).
-- Efficiency contours, with the damage zones shaded.
-- System curve for the network as it is set now.
-- Power curve (kW) on a second axis.
-- Red duty-point dot.
-- Hz slider for VS pumps; motor count for Tango.
+**Pump-curve panel:** pump curve at the current speed (plus 30/40/50/60 Hz for variable speed pumps), efficiency
+lines in 5 % steps with the lowest (damage edge) in red and the damage zone shaded, system curve, power curve,
+duty point.
 
 ---
 
 ## 10. Netlify fit
 
-Turn based, so it works exactly like Pipes & Ladders: one server function plus Netlify Blobs, devices checking
-every second or two. Only the active player's device writes. It saves the turn's actions (die, where it went,
-settings) when Finished is pressed; every device runs the same hydraulics, so only actions travel.
+Turn based, like Pipes & Ladders: one server function plus Netlify Blobs, devices checking every second or two.
+Only the active player's device writes; it saves the turn's actions when Finished is pressed. Every device runs
+the same hydraulics, so only actions travel. (Not built yet: the draft is pass-the-phone.)
 
 ---
 
-## 11. Open questions to settle by play-testing
+## 11. Open questions
 
-1. Does the fixed-speed pump earn too little to ever catch up? (Maybe a cheaper first upgrade.)
-2. 6 rounds: enough for 4300 → Tango to happen in most games?
-3. What does damage look like as a pool (e.g. red tokens, a gauge)?
-4. Can a player cross their own network (assumed no)?
+1. Are spills too punishing (an open end can take all the pump's flow)?
+2. Is 20 rounds the right length?
+3. Should a rival in solo ever take the red die?
+4. Should the starting money, energy and prices change now there is a +10 credits face?
