@@ -193,7 +193,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
 .sym{width:46px;height:46px;display:block}
 .sheet dt.sub{padding-left:70px}
 .sheet .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.sheet .acts button{padding:0 6px;white-space:nowrap;font-size:19px}
+.sheet .acts button{padding:0 3px;white-space:nowrap;font-size:clamp(14px,3.9vw,19px);letter-spacing:-.01em}
 .sheet .total{padding-top:12px;margin-top:4px;color:var(--ink);background:var(--wline) center top/100% 6px no-repeat}
 .sheet dd.total{font-size:42px;line-height:1;color:var(--red)}
 .timer{min-height:44px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:4px 10px;border-radius:12px;background:#fff}
@@ -509,7 +509,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
       <button role="tab" data-lbmode="advanced" aria-selected="false">Advanced</button>
     </div>
     <p id="lbNote">Loading scores…</p>
-    <table><thead><tr><th class="n">#</th><th>Nickname</th><th class="n">Score</th><th>Game</th><th>Date</th></tr></thead><tbody id="lbBody"></tbody></table>
+    <table><thead><tr><th class="n">#</th><th>Nickname</th><th class="n">Score</th><th>Date</th></tr></thead><tbody id="lbBody"></tbody></table>
   </div>
 </div>
 
@@ -1575,6 +1575,27 @@ function buildFill(g, mats, icon) {
     tick(dt, T) { scrs.forEach((m, i) => m.material.color.setHex(Math.floor(T * 1.5 + i) % 2 ? 0x2fa8ff : 0x48e070)); },
   };
 }
+// the diagonal section's pipe and ladder: each sweeps round in an eighth of a circle from its edge and meets the wall
+// square on, side by side, so both pass right through it and their ends show flush on the inside face
+function diagConn(g, mats) {
+  const IN = WALL_T / 2 / 0.5;                // the extra angle that takes a radius 0.5 sweep through to the inside face
+  // pipe: from the north edge, centred on the north-west corner
+  const a = new THREE.Group(); a.rotation.y = DIR_ANGLE.N; g.add(a);
+  const A1 = Math.PI / 4 + IN;
+  for (const [r, m] of [[PR, mats[6]], [PIN, mats[7]]]) {
+    const t = new M(new THREE.TorusGeometry(0.5, r, 16, 28, A1), m); t.rotation.x = Math.PI / 2; t.position.set(-0.5, 0, -0.5); g.add(t);
+  }
+  flange(a, mats, 'N');
+  const end = new THREE.Group(); end.position.set(-0.5 + 0.5 * Math.cos(A1), 0, -0.5 + 0.5 * Math.sin(A1)); end.rotation.y = -(A1 + Math.PI / 2); g.add(end);
+  const ring = new M(new THREE.RingGeometry(PIN, PR, 24), mats[6]); ring.rotation.y = Math.PI / 2; end.add(ring);   // the cut end, on the inside face
+  const bore = new M(new THREE.CircleGeometry(PIN, 20), mats[7]); bore.rotation.y = Math.PI / 2; bore.position.x = -0.03; end.add(bore);
+  ring.material = mats[6].clone(); ring.material.side = THREE.DoubleSide;
+  // ladder: from the east edge, centred on the south-east corner
+  const [railM, rungM] = mats, B0 = -Math.PI / 2, B1 = -3 * Math.PI / 4 - IN;
+  arcRail(g, 0.5, 0.5, 0.5 - LW, B1, B0, railM); arcRail(g, 0.5, 0.5, 0.5 + LW, B1, B0, railM);
+  for (let i = 0; i < 3; i++) { const b = B0 + (i + 0.5) / 3 * (B1 - B0); rung(g, 0.5 + 0.5 * Math.cos(b), 0.5 + 0.5 * Math.sin(b), LW * 2, -b, rungM); }
+  for (const r of [0.5 - CO, 0.5 + CO]) cable(g, arcPts(0.5, 0.5, r, B0, B1), mats);
+}
 function buildPlant(type, mats, icon) {
   const g = new THREE.Group(), T = TYPES[type];
   if (type === 'pr-roof') { buildFill(g, mats, icon); return g; }
@@ -1592,7 +1613,7 @@ function buildPlant(type, mats, icon) {
     const m = new M(new THREE.ExtrudeGeometry(sh, { depth: ROOF_T, bevelEnabled: false }), mats[4]);
     m.rotation.x = -Math.PI / 2; m.position.y = ROOF; g.add(m);
   }
-  if (type === 'pr-diag-conn') { pipeRun(g, 'N', mats, -0.15, x => x); trayArm(g, 'E', mats, PR + 0.03); }   // pipe end cut along the wall, out of sight of the room
+  if (type === 'pr-diag-conn') diagConn(g, mats);
   return g;
 }
 const unmirror = obj => obj.traverse(o => { if (o.userData.unmirror) o.scale.x = obj.userData.flip.scale.x; });
@@ -2539,8 +2560,8 @@ async function showBoard(mode) {
   $('lbNote').textContent = shared ? `The 20 highest ${label} scores from everyone who plays this game.` : `The 20 highest ${label} scores played on this device.`;
   $('lbBody').innerHTML = runs.length ? runs.map((r, i) =>
     `<tr class="${mine && r.at === mine.at && r.nick === mine.nick ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nick">${esc(r.nick)}</td>
-      <td class="n">${r.score}</td><td>${r.mode === 'advanced' ? 'Advanced' : 'Standard'}</td><td>${esc(fmtDate(r.date))}</td></tr>`).join('')
-    : `<tr><td colspan="5">No ${label} scores yet. Finish a game to put the first one on the board.</td></tr>`;
+      <td class="n">${r.score}</td><td>${esc(fmtDate(r.date))}</td></tr>`).join('')
+    : `<tr><td colspan="4">No ${label} scores yet. Finish a game to put the first one on the board.</td></tr>`;
 }
 
 /* ---------- multiplayer: tables on the game's website (Netlify Functions at /api) ---------- */
