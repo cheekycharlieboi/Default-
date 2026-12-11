@@ -125,6 +125,20 @@ export async function handle(req, store) {
           for (const [k, v] of Object.entries(body.votes)) if (okId(k)) mine.votes[k] = int(v, 1, 7, 1);
         if (Number.isInteger(body.score)) mine.score = int(body.score, -300, 600, 0);
         if (Number.isInteger(body.final)) mine.final = int(body.final, -300, 600, 0);
+        if (Array.isArray(body.board) && body.board.length <= 49)      // the finished layout, so the others can look at it
+          mine.board = body.board.filter(e => Array.isArray(e) && /^[A-G][1-7]$/.test(e[0]) && /^[a-z0-9-]{2,20}$/.test(e[1]))
+            .map(([c, t, r, m]) => [c, t, int(r, 0, 3, 0), !!m]);
+        const un = int(body.unready, 1, 7, 0);
+        if (un && mine.readyAt[un] && mine.final == null) {             // changed their mind: only while someone is still playing the round
+          const { players, removed } = await everything(store, b), byId = Object.fromEntries(players.map(p => [p.id, p]));
+          const stillPlaying = (meta.roster || []).some(id => {
+            const p = byId[id]; if (!p || id === body.pid) return false;
+            const gone = removed[id] || p.left; if (gone && gone.round <= un) return false;
+            return !p.readyAt[un];
+          });
+          if (!stillPlaying) return fail('Everyone is ready: the next round is starting.', 409);
+          delete mine.readyAt[un];
+        }
         await store.setJSON(base + 'p/' + body.pid, mine);
         if (isHost && meta.status === 'open') { meta.seen = now; await store.setJSON(base + 'meta', meta); }
         return json({ ok: true, now });
