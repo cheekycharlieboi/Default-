@@ -139,6 +139,9 @@ button.primary::before{border-width:3px}
 #resumeRow:not([hidden]) + .btnrow,.btnrow + .btnrow3{padding-top:14px;background:var(--wline) center top/100% 6px no-repeat}
 .closebar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
 .closebar h2{margin:0}
+.copy .linkish::before{display:none}
+.rules::before,.lb::before{filter:none!important}   /* very tall pages: some browsers drop the wobble filter, and with it the outline */
+.closebar.end{justify-content:flex-end;margin-top:22px}
 .copy{margin:2px 0 0;text-align:center}.copy .linkish{all:unset;cursor:pointer;font-size:14px;color:var(--ink);opacity:.7}.copy .linkish:hover{text-decoration:underline}
 .rules h3{font-size:22px;font-weight:400;margin:18px 0 4px;color:var(--red)}
 .rules p,.rules li{color:var(--ink);font-size:18px;margin:0 0 6px}
@@ -519,8 +522,9 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
     <p>Drag to spin the board, right-drag (or Shift+drag) to move it, scroll or pinch to zoom, double-click to centre on a point. Keys: 1–6 pick a die, R and Shift+R rotate, M mirrors, Enter places, Esc cancels, Ctrl+Z undoes.</p>
     <h3 id="legal">Copyright</h3>
     <p><b>© 2026 Charles Jordan. All rights reserved.</b></p>
-    <p><i>Armstrong – Pipes &amp; Ladders</i> (the "Game") was created by Charles Jordan in personal time, using personal equipment and software, and not as part of any employment. Charles Jordan owns the concept, rules, design, artwork and software, and all intellectual property in them.</p>
+    <p><i>Armstrong – Pipes &amp; Ladders</i> (the "Game") is a branded version of <i>Pipes &amp; Ladders</i> by Charles Jordan. The Game was created by Charles Jordan in personal time, using personal equipment and software, and not as part of any employment. Charles Jordan owns the concept, rules, design, artwork and software, and all intellectual property in them.</p>
     <p>The Game may be used free of charge only with the permission of Charles Jordan. That permission may be withdrawn at any time, without notice. You may not copy, change, sell, republish or share the Game or any part of it unless Charles Jordan has given written permission first.</p>
+    <div class="closebar end"><button data-close="rulesScreen">Close</button></div>
   </div>
 </div>
 
