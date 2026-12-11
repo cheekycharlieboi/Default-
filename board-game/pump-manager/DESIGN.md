@@ -1,6 +1,6 @@
 # Armstrong – Pump Manager The Game: design draft
 
-Status: first draft, for the 2D prototype. Every number in here is a starting value to tune by playing.
+Status: second draft (turn based), for the 2D prototype. Every number in here is a starting value to tune by playing.
 Ideas marked **[gap]** are suggestions filling gaps in the original brief; everything else is from the brief.
 
 ---
@@ -10,8 +10,8 @@ Ideas marked **[gap]** are suggestions filling gaps in the original brief; every
 2–4 players share one grid. Each owns an Armstrong pump on the edge of the board and builds a pipe network
 (in their own colour) out to customers around the edge. Every round, a pool of common dice is rolled and
 players draft them one at a time: pipe dice extend networks, upgrade dice improve pumps, pipes and controls.
-Each turn is a short, fixed-length "shift" in which your network runs live: customers pay credits for the flow
-they get, your pump burns energy and can be damaged if it runs badly. Most credits at the end wins.
+The game is **turn based**: when you press Finished, your network runs for one "shift": customers pay credits
+for the flow they get, your pump burns energy and can be damaged if it runs badly. Most credits at the end wins.
 
 ---
 
@@ -24,29 +24,41 @@ they get, your pump burns energy and can be damaged if it runs badly. Most credi
 3. The round ends when the pool is empty.
 4. Show the energy price for the next round (see §6).
 
-**Turn: a fixed "shift" of 15 seconds [gap]**
-- While it is your turn, your pump and network run live: energy drains, your pool tops up, credits come in and
-  damage builds up. The clock stops for you when your turn ends (as in the brief).
-- During the shift you: pick one die, place or use it, and adjust your sliders (pump Hz, valves, top-up rate).
-- The shift is always the full 15 seconds, even if you pick fast, so every player gets the same running time.
-  If you don't pick a die in time, you get the leftover die the next player is least likely to want (lowest
-  value), or it is discarded. **[gap]**
-- Other players watch your shift and your pump curve.
+**Your turn (turn based)**
+1. **Choose a die** from the pool.
+2. **Play it** if it is a pipe section (place it on the board), or use it if it is an upgrade.
+3. **Make adjustments:** pump Hz, Tango motors, valve sliders, energy top-up rate.
+4. **Press Finished.** Your network runs for one shift and your three pools change by the figures shown.
 
-*Why fixed length:* it keeps turns quick, makes earnings fair, and means only one device (the active player's)
-changes anything at a time, which suits Netlify (§10).
+No timer. Only your own shift is settled on your turn, so nothing changes for you while others play.
+
+**Your three pools**
+| Pool | Shown as | |
+|---|---|---|
+| Credits | gold coins with the Armstrong "A" | the score |
+| Energy | blue cubes | powers your pump |
+| Damage | number (0–100) **[gap: token to decide]** | how worn your pump is |
+
+Each pool shows its current number, and **under it a +/− figure**: how that pool would change if you pressed
+Finished right now. Every change you make (a pipe, the Hz slider, a valve, the top-up rate) updates those
+figures straight away, so you can try settings and see the effect before committing.
 
 **Game end [gap]:** after a fixed number of rounds (6 to start with). Most credits wins.
-Tie-break: highest pump health.
+Tie-break: lowest damage.
 
 ---
 
 ## 3. The board
 
-- Square grid; one pipe per square; pipes can't cross. **[gap]** This makes blocking part of the game.
+- Square grid.
+- **Crossing:** two different players' straight pipes may cross in one square at right angles.
+- **No parallel running:** two pipes may not share a square running the same way, **except** in the square
+  directly in front of a customer's site, where two players' pipes can sit side by side to both connect.
+- A player's network may not cross itself **[gap: assumed]**.
+- **Branches, no loops:** a network can split with a tee, but a branch may never join back into the same network.
 - Pumps sit on the edge, spread evenly (one per side with 4 players).
-- Customers sit on the edge between pumps. Each customer is **2 squares wide**, so two networks can connect to
-  it at the same time **[gap]**.
+- Customers sit on the edge between pumps, one square each. Two networks can connect to the same customer
+  through the shared square in front of it.
 - Board size and customer count by player count: see §8.
 
 **Customers**
@@ -72,7 +84,7 @@ All pipe from dice is **small** pipe. Place it joined to an open end of your own
 | Large pipe | Swap up to 2 of your small sections for large. |
 | Large pipe | (second face, so it is common) |
 | Control valve | Place a valve on one of your sections. |
-| Maintenance | Restore 40 pump health. |
+| Maintenance | Remove 40 damage. |
 | Smart control | Buy **Design Envelope** or **BMS panel** (§7). |
 
 Mix in each roll **[gap]**: about two pipe dice for every upgrade die (exact counts in §8).
@@ -99,11 +111,10 @@ the affinity laws for speed (flow ∝ Hz, head ∝ Hz²).
 - **Power (kW)** = flow (l/s) × head (kPa) ÷ efficiency ÷ 1000. (l/s × kPa = W, so this is real.)
 
 **Damage [gap for the thresholds]**
-- Each pump has 100 health.
-- Running below 40 % of BEP flow, or above 120 % of BEP flow (both scaled to the current Hz), costs health
-  every second; the further out, the faster. Running near zero flow (dead-heading) costs the most.
-- At 0 health the pump stops until you take a Maintenance die. **[gap]**
-- Upgrading to a new pump resets health to 100.
+- Damage starts at 0. At 100 the pump stops until you take a Maintenance die. **[gap]**
+- Running below 40 % of BEP flow, or above 120 % of BEP flow (both scaled to the current Hz), adds damage
+  each shift; the further out, the more. Running near zero flow (dead-heading) adds the most.
+- Upgrading to a new pump resets damage to 0.
 
 ---
 
@@ -116,7 +127,7 @@ assumes it meant each player. Check.)*
 - **Energy price changes every round [gap]** (e.g. cheap / normal / peak, shown one round ahead). That gives
   the pool a purpose: fill up when it is cheap, run on your reserve when it is dear.
 - An empty pool stops the pump.
-- Usage, top-up and damage only run during your own shift (from the brief).
+- Usage, top-up and damage are only settled when you press Finished.
 
 ---
 
@@ -157,7 +168,7 @@ Semi-real, worked out instantly from the board and the sliders:
   The customer pays each player for their share of the contract flow, in proportion to what each delivers
   **[gap]**. The full-supply bonus goes to whichever player delivers the most, when the total meets the contract.
 
-**Payment per shift [gap]**
+**Payment per shift (when you press Finished) [gap]**
 - Pay rate × flow delivered, up to the contract flow. Flow over the contract earns nothing.
 - Full-supply bonus: +50 % if the contract is fully met (≥ 95 %).
 
@@ -174,20 +185,15 @@ Semi-real, worked out instantly from the board and the sliders:
 
 ## 10. Netlify fit
 
-This matches how Pipes & Ladders already works, using the same kind of server function and Netlify Blobs:
-- Only the active player's device changes the game. It saves its actions (die picked, where it went,
-  slider settings) as the shift runs.
-- Other devices check about once a second and replay those actions. Every device runs the same hydraulics,
-  so only actions travel, not the flow results.
-- 15-second shifts with a 1-second check rate feel live enough for watching. No extra live-connection
-  service is needed.
+Turn based, so it works exactly like Pipes & Ladders: one server function plus Netlify Blobs, devices checking
+every second or two. Only the active player's device writes. It saves the turn's actions (die, where it went,
+settings) when Finished is pressed; every device runs the same hydraulics, so only actions travel.
 
 ---
 
 ## 11. Open questions to settle by play-testing
 
-1. Is a 15-second shift right? Too short to set sliders, or too long to wait through?
-2. Does the fixed-speed pump earn too little to ever catch up? (Maybe a cheaper first upgrade.)
-3. Should players be allowed to cut or block rivals deliberately, or should there be a "crossover" pipe face?
-4. 6 rounds: enough for 4300 → Tango to happen in most games?
-5. Do networks need loops, or are branches (tees) enough? (Branches only is much simpler to solve and explain.)
+1. Does the fixed-speed pump earn too little to ever catch up? (Maybe a cheaper first upgrade.)
+2. 6 rounds: enough for 4300 → Tango to happen in most games?
+3. What does damage look like as a pool (e.g. red tokens, a gauge)?
+4. Can a player cross their own network (assumed no)?
