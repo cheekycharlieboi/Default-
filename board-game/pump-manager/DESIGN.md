@@ -11,7 +11,8 @@ to tune by playing.
 (in their own colour) out to customers around the edge. Players take turns in order, each choosing one die
 from a shared pool: pipe dice extend networks, upgrade dice improve pipes, pumps and controls. After each turn
 the player's network runs for one shift: customers pay credits for their flow, the pump burns energy, and a
-pump run far from its best flow loses damage tokens. Most credits at the end wins.
+pump run far from its best flow loses damage tokens. **The first player to reach the credit target (100, 150 or
+200, chosen at the start) wins.**
 
 ---
 
@@ -19,14 +20,17 @@ pump run far from its best flow loses damage tokens. Most credits at the end win
 
 - Board and customers by player count:
 
-  | Players | Board | Customers | Rounds |
-  |---|---|---|---|
-  | solo | 9 × 9 | 4 | 24 |
-  | 2 | 9 × 9 | 4 | 20 |
-  | 3 | 11 × 11 | 5 | 20 |
-  | 4 | 13 × 13 | 6 | 20 |
+  | Players | Board | Customers |
+  |---|---|---|
+  | solo | 9 × 9 | 4 |
+  | 2 | 9 × 9 | 5 |
+  | 3 | 11 × 11 | 7 |
+  | 4 | 13 × 13 | 9 |
 
-- Customers are spread evenly round the edge (not on corners).
+- Customers start in small groups (one space apart inside a group), with the groups spread round the edge, so
+  there is room for every pump.
+- No fixed number of rounds: the game ends when someone reaches the credit target (a safety stop ends it after
+  80 rounds, highest credits winning).
 - Each player chooses a spot on the edge for their pump. There must be **at least three spaces** round the
   edge between a pump and any customer (a corner counts as a space).
 - Each player starts with 20 credits, 15 energy, 100 damage tokens and the small end suction pump.
@@ -62,7 +66,7 @@ updates it straight away.
 The pool holds:
 - **Pipe dice** (white): 2 per player + 1 (3 in solo). Faces: straight, straight, bend, bend, tee, 2× straight.
 - **Pipework upgrade die** (white, like the pipe dice): large pipe, large pipe, valve, valve, +10 credits, +10 credits.
-- **Pump upgrade die** (red): new pump, new pump, BMS panel, BMS panel, Design Envelope pump controller ×2.
+- **Pump upgrade die** (red): maintenance ×2, pump upgrade ×2, pump manager ×1, BMS panel ×1.
 
 **Fresh dice:** when the red pump upgrade die is the only one left (or none are left), all the dice are rolled
 again. So the pipework upgrade die is always taken by someone before a re-roll.
@@ -72,9 +76,10 @@ again. So the pipework upgrade die is always taken by someone before a re-roll.
 | Large pipe | Swap up to 2 of your small sections for large. |
 | Valve | Fit a control valve on one of your sections. |
 | +10 credits | Take 10 credits. |
-| New pump | Buy your next pump (4300: 40 credits, Tango: 100). Resets damage tokens to 100. |
+| Maintenance | +40 damage tokens (up to 100). |
+| Pump upgrade | Buy your next pump (4300: 40 credits, Tango: 100). Resets damage tokens to 100. |
+| Pump manager | Buy for 30 credits: sets your pump speed (and Tango motors) for you. Variable speed pumps only. |
 | BMS panel | Buy for 30 credits: sets your valves for you. |
-| Design Envelope | Buy for 30 credits: sets your pump speed (and Tango motors) for you. Variable speed pumps only. |
 
 Taking a die you can't afford, or don't want, still uses your turn (and keeps it from others).
 
@@ -109,8 +114,9 @@ duration.
 - **Duration:** every new contract (including those at the start) lasts **4 to 8 rounds**, never fewer than 4.
 - **When a contract ends:** the customer closes; the pipes in the three squares in front of the old site (the
   square in front and one either side along the edge) are cleared, which can cut networks; the customer reopens
-  somewhere else on the edge (at least three spaces from any pump) with a new contract.
-- Contracts grow through the game: flow up to about double, rates up to about +50 % by the last round.
+  anywhere else on the edge with a new contract, even right next to another customer (only not on a pump's
+  square or another customer's square).
+- Contracts grow as the rounds go by: flow about double and rates about +50 % by round 20, and a little more after.
 
 ---
 
@@ -131,7 +137,7 @@ peaks at the best efficiency point (BEP).
 - **Power** = motor losses + flow × head ÷ efficiency.
 - **Damage:** running below the lowest efficiency line (either side of best efficiency) loses damage tokens
   each shift: 4, rising to 20 at zero flow. At 0 tokens you are out; your pipes become free to claim.
-- A new pump resets damage tokens to 100. (There is no maintenance die.)
+- A new pump resets damage tokens to 100; a maintenance face gives back 40.
 
 ---
 
@@ -171,6 +177,6 @@ the same hydraulics, so only actions travel. (Not built yet: the draft is pass-t
 ## 11. Open questions
 
 1. Are spills too punishing (an open end can take all the pump's flow)?
-2. Is 20 rounds the right length?
+2. Is 150 credits a good default target?
 3. Should a rival in solo ever take the red die?
 4. Should the starting money, energy and prices change now there is a +10 credits face?

@@ -77,15 +77,17 @@ details summary{cursor:pointer}
     <h3>players (pass the phone)</h3>
     <div class="row" id="npBtns"></div>
     <div id="names" style="margin-top:8px"></div>
+    <h3 style="margin-top:10px">first to reach</h3>
+    <div class="row" id="tgtBtns"></div>
     <div style="margin-top:10px"><button class="main" id="startBtn">start game</button></div>
   </div>
   <div class="panel hint">
     <details open><summary>how to play</summary>
     <p>first, each player picks a spot on the edge for their pump, with at least three spaces between it and any customer.</p>
-    <p>players take turns in order; a round is one turn each. each turn: <b>choose a die</b>, <b>play it</b>, <b>adjust</b> your pump, valves and energy top-up, then press <b>finished</b>. your network then runs for one shift. the figure under each pool shows how it would change if you pressed finished now.</p>
+    <p>the first player to reach the credit target wins. players take turns in order; a round is one turn each. each turn: <b>choose a die</b>, <b>play it</b>, <b>adjust</b> your pump, valves and energy top-up, then press <b>finished</b>. your network then runs for one shift. the figure under each pool shows how it would change if you pressed finished now.</p>
     <p>customers pay <span class="coin">A</span> per l/s up to their contract, plus a bonus for full supply. your pump burns <span class="cube"></span> energy. an open pipe end on the board spills water while the pump runs: close a valve upstream of it to stop it. a pipe end pointing off the edge of the board is capped.</p>
     <p>you start with 100 <span class="tok"></span> damage tokens. running your pump far from its best flow loses them. at 0 you are out. a new pump resets them to 100.</p>
-    <p>dice: pipe dice, a white pipework upgrade die (large pipe, valve, +10 credits) and a red pump upgrade die (new pump, bms panel, design envelope pump controller). when only the red die is left, all the dice are rolled fresh.</p>
+    <p>dice: pipe dice, a white pipework upgrade die (large pipe, valve, +10 credits) and a red pump upgrade die (2 maintenance, 2 pump upgrade, pump manager, bms panel). maintenance gives back 40 damage tokens. when only the red die is left, all the dice are rolled fresh.</p>
     <p>pipes join your own network, no loops. a bend can be stacked on a straight (or a straight on a bend) to make a tee. two players may cross at right angles; side by side only in the square in front of a customer.</p>
     <p>contracts last at least 4 rounds: the customer moves, a bigger contract appears, and the pipes in the three squares in front of the old site are cleared. pieces cut off from a pump belong to no one: anyone can join to them and claim them.</p>
     <p>solo: after each of your picks a rival takes a random die.</p>
@@ -140,13 +142,15 @@ const LIFE = 100;                        // damage tokens at the start and after
 const PRICES = [{ name: 'cheap', p: .5 }, { name: 'normal', p: 1 }, { name: 'peak', p: 1.5 }];
 const PIPE_FACES = ['S', 'S', 'B', 'B', 'T', 'SS'];
 const WORK_FACES = ['large', 'large', 'valve', 'valve', 'cash', 'cash'];   // pipework upgrade die (same colour as pipe dice)
-const PUMP_FACES = ['pump', 'pump', 'bms', 'bms', 'de', 'de'];            // pump upgrade die (red)
-const SMART_COST = 30, CASH = 10, BONUS = .5;
+const PUMP_FACES = ['maint', 'maint', 'pump', 'pump', 'de', 'bms'];       // pump upgrade die (red); 'de' is the pump manager
+const SMART_COST = 30, CASH = 10, BONUS = .5, MAINT = 40;
+const TARGETS = [100, 150, 200];
 const GAP = 4;            // ring steps between a pump and a customer: 3 empty spaces between them
 // a round is one turn each
-const SETUP = { 1: { n: 9, cust: 4, rounds: 24 }, 2: { n: 9, cust: 4, rounds: 20 }, 3: { n: 11, cust: 5, rounds: 20 }, 4: { n: 13, cust: 6, rounds: 20 } };
+const SETUP = { 1: { n: 9, cust: 4 }, 2: { n: 9, cust: 5 }, 3: { n: 11, cust: 7 }, 4: { n: 13, cust: 9 } };
+const MAX_ROUNDS = 80;    // safety stop if nobody reaches the target
 const CUST_NAMES = ['unit 401', 'hospital', 'data centre', 'school', 'hotel', 'office tower', 'factory', 'leisure centre', 'university', 'airport', 'mall', 'stadium', 'lab', 'brewery', 'library', 'cinema', 'pool', 'depot', 'hall', 'clinic'];
-const UP_LABEL = { pump: 'pump upgrade', large: 'large pipe', valve: 'valve', cash: '+' + CASH + ' credits', bms: 'bms panel', de: 'pump controller' };
+const UP_LABEL = { pump: 'pump upgrade', large: 'large pipe', valve: 'valve', cash: '+' + CASH + ' credits', bms: 'bms panel', de: 'pump manager', maint: 'maintenance' };
 const r1 = v => Math.round(v * 10) / 10;
 const fmt0 = v => (Math.abs(v) < .05 ? '0' : (v > 0 ? '+' : '−') + Math.abs(r1(v)));
 const rnd = n => Math.floor(Math.random() * n);
@@ -191,6 +195,16 @@ function ringPos(s) {
   if (ry === n) return 2 * (n + 1) + (n - rx);
   return 3 * (n + 1) + (n - ry);
 }
+// the slot at a ring position (null on the four outer corners)
+function slotAt(pos) {
+  const n = G.n, L = 4 * (n + 1); pos = ((pos % L) + L) % L;
+  let rx, ry;
+  if (pos <= n + 1) { rx = pos - 1; ry = -1; }
+  else if (pos <= 2 * (n + 1)) { rx = n; ry = pos - (n + 1) - 1; }
+  else if (pos <= 3 * (n + 1)) { ry = n; rx = n - (pos - 2 * (n + 1)); }
+  else { rx = -1; ry = n - (pos - 3 * (n + 1)); }
+  return ringSlot(rx, ry);
+}
 function ringDist(a, b) { const L = 4 * (G.n + 1), d = Math.abs(ringPos(a) - ringPos(b)); return Math.min(d, L - d); }
 const adjSlot = (a, b) => sameCell(a, b) || (a.dir === b.dir && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1);
 function buildExt() {
@@ -215,7 +229,7 @@ function custSlotOk(s, skip) {
 function newContract(slot, round, first) {
   const used = new Set(G.customers.filter(Boolean).map(c => c.name));
   const names = CUST_NAMES.filter(n => !used.has(n));
-  const prog = round / G.rounds, grow = 1 + prog;
+  const prog = Math.min(1.5, round / 20), grow = 1 + prog;
   return {
     name: names[rnd(names.length)] || 'site', x: slot.x, y: slot.y, dir: slot.dir,
     contract: Math.min(24, Math.round((3 + rnd(6)) * grow)),
@@ -233,7 +247,9 @@ function expireContracts() {
     // clear the three squares in front of the old site
     const along = c.dir % 2 === 0 ? [1, 0] : [0, 1];
     for (const k of [-1, 0, 1]) { const x = c.x + along[0] * k, y = c.y + along[1] * k; if (inB(x, y)) cell(x, y).length = 0; }
-    const free = allSlots().filter(s => custSlotOk(s, i) && !sameCell(s, c));
+    const free = allSlots().filter(s => !sameCell(s, c)
+      && !G.players.some(p => p.slot && sameCell(p.slot, s))
+      && !G.customers.some((o, j) => j !== i && sameCell(o, s)));
     const s = free.length ? free[rnd(free.length)] : c;
     const old = c.name;
     G.customers[i] = null;
@@ -247,24 +263,37 @@ function expireContracts() {
 }
 
 // ---------- new game ----------
-function newGame(np, names) {
+function newGame(np, names, target) {
   const S = SETUP[np], n = S.n;
-  G = { np, n, rounds: S.rounds, round: 0, seat: 0, pool: [], nextId: 1, phase: 'start', placing: 0, over: false };
+  G = { np, n, target, round: 0, seat: 0, pool: [], nextId: 1, phase: 'start', placing: 0, over: false };
   G.cells = Array.from({ length: n * n }, () => []);
   G.players = Array.from({ length: np }, (_, i) => ({
     name: names[i] || ('player ' + (i + 1)), color: COLORS[i], slot: null, out: false,
     tier: 0, hz: 60, motors: 1, on: false, energy: 15, credits: 20, life: LIFE, topup: 2, de: false, bms: false,
   }));
-  // customers spread evenly round the edge
-  G.customers = [];
-  const slots = allSlots(), k = S.cust, off = rnd(slots.length);
-  for (let j = 0; j < k; j++) {
-    for (let t = 0; t < slots.length; t++) {
-      const s = slots[(Math.floor(j * slots.length / k) + off + t) % slots.length];
-      if (custSlotOk(s, -1)) { G.customers.push(null); G.customers[G.customers.length - 1] = newContract(s, 0, true); break; }
-    }
+  // customers in small groups (one space apart inside a group), groups spread round the edge,
+  // leaving room between groups for pumps three spaces from any customer
+  const L = 4 * (n + 1), groups = np + 1;
+  for (let tries = 0; tries < 400; tries++) {
+    G.customers = [];
+    const sizes = Array.from({ length: groups }, (_, g) => Math.floor(S.cust / groups) + (g < S.cust % groups ? 1 : 0));
+    const off = rnd(L);
+    let ok = true;
+    sizes.forEach((m, g) => {
+      const base = off + Math.floor(g * L / groups) + rnd(2);
+      for (let j = 0; j < m && ok; j++) {
+        const s = slotAt(base + 2 * j);
+        if (!s || G.customers.some(c => sameCell(c, s))) { ok = false; break; }
+        G.customers.push(newContract(s, 0, true));
+      }
+    });
+    if (!ok) continue;
+    buildExt();
+    // every player must still be able to find a spot
+    const spots = allSlots().filter(s => pumpSlotOk(s, -1));
+    if (spots.length >= np + 2) break;
   }
-  G.prices = Array.from({ length: S.rounds + 1 }, () => rnd(3));
+  G.prices = [rnd(3), rnd(3)];
   buildExt(); reown();
 }
 // roll every die: pipe dice, the pipework upgrade die and the pump upgrade die
@@ -461,7 +490,7 @@ function solve(p) {
 }
 // one shift for player p, given everyone's current settings
 function shiftFor(p, sols) {
-  const pl = G.players[p], sol = sols[p], price = PRICES[G.prices[G.round]].p;
+  const pl = G.players[p], sol = sols[p], price = PRICES[priceIdx(G.round)].p;
   let used = sol.running ? sol.kW * SHIFT_H : 0;
   const avail = pl.energy + pl.topup, f = used > 0 ? Math.min(1, avail / used) : 1;
   used *= f;
@@ -508,7 +537,7 @@ function bmsTune(p) {
 function deTune(p) {
   const pl = G.players[p], P = PUMPS[pl.tier];
   if (P.fixed || !pl.on) return;
-  const price = PRICES[G.prices[G.round]].p;
+  const price = PRICES[priceIdx(G.round)].p;
   const sols = allSols();
   let best = null;
   for (let m = 1; m <= P.motors; m++) for (let hz = 25; hz <= 60; hz += 2.5) {
@@ -527,6 +556,7 @@ function autoTune(p) {
 }
 
 // ---------- turn flow ----------
+const priceIdx = r => { while (G.prices.length <= r + 1) G.prices.push(rnd(3)); return G.prices[r]; };
 const freshTurn = snap => ({ die: null, pieces: [], tents: [], mode: null, largeLeft: 0, snap });
 function beginTurn(msgs = []) {
   T = freshTurn(JSON.stringify(G));
@@ -554,6 +584,7 @@ function pickDie(i) {
   else if (d.face === 'large') { T.mode = 'large'; T.largeLeft = 2; }
   else if (d.face === 'valve') T.mode = 'valve';
   else if (d.face === 'cash') pl.credits = r1(pl.credits + CASH);
+  else if (d.face === 'maint') pl.life = Math.min(LIFE, pl.life + MAINT);
   else T.mode = d.face;   // pump, bms, de: buy or not in the action panel
   renderAll();
 }
@@ -643,6 +674,7 @@ function finish() {
   G.cells.forEach(c => c.forEach(q => { delete q.tent; }));
   reown();
   if (G.players.every(q => q.out)) return gameOver();
+  if (pl.credits >= G.target) return gameOver(pl);
   if (G.np === 1) {     // solo: the rival takes one of the other dice
     const pick = G.pool.map((d, i) => i).filter(i => G.pool[i].kind !== 'pumpup');
     if (pick.length) G.pool.splice(pick[rnd(pick.length)], 1);
@@ -653,18 +685,18 @@ function finish() {
   do { next = (next + 1) % G.np; if (next === 0) wrapped = true; } while (G.players[next].out);
   if (wrapped || G.np === 1) {
     G.round++;
-    if (G.round >= G.rounds) return gameOver();
+    if (G.round >= MAX_ROUNDS) return gameOver();
     msgs.push(...expireContracts());
   }
   G.seat = next;
   beginTurn(msgs);
 }
-function gameOver() {
-  G.over = true; G.round = G.rounds - 1;
+function gameOver(winner) {
+  G.over = true;
   T = freshTurn(null);
   renderAll();
   const rank = G.players.slice().sort((a, b) => (a.out - b.out) || b.credits - a.credits || b.life - a.life);
-  overlay(`<h2>game over</h2><table><tr><th></th><th>player</th><th>credits</th><th>damage tokens</th></tr>
+  overlay(`<h2>${winner ? `<span class="swatch" style="background:${winner.color}"></span> ${winner.name} reached ${G.target} credits!` : 'game over'}</h2><table><tr><th></th><th>player</th><th>credits</th><th>damage tokens</th></tr>
     ${rank.map((p, i) => `<tr><td>${i + 1}</td><td><span class="swatch" style="background:${p.color}"></span> ${p.name}${p.out ? ' (out)' : ''}</td><td>${p.credits}</td><td>${p.life}</td></tr>`).join('')}</table>
     <p><button class="main" onclick="toMenu()">back to menu</button> <button onclick="closeOverlay()">look at board</button></p>`);
 }
@@ -698,8 +730,8 @@ function renderAll() {
 // recalculate after a slider moves, without rebuilding the sliders
 function refresh() { calc(); renderPools(); renderTables(); updateControlValues(); drawBoard(); drawChart(); }
 function renderTop() {
-  const pr = PRICES[G.prices[G.round]], nx = PRICES[G.prices[Math.min(G.round + 1, G.rounds)]];
-  $('#top').innerHTML = `<span>round ${G.round + 1}/${G.rounds}</span>
+  const pr = PRICES[priceIdx(G.round)], nx = PRICES[priceIdx(G.round + 1)];
+  $('#top').innerHTML = `<span>round ${G.round + 1} · first to ${G.target}<span class="coin" style="width:16px;height:16px;font-size:10px">A</span></span>
     <span>energy: <b>${pr.name}</b> ${pr.p}<span class="coin" style="width:16px;height:16px;font-size:10px">A</span>/cube <span class="muted">(next: ${nx.name})</span></span>
     <span class="who"><span class="swatch" style="background:${cur().color}"></span>${cur().name}</span>
     <button class="small" onclick="askMenu()">menu</button>`;
@@ -748,10 +780,11 @@ function renderAction() {
     h = nx ? `<button class="main" onclick="buyPump()" ${pl.credits < nx.cost ? 'disabled' : ''}>buy ${nx.name} for ${nx.cost} credits</button> <button onclick="T.mode=null;renderAll()">don't buy</button>
       <div class="muted">a new pump resets your damage tokens to ${LIFE}.</div>` : 'you already have the top pump.';
   } else if (T.mode === 'de' || T.mode === 'bms') {
-    const w = T.mode, name = w === 'de' ? 'design envelope pump controller' : 'bms panel';
+    const w = T.mode, name = w === 'de' ? 'pump manager' : 'bms panel';
     h = pl[w] ? `you already have the ${name}.` : `<button class="main" onclick="buySmart('${w}')" ${pl.credits < SMART_COST ? 'disabled' : ''}>buy ${name} for ${SMART_COST} credits</button> <button onclick="T.mode=null;renderAll()">don't buy</button>
       <div class="muted">${w === 'de' ? 'sets your pump speed for you (variable speed pumps only).' : 'sets your valves for you, closing any that only feed open ends.'}</div>`;
   } else if (T.die.face === 'cash') h = `+${CASH} credits. adjust and press finished.`;
+  else if (T.die.face === 'maint') h = `maintenance: +${MAINT} damage tokens (up to ${LIFE}). adjust and press finished.`;
   else h = '3. adjust, then press finished.';
   $('#action').innerHTML = h;
 }
@@ -760,7 +793,7 @@ function renderControls() {
   if (G.phase !== 'play') { $('#controls').innerHTML = '<span class="muted">pump settings appear once everyone has placed their pump.</span>'; return; }
   const p = curIdx(), pl = cur(), P = PUMPS[pl.tier];
   const valves = ownPieces(p).filter(o => o.q.valve != null);
-  let h = `<div class="row"><b class="grow">${P.name}${pl.de ? ' + design envelope' : ''}${pl.bms ? ' + bms' : ''}</b>
+  let h = `<div class="row"><b class="grow">${P.name}${pl.de ? ' + pump manager' : ''}${pl.bms ? ' + bms' : ''}</b>
     <button id="onBtn" class="${pl.on ? 'on' : ''}" ${pl.out ? 'disabled' : ''}>${pl.on ? 'pump on' : 'pump off'}</button></div>`;
   if (pl.out) h += `<div class="down">out of the game.</div>`;
   if (!P.fixed) h += `<div class="ctl"><span>speed</span><input type="range" id="hz" min="25" max="60" step="0.5" ${pl.de ? 'disabled' : ''}><span id="hzv"></span></div>`;
@@ -787,7 +820,7 @@ function updateControlValues() {
   const pl = cur(), P = PUMPS[pl.tier];
   if (!P.fixed && $('#hz')) { $('#hz').value = pl.hz; $('#hzv').textContent = pl.hz + ' hz'; }
   if (P.motors > 1 && $('#m1')) { $('#m1').className = 'small' + (pl.motors === 1 ? ' on' : ''); $('#m2').className = 'small' + (pl.motors === 2 ? ' on' : ''); }
-  if ($('#topup')) { $('#topup').value = pl.topup; $('#topv').textContent = '+' + pl.topup + ' (' + r1(pl.topup * PRICES[G.prices[G.round]].p) + ')'; }
+  if ($('#topup')) { $('#topup').value = pl.topup; $('#topv').textContent = '+' + pl.topup + ' (' + r1(pl.topup * PRICES[priceIdx(G.round)].p) + ')'; }
   document.querySelectorAll('.vs').forEach(el => {
     const pc = G.cells.flat().find(q => q.id === +el.dataset.id);
     el.value = Math.round(pc.valve * 100);
@@ -814,7 +847,7 @@ function renderTables() {
   $('#custs').innerHTML = h;
   let o = `<tr><th>player</th><th>credits</th><th>energy</th><th>damage tokens</th><th>pump</th></tr>`;
   G.players.forEach((pl, i) => {
-    o += `<tr${i === p ? ' style="background:#fff"' : ''}><td><span class="swatch" style="background:${pl.color}"></span> ${pl.name}${pl.out ? ' (out)' : ''}</td><td>${pl.credits}</td><td>${pl.energy}</td><td>${pl.life}</td><td>${PUMPS[pl.tier].short}${pl.de ? '+de' : ''}${pl.bms ? '+bms' : ''}</td></tr>`;
+    o += `<tr${i === p ? ' style="background:#fff"' : ''}><td><span class="swatch" style="background:${pl.color}"></span> ${pl.name}${pl.out ? ' (out)' : ''}</td><td>${pl.credits}</td><td>${pl.energy}</td><td>${pl.life}</td><td>${PUMPS[pl.tier].short}${pl.de ? '+pm' : ''}${pl.bms ? '+bms' : ''}</td></tr>`;
   });
   $('#others').innerHTML = o;
 }
@@ -1004,14 +1037,17 @@ function drawChart() {
 }
 
 // ---------- setup screen ----------
+let tgtChoice = 150;
 function renderSetup() {
+  $('#tgtBtns').innerHTML = TARGETS.map(t => `<button class="${t === tgtChoice ? 'on' : ''}" data-t="${t}">${t} credits</button>`).join('');
+  $('#tgtBtns').querySelectorAll('button').forEach(b => b.onclick = () => { tgtChoice = +b.dataset.t; renderSetup(); });
   $('#npBtns').innerHTML = [1, 2, 3, 4].map(n => `<button class="${n === npChoice ? 'on' : ''}" data-n="${n}">${n === 1 ? 'solo' : n}</button>`).join('');
   $('#npBtns').querySelectorAll('button').forEach(b => b.onclick = () => { npChoice = +b.dataset.n; renderSetup(); });
   $('#names').innerHTML = Array.from({ length: npChoice }, (_, i) => `<div class="row" style="margin:3px 0"><span class="swatch" style="background:${COLORS[i]}"></span><input id="nm${i}" placeholder="player ${i + 1}" maxlength="14" style="border:2px solid var(--ink);border-radius:8px;padding:4px 8px;background:#fff;font-size:16px"></div>`).join('');
 }
 $('#startBtn').onclick = () => {
   const names = Array.from({ length: npChoice }, (_, i) => $('#nm' + i).value.trim());
-  newGame(npChoice, names);
+  newGame(npChoice, names, tgtChoice);
   $('#setup').style.display = 'none'; $('#game').style.display = ''; $('#bar').style.display = '';
   beginPlacing();
 };
