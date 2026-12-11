@@ -4,42 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Armstrong – Pump Manager The Game (2D draft)</title>
-<meta name="claude:search" content="A turn-based pipe-network board game draft for 1 to 4 players on one device. Players draft dice to lay pipes from their pump to customers around a grid, then tune pump speed, valves and energy top-up while watching a pump curve with duty point, system curve and efficiency zones. Hand-drawn style on cream paper, like a tabletop strategy game about pumps and water flow.">
+<meta name="claude:search" content="A turn-based pipe-network board game draft for 1 to 4 players on one device. Players place their pump on the board edge, draft dice to lay and stack pipes out to customers whose contracts move around, and tune pump speed, valves and energy top-up while watching a pump curve with duty point, system curve and efficiency lines. Hand-drawn style on cream paper, like a tabletop strategy game about pumps and water flow.">
 <style>
 @font-face{font-family:'Gochi Hand';src:url(gochi-hand.woff2) format('woff2');font-display:swap}
-:root{--red:#c41a26;--paper:#f5f1e8;--ink:#2a2826;--muted:#6e6860;--panel:rgba(255,252,245,.92);--ok:#2f8f4e;--bad:#d9342b;--accent:#b8860b;--blue:#2f6fd0;
+:root{--red:#c41a26;--paper:#f5f1e8;--ink:#2a2826;--muted:#6e6860;--panel:rgba(255,252,245,.92);--ok:#2f8f4e;--bad:#d9342b;--amber:#c98a0b;--accent:#b8860b;
   --hand:'Gochi Hand','Comic Sans MS','Chalkboard SE',cursive}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--hand);font-size:17px;text-transform:lowercase}
 button,input,select{font:inherit;text-transform:inherit;color:inherit}
-button{background:#fff;border:2px solid var(--ink);border-radius:10px 12px 9px 11px;padding:6px 12px;cursor:pointer}
+button{background:#fff;border:2px solid var(--ink);border-radius:10px 12px 9px 11px;padding:6px 12px;cursor:pointer;min-height:40px}
 button:disabled{opacity:.4;cursor:default}
 button.main{background:var(--red);border-color:var(--red);color:#fff}
 button.on{background:var(--ink);color:#fff}
+button.small{min-height:32px;padding:2px 10px;font-size:15px}
 h1,h2,h3{font-weight:400;margin:.2em 0}
 .wrap{max-width:560px;margin:0 auto;padding:8px 10px 90px}
 .panel{background:var(--panel);border:2px solid var(--ink);border-radius:14px 10px 13px 11px;padding:8px 10px;margin:8px 0}
 .muted{color:var(--muted)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .grow{flex:1}
-#top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#top{display:flex;justify-content:space-between;align-items:center;gap:4px 10px;flex-wrap:wrap}
 .who{display:inline-flex;align-items:center;gap:6px}
-.swatch{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--ink)}
-/* pools */
+.swatch{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);vertical-align:-2px}
 #pools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .pool{text-align:center;background:#fff;border:2px solid var(--ink);border-radius:12px 9px 12px 10px;padding:6px 2px}
 .pool .n{font-size:28px;line-height:1;display:flex;align-items:center;justify-content:center;gap:6px}
 .pool .d{font-size:18px}
 .pool .l{font-size:13px;color:var(--muted)}
 .up{color:var(--ok)}.down{color:var(--bad)}.zero{color:var(--muted)}
+.rg{color:var(--ok)}.ra{color:var(--amber)}.rr{color:var(--bad)}
 .coin{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;
   background:radial-gradient(circle at 35% 30%,#ffe9a0,#e0b33a 55%,#a87a12);border:1.5px solid #7a5608;
   font:700 14px Georgia,serif;color:#6b4a05;text-transform:none}
 .cube{display:inline-block;width:20px;height:20px;background:linear-gradient(135deg,#7fb0ff,#2f6fd0 60%,#1d4c99);border:1.5px solid #173d7a;border-radius:3px}
 .tok{display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a8a,#d9342b 55%,#8a1414);border:1.5px solid #6d0f0f}
-/* board */
 #board,#chart{display:block;width:100%;touch-action:manipulation}
-/* dice */
 #dice{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .die{width:52px;height:52px;border:2px solid var(--ink);border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;
   flex-direction:column;font-size:12px;line-height:1;padding:2px;cursor:pointer}
@@ -47,13 +46,13 @@ h1,h2,h3{font-weight:400;margin:.2em 0}
 .die.sel{outline:3px solid var(--accent);outline-offset:2px}
 .die svg{width:34px;height:34px}
 .die b{font-weight:400;font-size:13px}
-/* controls */
-.ctl{display:grid;grid-template-columns:90px 1fr 64px;gap:6px;align-items:center;margin:4px 0}
+.ctl{display:grid;grid-template-columns:84px 1fr 78px;gap:6px;align-items:center;margin:6px 0}
 .ctl input[type=range]{width:100%}
-table{border-collapse:collapse;width:100%;font-size:15px}
-td,th{padding:2px 4px;text-align:left;font-weight:400;border-bottom:1px dashed #cfc6b4}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:-4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:2px 3px;text-align:left;font-weight:400;border-bottom:1px dashed #cfc6b4;vertical-align:top}
 th{color:var(--muted)}
-#bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:2px solid var(--ink);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:2px solid var(--ink);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
 #bar .row{max-width:560px;margin:0 auto}
 #bar button{padding:10px 14px}
 #overlay{position:fixed;inset:0;background:rgba(42,40,38,.55);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
@@ -82,10 +81,12 @@ details summary{cursor:pointer}
   </div>
   <div class="panel hint">
     <details open><summary>how to play</summary>
-    <p>build pipes from your pump to customers on the edge of the board. each turn: <b>choose a die</b>, <b>play it</b>, <b>adjust</b> your pump, valves and energy top-up, then press <b>finished</b>. your network then runs for one shift.</p>
-    <p>the figure under each pool shows how it would change if you pressed finished now. try settings and watch them change.</p>
-    <p>customers pay <span class="coin">A</span> for flow up to their contract, plus a bonus for full supply. your pump burns <span class="cube"></span> energy. running far from its best flow adds <span class="tok"></span> damage; at 100 it stops.</p>
-    <p>pipes: join to your own network; no loops; two players may cross at right angles; side by side only in the square in front of a customer.</p>
+    <p>first, each player picks a spot on the edge for their pump (not right next to a customer).</p>
+    <p>each turn: <b>choose a die</b>, <b>play it</b>, <b>adjust</b> your pump, valves and energy top-up, then press <b>finished</b>. your network then runs for one shift. the figure under each pool shows how it would change if you pressed finished now.</p>
+    <p>customers pay <span class="coin">A</span> per l/s up to their contract, plus a bonus for full supply. your pump burns <span class="cube"></span> energy. an open pipe end spills water while the pump runs: close a valve upstream of it to stop it.</p>
+    <p>you start with 100 <span class="tok"></span> damage tokens. running your pump far from its best flow loses them. at 0 you are out. a new pump resets them to 100.</p>
+    <p>pipes join your own network, no loops. a bend can be stacked on a straight (or a straight on a bend) to make a tee. two players may cross at right angles; side by side only in the square in front of a customer.</p>
+    <p>contracts end after a few rounds: the customer moves, a bigger contract appears, and the pipes in the three squares in front of the old site are cleared. pieces cut off from a pump belong to no one: anyone can join to them and claim them.</p>
     <p>solo: after each of your picks a rival takes a random die.</p>
     </details>
   </div>
@@ -122,7 +123,7 @@ const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], OPP = d => (d + 2) % 4;   // direc
 const SHAPE = { S: [0, 2], B: [0, 1], T: [0, 1, 3] };
 const ROTS = { S: 2, B: 4, T: 4 };
 const openings = (shape, rot) => SHAPE[shape].map(d => (d + rot) % 4);
-const COLORS = ['#c41a26', '#1f5fbf', '#2f8f4e', '#d9822b'];
+const COLORS = ['#c41a26', '#1f5fbf', '#2f8f4e', '#d9822b'], NEUTRAL = '#9a948a';
 const PUMPS = [
   { name: 'small end suction', short: 'es', fixed: true, H0: 300, a: 3.0, qbep: 6, eta: .55, idle: .3, motors: 1, cost: 0 },
   { name: '4300 vs + inverter', short: '43', fixed: false, H0: 450, a: 0.9, qbep: 14, eta: .70, idle: .6, motors: 1, cost: 40 },
@@ -130,77 +131,127 @@ const PUMPS = [
 ];
 const R_SMALL = 0.35, R_LARGE = 0.06;   // kPa per (l/s)² per section
 const DPC = 40;                          // kPa above a customer's minimum for its contract flow
+const LEAK = 1.0;                        // open pipe end: l/s per √kPa
 const HMAX = 800, NH = 121, HSTEP = HMAX / (NH - 1);
 const SHIFT_H = 1;                       // energy cubes per kW per shift
+const LIFE = 100;                        // damage tokens at the start and after a new pump
 const PRICES = [{ name: 'cheap', p: .5 }, { name: 'normal', p: 1 }, { name: 'peak', p: 1.5 }];
 const PIPE_FACES = ['S', 'S', 'B', 'B', 'T', 'SS'];
 const UP_FACES = ['pump', 'large', 'large', 'valve', 'maint', 'smart'];
 const SMART_COST = 30, MAINT = 40, BONUS = .5;
 const SETUP = { 1: { n: 9, cust: 4, rounds: 8 }, 2: { n: 9, cust: 5, rounds: 6 }, 3: { n: 11, cust: 7, rounds: 6 }, 4: { n: 13, cust: 9, rounds: 6 } };
-const SIDES_FOR = { 1: [2], 2: [2, 0], 3: [2, 3, 1], 4: [2, 3, 0, 1] };
-const CUST_NAMES = ['unit 401', 'hospital', 'data centre', 'school', 'hotel', 'office tower', 'factory', 'leisure centre', 'university', 'airport', 'mall', 'stadium', 'lab'];
+const CUST_NAMES = ['unit 401', 'hospital', 'data centre', 'school', 'hotel', 'office tower', 'factory', 'leisure centre', 'university', 'airport', 'mall', 'stadium', 'lab', 'brewery', 'library', 'cinema', 'pool', 'depot', 'hall', 'clinic'];
 const UP_LABEL = { pump: 'pump up', large: 'large pipe', valve: 'valve', maint: 'maint', smart: 'smart' };
 const r1 = v => Math.round(v * 10) / 10;
 const fmt = v => (Math.abs(v) < .05 ? '0' : (v > 0 ? '+' : '−') + Math.abs(r1(v)));
 const rnd = n => Math.floor(Math.random() * n);
 const colLetter = x => String.fromCharCode(65 + x);
+const sq = (x, y) => colLetter(x).toLowerCase() + (y + 1);
 
 let G = null;      // the whole game, saved as the turn snapshot
 let T = null;      // this turn: die picked, pieces to place, mode
 let EXT = new Map();
-let VIEW = null;   // latest calculations for drawing
+let FRAG = new Map();   // unowned piece id → its fragment
+let VIEW = null;
 let npChoice = 1;
 
 // ---------- board helpers ----------
 const key = (x, y, d) => x + ',' + y + ',' + d;
 const inB = (x, y) => x >= 0 && y >= 0 && x < G.n && y < G.n;
 const cell = (x, y) => G.cells[y * G.n + x];
+const allPieces = () => G.cells.flatMap((c, i) => c.map(q => ({ q, x: i % G.n, y: Math.floor(i / G.n) })));
+const ownPieces = p => allPieces().filter(o => o.q.owner === p);
+const opens = q => openings(q.shape, q.rot);
 function slotCell(side, i, n) {
   if (side === 0) return { x: i, y: 0, dir: 0 };
   if (side === 1) return { x: n - 1, y: i, dir: 1 };
   if (side === 2) return { x: n - 1 - i, y: n - 1, dir: 2 };
   return { x: 0, y: n - 1 - i, dir: 3 };
 }
+// a slot from a tap in the outer ring
+function ringSlot(x, y) {
+  const n = G.n;
+  if (x === -1 && y >= 0 && y < n) return { x: 0, y, dir: 3 };
+  if (x === n && y >= 0 && y < n) return { x: n - 1, y, dir: 1 };
+  if (y === -1 && x >= 0 && x < n) return { x, y: 0, dir: 0 };
+  if (y === n && x >= 0 && x < n) return { x, y: n - 1, dir: 2 };
+  return null;
+}
+const sameCell = (a, b) => a.x === b.x && a.y === b.y;
+const adjSlot = (a, b) => sameCell(a, b) || (a.dir === b.dir && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1);
 function buildExt() {
   EXT = new Map();
-  G.players.forEach((p, i) => EXT.set(key(p.slot.x, p.slot.y, p.slot.dir), { type: 'pump', i }));
+  G.players.forEach((p, i) => { if (p.slot) EXT.set(key(p.slot.x, p.slot.y, p.slot.dir), { type: 'pump', i }); });
   G.customers.forEach((c, i) => EXT.set(key(c.x, c.y, c.dir), { type: 'cust', i }));
 }
 const custDirs = (x, y) => [0, 1, 2, 3].filter(d => { const e = EXT.get(key(x, y, d)); return e && e.type === 'cust'; });
+function pumpSlotOk(s, me) {
+  if (G.customers.some(c => adjSlot(c, s))) return false;
+  if (G.players.some((p, i) => i !== me && p.slot && sameCell(p.slot, s))) return false;
+  return true;
+}
+function custSlotOk(s, skip) {
+  if (s.x === 0 && s.y === 0 || s.x === G.n - 1 && s.y === 0 || s.x === 0 && s.y === G.n - 1 || s.x === G.n - 1 && s.y === G.n - 1) return false;   // no corners
+  if (G.players.some(p => p.slot && adjSlot(p.slot, s))) return false;
+  if (G.customers.some((c, i) => i !== skip && (adjSlot(c, s) || sameCell(c, s)))) return false;
+  return true;
+}
+
+// ---------- contracts ----------
+function newContract(slot, round, first) {
+  const used = new Set(G.customers.filter(Boolean).map(c => c.name));
+  const names = CUST_NAMES.filter(n => !used.has(n));
+  const grow = 1 + .15 * round;
+  return {
+    name: names[rnd(names.length)] || 'site', x: slot.x, y: slot.y, dir: slot.dir,
+    contract: Math.min(24, Math.round((3 + rnd(6)) * grow)),
+    pmin: 50 + 10 * rnd(11),
+    rate: r1((.8 + Math.random() * .8) * (1 + .1 * round)),
+    left: first ? 1 + rnd(4) : 2 + rnd(3), fresh: !first,
+  };
+}
+function allSlots() { const out = []; for (let s = 0; s < 4; s++) for (let i = 0; i < G.n; i++) out.push(slotCell(s, i, G.n)); return out; }
+function expireContracts() {
+  const ended = [];
+  G.customers.forEach(c => { c.fresh = false; });
+  G.customers.forEach((c, i) => {
+    if (--c.left > 0) return;
+    // clear the three squares in front of the old site
+    const along = c.dir % 2 === 0 ? [1, 0] : [0, 1];
+    for (const k of [-1, 0, 1]) { const x = c.x + along[0] * k, y = c.y + along[1] * k; if (inB(x, y)) cell(x, y).length = 0; }
+    const free = allSlots().filter(s => custSlotOk(s, i) && !sameCell(s, c));
+    const s = free.length ? free[rnd(free.length)] : c;
+    const old = c.name;
+    G.customers[i] = null;
+    G.customers[i] = newContract(s, G.round, false);
+    G.customers[i].fresh = true;
+    ended.push(`${old} closed; ${G.customers[i].name} opened at ${colLetter(i).toLowerCase()}`);
+  });
+  buildExt();
+  reown();
+  return ended;
+}
 
 // ---------- new game ----------
 function newGame(np, names) {
-  const S = SETUP[np], n = S.n, mid = Math.floor(n / 2);
-  G = { np, n, rounds: S.rounds, round: 0, start: 0, pick: 0, pool: [], order: [], nextId: 1, log: [] };
+  const S = SETUP[np], n = S.n;
+  G = { np, n, rounds: S.rounds, round: 0, start: 0, pick: 0, pool: [], order: [], nextId: 1, phase: 'start', placing: 0, over: false };
   G.cells = Array.from({ length: n * n }, () => []);
-  G.players = SIDES_FOR[np].map((side, i) => ({
-    name: names[i] || ('player ' + (i + 1)), color: COLORS[i], side, slot: slotCell(side, mid, n),
-    tier: 0, hz: 60, motors: 1, on: false, energy: 15, credits: 20, damage: 0, topup: 2, de: false, bms: false,
+  G.players = Array.from({ length: np }, (_, i) => ({
+    name: names[i] || ('player ' + (i + 1)), color: COLORS[i], slot: null, out: false,
+    tier: 0, hz: 60, motors: 1, on: false, energy: 15, credits: 20, life: LIFE, topup: 2, de: false, bms: false,
   }));
-  // customers spread round the edge, away from pumps and corners
-  const per = 4 * n, pos = (side, i) => side * n + i;
-  const pumps = G.players.map(p => pos(p.side, mid));
-  const cand = [];
-  for (let side = 0; side < 4; side++) for (let i = 1; i < n - 1; i++) {
-    const q = pos(side, i);
-    if (pumps.every(pp => { const d = Math.abs(pp - q); return Math.min(d, per - d) >= 3; })) cand.push(q);
+  // customers spread evenly round the edge
+  G.customers = [];
+  const slots = allSlots(), k = S.cust, off = rnd(slots.length);
+  for (let j = 0; j < k; j++) {
+    for (let t = 0; t < slots.length; t++) {
+      const s = slots[(Math.floor(j * slots.length / k) + off + t) % slots.length];
+      if (custSlotOk(s, -1)) { G.customers.push(null); G.customers[G.customers.length - 1] = newContract(s, 0, true); break; }
+    }
   }
-  const k = S.cust, off = rnd(Math.max(1, Math.floor(cand.length / k)));
-  const chosen = [];
-  for (let j = 0; j < k; j++) chosen.push(cand[(Math.floor(j * cand.length / k) + off) % cand.length]);
-  const names2 = CUST_NAMES.slice().sort(() => Math.random() - .5);
-  G.customers = chosen.map((q, j) => {
-    const side = Math.floor(q / n), i = q % n, c = slotCell(side, i, n);
-    const dist = Math.min(...G.players.map(p => Math.abs(p.slot.x - c.x) + Math.abs(p.slot.y - c.y)));
-    return {
-      name: names2[j], x: c.x, y: c.y, dir: c.dir,
-      contract: Math.min(12, 3 + Math.round(dist / n * 5) + rnd(3)),
-      pmin: 50 + 10 * rnd(11), rate: r1(1 + dist / (2 * n)),
-    };
-  });
   G.prices = Array.from({ length: S.rounds + 1 }, () => rnd(3));
-  buildExt();
-  startRound();
+  buildExt(); reown();
 }
 function startRound() {
   const np = G.np, total = np === 1 ? 6 : np * 3, ups = total / 3;
@@ -215,49 +266,121 @@ function startRound() {
     G.order.length = total;
   }
   G.pick = 0;
+  skipOut();
 }
-const curIdx = () => G.order[G.pick];
+function skipOut() { while (G.pick < G.order.length && G.players[G.order[G.pick]].out) G.pick++; }
+const curIdx = () => G.phase === 'start' ? G.placing : (G.order[G.pick] ?? 0);
 const cur = () => G.players[curIdx()];
 
+// ---------- ownership ----------
+// pipes belong to whoever's pump they are joined to; cut-off pieces belong to no one (-1)
+function reach(p, ok) {
+  const pl = G.players[p], got = new Set();
+  if (!pl.slot || pl.out) return got;
+  const stack = [], { x, y, dir } = pl.slot;
+  for (const q of cell(x, y)) if (ok(q) && opens(q).includes(dir)) { got.add(q.id); stack.push([q, x, y]); }
+  while (stack.length) {
+    const [q, x, y] = stack.pop();
+    for (const d of opens(q)) {
+      const nx = x + DX[d], ny = y + DY[d];
+      if (!inB(nx, ny)) continue;
+      for (const r of cell(nx, ny)) if (!got.has(r.id) && ok(r) && opens(r).includes(OPP(d))) { got.add(r.id); stack.push([r, nx, ny]); }
+    }
+  }
+  return got;
+}
+function reown() {
+  const all = allPieces();
+  const keep = G.players.map((_, p) => reach(p, q => q.owner === p));
+  all.forEach(({ q }) => { if (q.owner >= 0 && !keep[q.owner].has(q.id)) q.owner = -1; });
+  const first = G.phase === 'play' ? curIdx() : 0;
+  for (let k = 0; k < G.np; k++) {
+    const p = (first + k) % G.np, got = reach(p, q => q.owner === p || q.owner === -1);
+    all.forEach(({ q }) => { if (q.owner === -1 && got.has(q.id)) q.owner = p; });
+  }
+  // number the unowned fragments, so a new piece can't join one twice (a loop)
+  FRAG = new Map(); let f = 0;
+  const at = new Map(all.map(o => [o.q.id, o]));
+  for (const o of all) {
+    if (o.q.owner !== -1 || FRAG.has(o.q.id)) continue;
+    f++; const st = [o]; FRAG.set(o.q.id, f);
+    while (st.length) {
+      const { q, x, y } = st.pop();
+      for (const d of opens(q)) {
+        const nx = x + DX[d], ny = y + DY[d]; if (!inB(nx, ny)) continue;
+        for (const r of cell(nx, ny)) if (r.owner === -1 && !FRAG.has(r.id) && opens(r).includes(OPP(d))) { FRAG.set(r.id, f); st.push(at.get(r.id)); }
+      }
+    }
+  }
+}
+
 // ---------- placement rules ----------
+// the given openings must join the player's own network exactly `need` times, and no unowned fragment twice
+function joinCheck(p, x, y, dirs, need) {
+  let own = 0; const frags = new Set();
+  for (const d of dirs) {
+    const nx = x + DX[d], ny = y + DY[d];
+    if (!inB(nx, ny)) { const e = EXT.get(key(x, y, d)); if (e && e.type === 'pump' && e.i === p) own++; continue; }
+    for (const q of cell(nx, ny)) {
+      if (!opens(q).includes(OPP(d))) continue;
+      if (q.owner === p) own++;
+      else if (q.owner === -1) { const f = FRAG.get(q.id); if (frags.has(f)) return false; frags.add(f); }
+    }
+  }
+  return own === need;
+}
 function canPlace(p, shape, rot, x, y) {
   const here = cell(x, y), op = openings(shape, rot);
   if (here.length >= 2) return false;
   if (here.length === 1) {
     const o = here[0];
     if (o.owner === p) return false;
-    const oo = openings(o.shape, o.rot);
+    const oo = opens(o);
     const cross = shape === 'S' && o.shape === 'S' && (rot % 2) !== (o.rot % 2);
-    const front = custDirs(x, y).some(d => op.includes(d) && oo.includes(d));
+    const front = o.owner !== -1 && custDirs(x, y).some(d => op.includes(d) && oo.includes(d));
     if (!cross && !front) return false;
   }
-  let conn = 0;
-  for (const d of op) {
-    const nx = x + DX[d], ny = y + DY[d];
-    if (!inB(nx, ny)) { const e = EXT.get(key(x, y, d)); if (e && e.type === 'pump' && e.i === p) conn++; continue; }
-    if (cell(nx, ny).some(q => q.owner === p && openings(q.shape, q.rot).includes(OPP(d)))) conn++;
-  }
-  return conn === 1;    // joined to the network once: twice would make a loop
+  return joinCheck(p, x, y, op, 1);
 }
-const validRots = (p, shape, x, y) => { const r = []; for (let i = 0; i < ROTS[shape]; i++) if (canPlace(p, shape, i, x, y)) r.push(i); return r; };
-const ownPieces = p => G.cells.flatMap((c, i) => c.filter(q => q.owner === p).map(q => ({ q, x: i % G.n, y: Math.floor(i / G.n) })));
+// every way the piece can go in this square: placed fresh, or stacked on your own straight/bend to make a tee
+function placeOpts(p, shape, x, y) {
+  const here = cell(x, y), own = here.find(q => q.owner === p), res = [];
+  if (own) {
+    if (here.length !== 1 || !((own.shape === 'S' && shape === 'B') || (own.shape === 'B' && shape === 'S'))) return res;
+    const oo = opens(own), seen = new Set();
+    for (let r = 0; r < ROTS[shape]; r++) {
+      const u = [...new Set([...oo, ...openings(shape, r)])];
+      if (u.length !== 3) continue;
+      const k = u.slice().sort().join();
+      if (seen.has(k)) continue;
+      if (joinCheck(p, x, y, u.filter(d => !oo.includes(d)), 0)) { seen.add(k); res.push({ rot: r, stack: true, set: u }); }
+    }
+    return res;
+  }
+  for (let r = 0; r < ROTS[shape]; r++) if (canPlace(p, shape, r, x, y)) res.push({ rot: r, stack: false });
+  return res;
+}
+function teeFromSet(set) { for (let r = 0; r < 4; r++) { const o = openings('T', r); if (set.every(d => o.includes(d))) return r; } return 0; }
 
 // ---------- hydraulics ----------
 function network(p) {
-  const pl = G.players[p], { x, y, dir } = pl.slot;
-  const start = cell(x, y).find(q => q.owner === p && openings(q.shape, q.rot).includes(dir));
+  const pl = G.players[p];
+  if (!pl.slot || pl.out) return null;
+  const { x, y, dir } = pl.slot;
+  const start = cell(x, y).find(q => q.owner === p && opens(q).includes(dir));
   if (!start) return null;
   const seen = new Set(), byId = {};
   const build = (pc, x, y, din) => {
     seen.add(pc.id);
-    const node = { pc, x, y, kids: [], custs: [] };
+    const node = { pc, x, y, kids: [], custs: [], leaks: [] };
     byId[pc.id] = node;
-    for (const d of openings(pc.shape, pc.rot)) {
+    for (const d of opens(pc)) {
       if (d === din) continue;
       const nx = x + DX[d], ny = y + DY[d];
-      if (!inB(nx, ny)) { const e = EXT.get(key(x, y, d)); if (e && e.type === 'cust') node.custs.push(e.i); continue; }
-      const nb = cell(nx, ny).find(q => q.owner === p && !seen.has(q.id) && openings(q.shape, q.rot).includes(OPP(d)));
+      if (!inB(nx, ny)) { const e = EXT.get(key(x, y, d)); if (e && e.type === 'cust') node.custs.push(e.i); else node.leaks.push(d); continue; }
+      const nb = cell(nx, ny).find(q => q.owner === p && !seen.has(q.id) && opens(q).includes(OPP(d)));
       if (nb) node.kids.push(build(nb, nx, ny, OPP(d)));
+      else node.leaks.push(d);    // open end: water goes on the floor
     }
     return node;
   };
@@ -266,6 +389,7 @@ function network(p) {
   return root;
 }
 function custFlow(c, h) { const C = G.customers[c]; return h > C.pmin ? C.contract * Math.sqrt((h - C.pmin) / DPC) : 0; }
+const leakFlow = h => h > 0 ? LEAK * Math.sqrt(h) : 0;
 function interp(tab, h) {
   if (h <= 0) return 0;
   const f = h / HSTEP, i = Math.floor(f);
@@ -274,33 +398,35 @@ function interp(tab, h) {
 }
 function secR(pc) {
   let r = pc.size === 'l' ? R_LARGE : R_SMALL;
-  if (pc.valve != null) { const o = Math.max(.05, pc.valve); r += .15 * (1 / (o * o) - 1); }
+  if (pc.valve != null && pc.valve > 0) r += .15 * (1 / (pc.valve * pc.valve) - 1);
   return r;
 }
 // flow into a branch as a function of the head at its inlet, worked out as a table from the far ends back
 function tabulate(node) {
   node.kids.forEach(tabulate);
-  const R = node.R = secR(node.pc);
-  const S = h => { let s = 0; for (const k of node.kids) s += interp(k.tab, h); for (const c of node.custs) s += custFlow(c, h); return s; };
   const tab = new Float64Array(NH);
+  node.tab = tab;
+  if (node.pc.valve === 0) { node.R = Infinity; return; }   // closed valve
+  const R = node.R = secR(node.pc);
+  const S = h => { let s = node.leaks.length * leakFlow(h); for (const k of node.kids) s += interp(k.tab, h); for (const c of node.custs) s += custFlow(c, h); return s; };
   for (let i = 1; i < NH; i++) {
     const H = i * HSTEP; let lo = 0, hi = Math.sqrt(H / R);
     for (let it = 0; it < 28; it++) { const q = (lo + hi) / 2; if (q < S(H - R * q * q)) lo = q; else hi = q; }
     tab[i] = (lo + hi) / 2;
   }
-  node.tab = tab;
 }
 function downCusts(node, out = []) { out.push(...node.custs); node.kids.forEach(k => downCusts(k, out)); return out; }
+function downLeaks(node) { return node.leaks.length + node.kids.reduce((s, k) => s + downLeaks(k), 0); }
 const pumpH = (P, Q, s, n) => s * s * P.H0 - P.a * (Q / n) * (Q / n);
-function zone(x) { return x < .4 ? 'low' : x > 1.2 ? 'high' : 'ok'; }
-function damageFor(x) { return x < .4 ? 4 + 16 * (.4 - x) / .4 : x > 1.2 ? Math.min(25, (x - 1.2) * 40) : 0; }
+const zone = x => x < .4 ? 'low' : x > 1.2 ? 'high' : 'ok';
+const damageFor = x => x < .4 ? 4 + 16 * (.4 - x) / .4 : x > 1.2 ? Math.min(25, (x - 1.2) * 40) : 0;
 
 function solve(p) {
   const pl = G.players[p], P = PUMPS[pl.tier];
   const hz = P.fixed ? 60 : pl.hz, n = P.motors > 1 ? pl.motors : 1, s = hz / 60;
   const root = network(p);
   if (root) tabulate(root);
-  const res = { p, hz, n, s, P, root, Q: 0, H: s * s * P.H0, cust: {}, running: pl.on && pl.damage < 100, kW: 0, eta: 0, x: 0, dmg: 0 };
+  const res = { p, hz, n, s, P, root, Q: 0, H: s * s * P.H0, cust: {}, leak: 0, leakAt: [], running: pl.on && !pl.out && !!pl.slot, kW: 0, eta: 0, x: 0, dmg: 0 };
   if (!res.running) return res;
   const qnet = h => root ? interp(root.tab, h) : 0;
   let lo = 0, hi = n * s * Math.sqrt(P.H0 / P.a);
@@ -308,9 +434,11 @@ function solve(p) {
   const Q = res.Q = (lo + hi) / 2, H = res.H = pumpH(P, Q, s, n);
   if (root && Q > 1e-4) {
     const walk = (node, h) => {
-      const q = node.q = interp(node.tab, h), ho = node.hout = h - node.R * q * q;
+      if (node.R === Infinity) { node.q = 0; node.kids.forEach(k => walk(k, 0)); return; }
+      const q = node.q = interp(node.tab, h), ho = h - node.R * q * q;
       node.kids.forEach(k => walk(k, ho));
       for (const c of node.custs) res.cust[c] = (res.cust[c] || 0) + custFlow(c, ho);
+      for (const d of node.leaks) { const l = leakFlow(ho); res.leak += l; if (l > .05) res.leakAt.push({ x: node.x, y: node.y, d, l }); }
     };
     walk(root, H);
   }
@@ -332,7 +460,7 @@ function shiftFor(p, sols) {
     let others = 0, best = 0;
     sols.forEach((o, j) => { if (j !== p) { const v = o.cust[i] || 0; others += v; best = Math.max(best, v); } });
     const tot = mine + others;
-    let paid = tot <= c.contract ? mine : c.contract * mine / tot;
+    const paid = tot <= c.contract ? mine : c.contract * mine / tot;
     let e = paid * c.rate;
     const bonus = mine > .01 && tot >= .95 * c.contract && mine >= best;
     if (bonus) e += BONUS * c.contract * c.rate;
@@ -340,7 +468,7 @@ function shiftFor(p, sols) {
     per[i] = { mine, others, paid, e, bonus };
   });
   const cost = pl.topup * price;
-  return { earn, used, f, cost, dmg: sol.dmg * f, per, dCredits: earn - cost, dEnergy: pl.topup - used, dDamage: sol.dmg * f };
+  return { earn, used, f, cost, dmg: sol.dmg * f, per, leak: sol.leak * f, dCredits: earn - cost, dEnergy: pl.topup - used, dLife: -sol.dmg * f };
 }
 const allSols = () => G.players.map((_, i) => solve(i));
 
@@ -350,16 +478,19 @@ function bmsTune(p) {
   if (!valves.length) return;
   const others = {};
   G.players.forEach((_, j) => { if (j !== p) { const s = solve(j); for (const c in s.cust) others[c] = (others[c] || 0) + s.cust[c]; } });
+  // a valve with only open ends after it closes; one with customers after it trims to what they need
   for (let it = 0; it < 12; it++) {
     const sol = solve(p);
     if (!sol.running || !sol.root) return;
     for (const v of valves) {
       const node = sol.root.byId[v.id]; if (!node) continue;
-      const cs = downCusts(node); if (!cs.length) { v.valve = .05; continue; }
+      const cs = downCusts(node);
+      if (!cs.length) { v.valve = 0; continue; }
       let got = 0, want = 0;
       for (const c of cs) { got += sol.cust[c] || 0; want += Math.max(.5, G.customers[c].contract - (others[c] || 0)); }
       const ratio = got / want;
-      v.valve = ratio < .01 ? 1 : Math.min(1, Math.max(.05, v.valve / Math.sqrt(ratio)));
+      v.valve = ratio < .01 ? Math.max(.2, v.valve * 1.5, v.valve === 0 ? 1 : 0) : Math.min(1, Math.max(.03, v.valve / Math.sqrt(ratio)));
+      v.valve = Math.min(1, v.valve);
     }
   }
 }
@@ -379,52 +510,74 @@ function deTune(p) {
 }
 function autoTune(p) {
   const pl = G.players[p];
+  if (G.phase !== 'play' || pl.out) return;
   if (pl.bms) bmsTune(p);
   if (pl.de) { deTune(p); if (pl.bms) bmsTune(p); }
 }
 
 // ---------- turn flow ----------
-function beginTurn() {
-  T = { die: null, pieces: [], tents: [], mode: null, largeLeft: 0, snap: JSON.stringify(G) };
+const freshTurn = snap => ({ die: null, pieces: [], tents: [], mode: null, largeLeft: 0, snap });
+function beginTurn(msgs = []) {
+  T = freshTurn(JSON.stringify(G));
   renderAll();
-  if (G.np > 1) overlay(`<h2><span class="swatch" style="background:${cur().color}"></span> ${cur().name}'s turn</h2>
+  const news = msgs.length ? `<div class="hint" style="text-align:left">${msgs.map(m => '• ' + m).join('<br>')}</div>` : '';
+  if (G.np > 1) overlay(`<h2><span class="swatch" style="background:${cur().color}"></span> ${cur().name}'s turn</h2>${news}
     <p class="muted">pass the phone, then tap to start</p><button class="main" onclick="closeOverlay()">start turn</button>`);
+  else if (msgs.length) overlay(`<h2>round ${G.round + 1}</h2>${news}<p><button class="main" onclick="closeOverlay()">ok</button></p>`);
 }
-function resetTurn() { G = JSON.parse(T.snap); buildExt(); T = { die: null, pieces: [], tents: [], mode: null, largeLeft: 0, snap: T.snap }; renderAll(); }
+function beginPlacing() {
+  T = freshTurn(null);
+  renderAll();
+  overlay(`<h2><span class="swatch" style="background:${cur().color}"></span> ${cur().name}</h2>
+    <p>choose where your pump goes: tap a dotted spot on the edge of the board. not right next to a customer.</p>
+    <button class="main" onclick="closeOverlay()">ok</button>`);
+}
+function resetTurn() { if (!T.snap) return; G = JSON.parse(T.snap); buildExt(); reown(); T = freshTurn(T.snap); renderAll(); }
 
 function pickDie(i) {
-  if (T.die) return;
+  if (T.die || G.phase !== 'play') return;
   const d = G.pool.splice(i, 1)[0];
   T.die = d;
   const pl = cur();
   if (d.kind === 'pipe') { T.pieces = d.face === 'SS' ? ['S', 'S'] : [d.face]; T.mode = 'place'; }
   else if (d.face === 'large') { T.mode = 'large'; T.largeLeft = 2; }
   else if (d.face === 'valve') T.mode = 'valve';
-  else if (d.face === 'maint') pl.damage = Math.max(0, pl.damage - MAINT);
+  else if (d.face === 'maint') pl.life = Math.min(LIFE, pl.life + MAINT);
   else T.mode = d.face;   // pump, smart: choices in the action panel
   renderAll();
 }
+function onRing(x, y) {
+  if (G.phase !== 'start') return;
+  const s = ringSlot(x, y);
+  if (!s || !pumpSlotOk(s, G.placing)) return;
+  cur().slot = s;
+  buildExt(); reown();
+  G.placing++;
+  if (G.placing >= G.np) { G.phase = 'play'; startRound(); beginTurn(); }
+  else beginPlacing();
+}
 function onCell(x, y) {
-  if (!T || !T.mode) return;
+  if (!T || !T.mode || G.phase !== 'play') return;
   const p = curIdx();
   if (T.mode === 'place') {
     const ti = T.tents.findIndex(t => t.x === x && t.y === y);
     if (ti >= 0) {       // tap a piece placed this turn to turn it
-      // take back any pieces placed after it
       for (let j = T.tents.length - 1; j > ti; j--) removeTent(j);
-      const t = T.tents[ti], arr = cell(x, y), pc = arr.find(q => q.id === t.id);
-      arr.splice(arr.indexOf(pc), 1);
-      const rots = validRots(p, pc.shape, x, y);
-      const nxt = rots.find(r => r > pc.rot) ?? rots[0];
-      pc.rot = nxt; arr.push(pc);
+      const t = T.tents[ti];
+      const cur0 = t.rot;
+      undoTent(t); reown();
+      const opts = placeOpts(p, t.shape, x, y);
+      const k = opts.findIndex(o => o.rot === cur0);
+      doTent(t, opts[(k + 1) % opts.length] || opts[0]);
     } else if (T.pieces.length) {
-      const shape = T.pieces[0], rots = validRots(p, shape, x, y);
-      if (!rots.length) return;
-      const pc = { id: G.nextId++, owner: p, shape, rot: rots[0], size: 's', valve: null, tent: true };
-      cell(x, y).push(pc);
-      T.tents.push({ x, y, id: pc.id, shape });
+      const shape = T.pieces[0], opts = placeOpts(p, shape, x, y);
+      if (!opts.length) return;
+      const t = { x, y, shape };
+      doTent(t, opts[0]);
+      T.tents.push(t);
       T.pieces.shift();
     }
+    reown();
   } else if (T.mode === 'large') {
     const pc = cell(x, y).find(q => q.owner === p && q.size === 's');
     if (!pc || T.largeLeft <= 0) return;
@@ -437,16 +590,28 @@ function onCell(x, y) {
   } else return;
   renderAll();
 }
-function removeTent(j) {
-  const t = T.tents[j], arr = cell(t.x, t.y), k = arr.findIndex(q => q.id === t.id);
-  if (k >= 0) arr.splice(k, 1);
-  T.tents.splice(j, 1);
-  T.pieces.unshift(t.shape);
+// put a turn's piece down (fresh, or stacked onto your own piece)
+function doTent(t, opt) {
+  t.rot = opt.rot;
+  if (opt.stack) {
+    const pc = cell(t.x, t.y).find(q => q.owner === curIdx());
+    t.stackOn = { id: pc.id, shape: pc.shape, rot: pc.rot, tent: !!pc.tent };
+    pc.shape = 'T'; pc.rot = teeFromSet(opt.set); pc.tent = true;
+  } else {
+    const pc = { id: G.nextId++, owner: curIdx(), shape: t.shape, rot: opt.rot, size: 's', valve: null, tent: true };
+    cell(t.x, t.y).push(pc); t.id = pc.id; t.stackOn = null;
+  }
 }
+function undoTent(t) {
+  const arr = cell(t.x, t.y);
+  if (t.stackOn) { const pc = arr.find(q => q.id === t.stackOn.id); if (pc) { pc.shape = t.stackOn.shape; pc.rot = t.stackOn.rot; if (!t.stackOn.tent) delete pc.tent; } }
+  else { const k = arr.findIndex(q => q.id === t.id); if (k >= 0) arr.splice(k, 1); }
+}
+function removeTent(j) { const t = T.tents[j]; undoTent(t); T.tents.splice(j, 1); T.pieces.unshift(t.shape); reown(); }
 function buyPump() {
   const pl = cur(), next = PUMPS[pl.tier + 1];
   if (!next || pl.credits < next.cost) return;
-  pl.credits = r1(pl.credits - next.cost); pl.tier++; pl.damage = 0; pl.hz = 50; pl.motors = 1;
+  pl.credits = r1(pl.credits - next.cost); pl.tier++; pl.life = LIFE; pl.hz = 50; pl.motors = 1;
   T.mode = null; renderAll();
 }
 function buySmart(which) {
@@ -455,84 +620,97 @@ function buySmart(which) {
   pl.credits = r1(pl.credits - SMART_COST); pl[which] = true; T.mode = null; renderAll();
 }
 function finish() {
-  if (!T.die && G.pool.length) return;
+  if (G.phase !== 'play' || G.over || (!T.die && G.pool.length)) return;
   const p = curIdx(), pl = cur();
   autoTune(p);
   const r = shiftFor(p, allSols());
   pl.credits = r1(pl.credits + r.dCredits);
   pl.energy = r1(Math.max(0, pl.energy + r.dEnergy));
-  pl.damage = r1(Math.min(100, pl.damage + r.dDamage));
+  pl.life = r1(Math.max(0, pl.life + r.dLife));
+  const msgs = [];
+  if (pl.life <= 0) { pl.out = true; pl.on = false; msgs.push(`${pl.name}'s pump ran out of damage tokens: out of the game. their pipes are free to claim.`); }
   G.cells.forEach(c => c.forEach(q => { delete q.tent; }));
+  reown();
+  if (G.players.every(q => q.out)) return gameOver();
   G.pick++;
   if (G.np === 1 && G.pool.length) G.pool.splice(rnd(G.pool.length), 1);   // the rival takes one
+  skipOut();
   if (!G.pool.length || G.pick >= G.order.length) {
     G.round++;
     if (G.round >= G.rounds) return gameOver();
     G.start = (G.start + 1) % G.np;
+    msgs.push(...expireContracts());
     startRound();
   }
-  beginTurn();
+  beginTurn(msgs);
 }
 function gameOver() {
   G.over = true; G.round = G.rounds - 1; G.pick = 0;
-  T = { die: null, pieces: [], tents: [], mode: null, snap: JSON.stringify(G) };
+  T = freshTurn(null);
   renderAll();
-  const rank = G.players.slice().sort((a, b) => b.credits - a.credits || a.damage - b.damage);
-  overlay(`<h2>game over</h2><table><tr><th></th><th>player</th><th>credits</th><th>damage</th></tr>
-    ${rank.map((p, i) => `<tr><td>${i + 1}</td><td><span class="swatch" style="background:${p.color}"></span> ${p.name}</td><td>${p.credits}</td><td>${p.damage}</td></tr>`).join('')}</table>
-    <p><button class="main" onclick="location.reload()">new game</button> <button onclick="closeOverlay()">look at board</button></p>`);
-  $('#finishBtn').disabled = true; $('#resetBtn').disabled = true;
+  const rank = G.players.slice().sort((a, b) => (a.out - b.out) || b.credits - a.credits || b.life - a.life);
+  overlay(`<h2>game over</h2><table><tr><th></th><th>player</th><th>credits</th><th>damage tokens</th></tr>
+    ${rank.map((p, i) => `<tr><td>${i + 1}</td><td><span class="swatch" style="background:${p.color}"></span> ${p.name}${p.out ? ' (out)' : ''}</td><td>${p.credits}</td><td>${p.life}</td></tr>`).join('')}</table>
+    <p><button class="main" onclick="toMenu()">back to menu</button> <button onclick="closeOverlay()">look at board</button></p>`);
+}
+function toMenu() {
+  closeOverlay(); G = null; T = null;
+  $('#game').style.display = 'none'; $('#bar').style.display = 'none'; $('#setup').style.display = 'block';
+  renderSetup(); scrollTo(0, 0);
+}
+function askMenu() {
+  overlay(`<h2>back to the menu?</h2><p class="muted">this game will be lost.</p>
+    <button class="main" onclick="toMenu()">yes, back to menu</button> <button onclick="closeOverlay()">keep playing</button>`);
 }
 
 // ---------- rendering ----------
 function overlay(html) { $('#ovl').innerHTML = html; $('#overlay').style.display = 'flex'; }
 function closeOverlay() { $('#overlay').style.display = 'none'; }
 
-function renderAll() {
+function calc() {
   const p = curIdx();
   autoTune(p);
   const sols = allSols();
   VIEW = { sols, shift: shiftFor(p, sols) };
+}
+function renderAll() {
+  calc();
   renderTop(); renderPools(); renderDice(); renderAction(); renderControls(); renderTables();
   drawBoard(); drawChart();
-  $('#finishBtn').disabled = G.over || (!T.die && G.pool.length > 0);
-  $('#resetBtn').disabled = !!G.over;
+  $('#finishBtn').disabled = G.over || G.phase !== 'play' || (!T.die && G.pool.length > 0);
+  $('#resetBtn').disabled = G.over || G.phase !== 'play';
 }
 // recalculate after a slider moves, without rebuilding the sliders
-function refresh() {
-  const p = curIdx();
-  autoTune(p);
-  const sols = allSols();
-  VIEW = { sols, shift: shiftFor(p, sols) };
-  renderPools(); renderTables(); updateControlValues(); drawBoard(); drawChart();
-}
+function refresh() { calc(); renderPools(); renderTables(); updateControlValues(); drawBoard(); drawChart(); }
 function renderTop() {
   const pr = PRICES[G.prices[G.round]], nx = PRICES[G.prices[Math.min(G.round + 1, G.rounds)]];
-  $('#top').innerHTML = `<span>round ${Math.min(G.round + 1, G.rounds)}/${G.rounds}</span>
-    <span>energy: <b>${pr.name}</b> ${pr.p}<span class="coin" style="width:16px;height:16px;font-size:10px">A</span> per cube <span class="muted">(next: ${nx.name})</span></span>
-    <span class="who"><span class="swatch" style="background:${cur().color}"></span>${cur().name}</span>`;
+  $('#top').innerHTML = `<span>round ${G.round + 1}/${G.rounds}</span>
+    <span>energy: <b>${pr.name}</b> ${pr.p}<span class="coin" style="width:16px;height:16px;font-size:10px">A</span>/cube <span class="muted">(next: ${nx.name})</span></span>
+    <span class="who"><span class="swatch" style="background:${cur().color}"></span>${cur().name}</span>
+    <button class="small" onclick="askMenu()">menu</button>`;
 }
 function renderPools() {
   const pl = cur(), r = VIEW.shift;
-  const cls = (v, goodUp) => Math.abs(v) < .05 ? 'zero' : ((v > 0) === goodUp ? 'up' : 'down');
+  const cls = v => Math.abs(v) < .05 ? 'zero' : (v > 0 ? 'up' : 'down');
   $('#pools').innerHTML = `
-    <div class="pool"><div class="n"><span class="coin">A</span>${pl.credits}</div><div class="d ${cls(r.dCredits, true)}">${fmt(r.dCredits)}</div><div class="l">credits</div></div>
-    <div class="pool"><div class="n"><span class="cube"></span>${pl.energy}</div><div class="d ${cls(r.dEnergy, true)}">${fmt(r.dEnergy)}</div><div class="l">energy</div></div>
-    <div class="pool"><div class="n"><span class="tok"></span>${pl.damage}</div><div class="d ${cls(r.dDamage, false)}">${fmt(r.dDamage)}</div><div class="l">damage /100</div></div>`;
+    <div class="pool"><div class="n"><span class="coin">A</span>${pl.credits}</div><div class="d ${cls(r.dCredits)}">${fmt(r.dCredits)}</div><div class="l">credits</div></div>
+    <div class="pool"><div class="n"><span class="cube"></span>${pl.energy}</div><div class="d ${cls(r.dEnergy)}">${fmt(r.dEnergy)}</div><div class="l">energy</div></div>
+    <div class="pool"><div class="n"><span class="tok"></span>${pl.life}</div><div class="d ${cls(r.dLife)}">${fmt(r.dLife)}</div><div class="l">damage tokens · out at 0</div></div>`;
 }
 function dieSvg(face) {
-  const shapes = { S: [[0]], B: [[0, 1]], T: [[0, 1, 3]], SS: null };
   const line = d => { const ex = [17, 34, 17, 0][d], ey = [0, 17, 34, 17][d]; return `<line x1="17" y1="17" x2="${ex}" y2="${ey}" stroke="#2a2826" stroke-width="5" stroke-linecap="round"/>`; };
   if (face === 'S') return `<svg viewBox="0 0 34 34">${line(0)}${line(2)}</svg>`;
   if (face === 'B') return `<svg viewBox="0 0 34 34">${line(0)}${line(1)}</svg>`;
   if (face === 'T') return `<svg viewBox="0 0 34 34">${line(0)}${line(1)}${line(3)}</svg>`;
   return `<svg viewBox="0 0 34 34"><line x1="10" y1="2" x2="10" y2="32" stroke="#2a2826" stroke-width="5" stroke-linecap="round"/><line x1="24" y1="2" x2="24" y2="32" stroke="#2a2826" stroke-width="5" stroke-linecap="round"/></svg>`;
 }
+const PIECE_NAME = { S: 'straight', B: 'bend', T: 'tee' };
 function dieHtml(d, i, sel) {
-  if (d.kind === 'pipe') return `<div class="die${sel ? ' sel' : ''}" data-i="${i}">${dieSvg(d.face)}<span>${d.face === 'SS' ? '2 straight' : { S: 'straight', B: 'bend', T: 'tee' }[d.face]}</span></div>`;
+  if (d.kind === 'pipe') return `<div class="die${sel ? ' sel' : ''}" data-i="${i}">${dieSvg(d.face)}<span>${d.face === 'SS' ? '2 straight' : PIECE_NAME[d.face]}</span></div>`;
   return `<div class="die up${sel ? ' sel' : ''}" data-i="${i}"><b>${UP_LABEL[d.face]}</b></div>`;
 }
 function renderDice() {
+  if (G.phase !== 'play') { $('#dice').innerHTML = ''; return; }
   let h = G.pool.map((d, i) => dieHtml(d, i, false)).join('');
   if (T.die) h = dieHtml(T.die, -1, true) + `<span style="width:2px;background:#cfc6b4"></span>` + h;
   $('#dice').innerHTML = h || '<span class="muted">no dice left</span>';
@@ -540,33 +718,45 @@ function renderDice() {
 }
 function renderAction() {
   const pl = cur(); let h = '';
-  if (!T.die) h = G.pool.length ? '1. choose a die' : '';
-  else if (T.mode === 'place') h = T.pieces.length ? `2. tap a dotted square to place the ${T.pieces[0] === 'S' ? 'straight' : T.pieces[0] === 'B' ? 'bend' : 'tee'}. tap it again to turn it.` : 'tap a placed piece to turn it, or adjust and press finished.';
+  if (G.phase === 'start') h = `<b>${pl.name}</b>: tap a dotted spot on the edge for your pump.`;
+  else if (!T.die) h = G.pool.length ? '1. choose a die' : '';
+  else if (T.mode === 'place') {
+    const sh = T.pieces[0];
+    h = sh ? `2. tap a dotted square to place the ${PIECE_NAME[sh]}${sh !== 'T' ? ' (a bend on your straight, or a straight on your bend, makes a tee)' : ''}. tap it again to turn it.`
+      : 'tap a placed piece to turn it, or adjust and press finished.';
+  }
   else if (T.mode === 'large') h = `tap up to ${T.largeLeft} of your small pipes to make them large.`;
-  else if (T.mode === 'valve') h = 'tap one of your pipes to fit a control valve.';
+  else if (T.mode === 'valve') h = 'tap one of your pipes to fit a control valve. it shuts off everything after it.';
   else if (T.mode === 'pump') {
     const nx = PUMPS[pl.tier + 1];
-    h = nx ? `<button class="main" onclick="buyPump()" ${pl.credits < nx.cost ? 'disabled' : ''}>buy ${nx.name} for ${nx.cost} credits</button> <button onclick="T.mode=null;renderAll()">don't buy</button>` : 'you already have the top pump.';
+    h = nx ? `<button class="main" onclick="buyPump()" ${pl.credits < nx.cost ? 'disabled' : ''}>buy ${nx.name} for ${nx.cost} credits</button> <button onclick="T.mode=null;renderAll()">don't buy</button>
+      <div class="muted">a new pump resets your damage tokens to ${LIFE}.</div>` : 'you already have the top pump.';
   } else if (T.mode === 'smart') {
     h = `<button onclick="buySmart('de')" ${pl.de || pl.credits < SMART_COST ? 'disabled' : ''}>design envelope (${SMART_COST})</button>
       <button onclick="buySmart('bms')" ${pl.bms || pl.credits < SMART_COST ? 'disabled' : ''}>bms panel (${SMART_COST})</button>
       <button onclick="T.mode=null;renderAll()">neither</button>
-      <div class="muted">design envelope sets pump speed for you (variable speed pumps). bms sets your valves.</div>`;
-  } else if (T.die.face === 'maint') h = `maintenance done: −${MAINT} damage. adjust and press finished.`;
+      <div class="muted">design envelope sets pump speed for you (variable speed pumps). bms sets your valves, closing any that only feed open ends.</div>`;
+  } else if (T.die.face === 'maint') h = `maintenance done: +${MAINT} damage tokens (up to ${LIFE}). adjust and press finished.`;
   else h = '3. adjust, then press finished.';
   $('#action').innerHTML = h;
 }
+const valveText = v => v === 0 ? 'closed' : v >= 1 ? 'fully open' : Math.round(v * 100) + '% open';
 function renderControls() {
+  if (G.phase !== 'play') { $('#controls').innerHTML = '<span class="muted">pump settings appear once everyone has placed their pump.</span>'; return; }
   const p = curIdx(), pl = cur(), P = PUMPS[pl.tier];
   const valves = ownPieces(p).filter(o => o.q.valve != null);
   let h = `<div class="row"><b class="grow">${P.name}${pl.de ? ' + design envelope' : ''}${pl.bms ? ' + bms' : ''}</b>
-    <button id="onBtn" class="${pl.on ? 'on' : ''}">${pl.on ? 'pump on' : 'pump off'}</button></div>`;
-  if (pl.damage >= 100) h += `<div class="down">pump has failed: needs a maintenance die.</div>`;
+    <button id="onBtn" class="${pl.on ? 'on' : ''}" ${pl.out ? 'disabled' : ''}>${pl.on ? 'pump on' : 'pump off'}</button></div>`;
+  if (pl.out) h += `<div class="down">out of the game.</div>`;
   if (!P.fixed) h += `<div class="ctl"><span>speed</span><input type="range" id="hz" min="25" max="60" step="0.5" ${pl.de ? 'disabled' : ''}><span id="hzv"></span></div>`;
   else h += `<div class="muted hint">fixed speed: always 60 hz.</div>`;
-  if (P.motors > 1) h += `<div class="ctl"><span>motors</span><span class="row"><button id="m1">1</button><button id="m2">2</button></span><span></span></div>`;
+  if (P.motors > 1) h += `<div class="ctl"><span>motors</span><span class="row"><button id="m1" class="small">1</button><button id="m2" class="small">2</button></span><span></span></div>`;
   h += `<div class="ctl"><span>top-up</span><input type="range" id="topup" min="0" max="10" step="1"><span id="topv"></span></div>`;
-  valves.forEach(o => { h += `<div class="ctl"><span>valve ${colLetter(o.x)}${o.y + 1}</span><input type="range" class="vs" data-id="${o.q.id}" min="5" max="100" step="1" ${pl.bms ? 'disabled' : ''}><span class="vv" data-id="${o.q.id}"></span></div>`; });
+  if (valves.length) h += `<div class="hint muted" style="margin-top:6px">control valves: slide left to close, right for fully open${pl.bms ? ' (set by the bms)' : ''}</div>`;
+  valves.forEach(o => {
+    h += `<div class="ctl" style="margin-bottom:0"><span>valve ${sq(o.x, o.y)}</span><input type="range" class="vs" data-id="${o.q.id}" min="0" max="100" step="1" ${pl.bms ? 'disabled' : ''}><span class="vv" data-id="${o.q.id}"></span></div>
+      <div class="ctl" style="margin-top:0"><span></span><div class="ends"><span>closed</span><span>fully open</span></div><span></span></div>`;
+  });
   $('#controls').innerHTML = h;
   $('#onBtn').onclick = () => { pl.on = !pl.on; renderAll(); };
   if (!P.fixed) $('#hz').oninput = e => { pl.hz = +e.target.value; refresh(); };
@@ -578,31 +768,38 @@ function renderControls() {
   updateControlValues();
 }
 function updateControlValues() {
+  if (G.phase !== 'play') return;
   const pl = cur(), P = PUMPS[pl.tier];
   if (!P.fixed && $('#hz')) { $('#hz').value = pl.hz; $('#hzv').textContent = pl.hz + ' hz'; }
-  if (P.motors > 1 && $('#m1')) { $('#m1').className = pl.motors === 1 ? 'on' : ''; $('#m2').className = pl.motors === 2 ? 'on' : ''; }
-  $('#topup').value = pl.topup;
-  $('#topv').textContent = '+' + pl.topup + ' (' + r1(pl.topup * PRICES[G.prices[G.round]].p) + ')';
+  if (P.motors > 1 && $('#m1')) { $('#m1').className = 'small' + (pl.motors === 1 ? ' on' : ''); $('#m2').className = 'small' + (pl.motors === 2 ? ' on' : ''); }
+  if ($('#topup')) { $('#topup').value = pl.topup; $('#topv').textContent = '+' + pl.topup + ' (' + r1(pl.topup * PRICES[G.prices[G.round]].p) + ')'; }
   document.querySelectorAll('.vs').forEach(el => {
     const pc = G.cells.flat().find(q => q.id === +el.dataset.id);
     el.value = Math.round(pc.valve * 100);
-    document.querySelector(`.vv[data-id="${el.dataset.id}"]`).textContent = Math.round(pc.valve * 100) + '%';
+    document.querySelector(`.vv[data-id="${el.dataset.id}"]`).textContent = valveText(pc.valve);
   });
+}
+function rateClass(rate) {
+  const rs = G.customers.map(c => c.rate).sort((a, b) => a - b), n = rs.length;
+  const lo = rs[Math.floor((n - 1) / 3)], hi = rs[Math.ceil(2 * (n - 1) / 3)];
+  return rate >= hi && hi > lo ? 'rg' : rate <= lo ? 'rr' : 'ra';
 }
 function renderTables() {
   const p = curIdx(), r = VIEW.shift;
-  let h = `<tr><th>customer</th><th>needs</th><th>min kPa</th><th>you</th><th>others</th><th>pays</th></tr>`;
+  let h = `<tr><th>customer</th><th>needs l/s</th><th>min kPa</th><th>rate /l/s</th><th>ends</th><th>you</th><th>pays</th></tr>`;
   G.customers.forEach((c, i) => {
     const s = r.per[i], tot = s.mine + s.others, full = tot >= .95 * c.contract;
-    h += `<tr><td>${colLetter(i).toLowerCase()} · ${c.name}</td><td>${c.contract} l/s</td><td>${c.pmin}</td>
-      <td class="${s.mine > .05 ? (full ? 'up' : '') : 'muted'}">${r1(s.mine)}</td><td class="muted">${r1(s.others)}</td>
+    const endsIn = c.left <= 1 ? 'this round' : `${c.left} rounds`;
+    h += `<tr><td>${colLetter(i).toLowerCase()} · ${c.name}${c.fresh ? ' <span class="up">new</span>' : ''}</td><td>${c.contract}</td><td>${c.pmin}</td>
+      <td class="${rateClass(c.rate)}">${c.rate.toFixed(1)}</td><td class="${c.left <= 1 ? 'down' : 'muted'}">${endsIn}</td>
+      <td class="${s.mine > .05 ? (full ? 'up' : '') : 'muted'}">${r1(s.mine)}${s.others > .05 ? `<span class="muted"> +${r1(s.others)}</span>` : ''}</td>
       <td>${r1(s.e)}${s.bonus ? ' ★' : ''}</td></tr>`;
   });
-  h += `<tr><td colspan="6" class="muted hint">pays: credits per l/s × ${'rate'}; ★ full-supply bonus. rates: ${G.customers.map((c, i) => colLetter(i).toLowerCase() + ' ' + c.rate).join(', ')}</td></tr>`;
+  h += `<tr><td colspan="7" class="muted hint">rate: credits per l/s, <span class="rg">green</span> best, <span class="ra">amber</span>, <span class="rr">red</span> worst. +n: other players' flow. ★ full-supply bonus.${r.leak > .05 ? ` <span class="down">spilling ${r1(r.leak)} l/s on the floor.</span>` : ''}</td></tr>`;
   $('#custs').innerHTML = h;
-  let o = `<tr><th>player</th><th>credits</th><th>energy</th><th>damage</th><th>pump</th></tr>`;
+  let o = `<tr><th>player</th><th>credits</th><th>energy</th><th>damage tokens</th><th>pump</th></tr>`;
   G.players.forEach((pl, i) => {
-    o += `<tr${i === p ? ' style="background:#fff"' : ''}><td><span class="swatch" style="background:${pl.color}"></span> ${pl.name}</td><td>${pl.credits}</td><td>${pl.energy}</td><td>${pl.damage}</td><td>${PUMPS[pl.tier].short}${pl.de ? '+de' : ''}${pl.bms ? '+bms' : ''}</td></tr>`;
+    o += `<tr${i === p ? ' style="background:#fff"' : ''}><td><span class="swatch" style="background:${pl.color}"></span> ${pl.name}${pl.out ? ' (out)' : ''}</td><td>${pl.credits}</td><td>${pl.energy}</td><td>${pl.life}</td><td>${PUMPS[pl.tier].short}${pl.de ? '+de' : ''}${pl.bms ? '+bms' : ''}</td></tr>`;
   });
   $('#others').innerHTML = o;
 }
@@ -623,11 +820,17 @@ function drawBoard() {
   g.strokeStyle = '#d8cfbd'; g.lineWidth = 1;
   for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(X(i), cs); g.lineTo(X(i), Y(n)); g.stroke(); g.beginPath(); g.moveTo(cs, Y(i)); g.lineTo(X(n), Y(i)); g.stroke(); }
   g.strokeStyle = '#2a2826'; g.lineWidth = 2; g.strokeRect(cs, cs, n * cs, n * cs);
-  // where you can act
+  const ring = s => ({ x: X(s.x) + DX[s.dir] * cs + cs / 2, y: Y(s.y) + DY[s.dir] * cs + cs / 2 });
   const p = curIdx();
+  // where you can act
+  if (G.phase === 'start') {
+    g.strokeStyle = 'rgba(184,134,11,.9)'; g.lineWidth = 2; g.setLineDash([3, 3]);
+    allSlots().forEach(s => { if (pumpSlotOk(s, p) && !G.customers.some(c => sameCell(c, s) && c.dir === s.dir)) { const c = ring(s); g.beginPath(); g.arc(c.x, c.y, cs * .3, 0, 7); g.stroke(); } });
+    g.setLineDash([]);
+  }
   if (T && T.mode === 'place' && T.pieces.length) {
-    g.fillStyle = 'rgba(184,134,11,.55)';
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (validRots(p, T.pieces[0], x, y).length) { g.beginPath(); g.arc(X(x) + cs / 2, Y(y) + cs / 2, cs * .12, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(184,134,11,.6)';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (placeOpts(p, T.pieces[0], x, y).length) { g.beginPath(); g.arc(X(x) + cs / 2, Y(y) + cs / 2, cs * .12, 0, 7); g.fill(); }
   }
   if (T && (T.mode === 'large' || T.mode === 'valve')) {
     g.strokeStyle = 'rgba(184,134,11,.9)'; g.lineWidth = 3;
@@ -643,14 +846,14 @@ function drawBoard() {
         if (cd % 2 === 0) ox = off; else oy = off;
       }
       const cx = X(x) + cs / 2 + ox, cy = Y(y) + cs / 2 + oy;
-      g.globalAlpha = pc.tent ? .6 : 1;
-      g.strokeStyle = G.players[pc.owner].color; g.lineCap = 'round';
+      g.globalAlpha = pc.tent ? .65 : 1;
+      g.strokeStyle = pc.owner >= 0 ? G.players[pc.owner].color : NEUTRAL; g.lineCap = 'round';
       g.lineWidth = pc.size === 'l' ? cs * .3 : cs * .16;
-      for (const d of openings(pc.shape, pc.rot)) { g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + DX[d] * cs / 2 - (DX[d] ? 0 : 0), cy + DY[d] * cs / 2); g.stroke(); }
+      for (const d of opens(pc)) { g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + DX[d] * cs / 2, cy + DY[d] * cs / 2); g.stroke(); }
       if (pc.tent) { g.globalAlpha = 1; g.strokeStyle = '#b8860b'; g.lineWidth = 2; g.setLineDash([4, 3]); g.strokeRect(X(x) + 3, Y(y) + 3, cs - 6, cs - 6); g.setLineDash([]); }
       if (pc.valve != null) {
-        g.globalAlpha = 1; g.fillStyle = '#2a2826'; const v = cs * .17;
-        const vert = openings(pc.shape, pc.rot).includes(0) && openings(pc.shape, pc.rot).includes(2);
+        g.globalAlpha = 1; g.fillStyle = pc.valve === 0 ? '#d9342b' : '#2a2826'; const v = cs * .17;
+        const o = opens(pc), vert = o.includes(0) && o.includes(2);
         g.beginPath();
         if (vert) { g.moveTo(cx - v, cy - v); g.lineTo(cx + v, cy - v); g.lineTo(cx - v, cy + v); g.lineTo(cx + v, cy + v); }
         else { g.moveTo(cx - v, cy - v); g.lineTo(cx - v, cy + v); g.lineTo(cx + v, cy - v); g.lineTo(cx + v, cy + v); }
@@ -659,20 +862,26 @@ function drawBoard() {
       g.globalAlpha = 1;
     });
   }
+  // spills
+  VIEW.sols.forEach(sol => sol.leakAt.forEach(l => {
+    const ex = X(l.x) + cs / 2 + DX[l.d] * cs * .5, ey = Y(l.y) + cs / 2 + DY[l.d] * cs * .5;
+    g.fillStyle = 'rgba(47,111,208,.45)';
+    g.beginPath(); g.ellipse(ex, ey, cs * (.25 + Math.min(.25, l.l / 40)), cs * .18, 0, 0, 7); g.fill();
+  }));
   // pumps and customers in the outer ring
-  const ring = (x, y, d) => ({ x: X(x) + DX[d] * cs + cs / 2, y: Y(y) + DY[d] * cs + cs / 2 });
   G.players.forEach((pl, i) => {
-    const c = ring(pl.slot.x, pl.slot.y, pl.slot.dir), sol = VIEW.sols[i];
-    g.fillStyle = pl.color; g.strokeStyle = '#2a2826'; g.lineWidth = 2;
+    if (!pl.slot) return;
+    const c = ring(pl.slot), sol = VIEW.sols[i];
+    g.fillStyle = pl.out ? NEUTRAL : pl.color; g.strokeStyle = '#2a2826'; g.lineWidth = 2;
     g.beginPath(); g.arc(c.x, c.y, cs * .42, 0, 7); g.fill(); g.stroke();
     g.fillStyle = '#fff'; g.font = `${cs * .38}px 'Gochi Hand',cursive`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(PUMPS[pl.tier].short, c.x, c.y + 1);
+    g.fillText(pl.out ? 'x' : PUMPS[pl.tier].short, c.x, c.y + 1);
     if (sol.running) { g.strokeStyle = '#2f8f4e'; g.lineWidth = 3; g.beginPath(); g.arc(c.x, c.y, cs * .5, 0, 7); g.stroke(); }
   });
   G.customers.forEach((cu, i) => {
-    const c = ring(cu.x, cu.y, cu.dir), s = VIEW.shift.per[i], tot = s.mine + s.others;
+    const c = ring(cu), s = VIEW.shift.per[i], tot = s.mine + s.others;
     const w = cs * .86, h = cs * .86;
-    g.fillStyle = '#fff'; g.strokeStyle = '#2a2826'; g.lineWidth = 2;
+    g.fillStyle = '#fff'; g.strokeStyle = cu.left <= 1 ? '#d9342b' : '#2a2826'; g.lineWidth = 2;
     g.fillRect(c.x - w / 2, c.y - h / 2, w, h); g.strokeRect(c.x - w / 2, c.y - h / 2, w, h);
     const frac = Math.min(1, tot / cu.contract);
     g.fillStyle = frac >= .95 ? 'rgba(47,143,78,.45)' : 'rgba(47,111,208,.3)';
@@ -682,37 +891,55 @@ function drawBoard() {
   });
 }
 $('#board').addEventListener('click', e => {
-  if (!BOARD) return;
+  if (!BOARD || !G) return;
   const r = e.currentTarget.getBoundingClientRect(), cs = BOARD.cs;
   const x = Math.floor((e.clientX - r.left) / cs) - 1, y = Math.floor((e.clientY - r.top) / cs) - 1;
-  if (inB(x, y)) onCell(x, y);
+  if (inB(x, y)) onCell(x, y); else onRing(x, y);
 });
 
 // ---------- pump curve chart ----------
 function drawChart() {
   const p = curIdx(), pl = cur(), P = PUMPS[pl.tier], sol = VIEW.sols[p];
-  const cv = $('#chart'), W = cv.clientWidth, Hc = Math.round(W * .72), g = setupCanvas(cv, W, Hc);
+  const cv = $('#chart'), W = cv.clientWidth, Hc = Math.round(W * .74), g = setupCanvas(cv, W, Hc);
   const L = 44, R = 40, Tp = 12, B = 32, pw = W - L - R, ph = Hc - Tp - B;
   const nMot = P.motors > 1 ? pl.motors : 1;
   const qMax = P.motors * Math.sqrt(P.H0 / P.a) * 1.05, hMax = P.H0 * 1.12;
   const sx = q => L + q / qMax * pw, sy = h => Tp + ph - h / hMax * ph;
+  const sMin = P.fixed ? .3 : 25 / 60;
   g.fillStyle = '#fff'; g.fillRect(L, Tp, pw, ph);
-  // efficiency map: green where efficient, red where it does damage
-  const step = 4;
+  g.save(); g.beginPath(); g.rect(L, Tp, pw, ph); g.clip();
+  // damage zones, shaded red
+  const step = 3;
   for (let px = 0; px < pw; px += step) for (let py = 0; py < ph; py += step) {
     const q = (px + step / 2) / pw * qMax, h = (ph - py - step / 2) / ph * hMax, qm = q / nMot;
     const s = Math.sqrt((h + P.a * qm * qm) / P.H0);
-    if (s > 1 || (!P.fixed && s < 25 / 60) || (P.fixed && s < .3)) continue;
-    const x = qm / (s * P.qbep), eta = P.eta * Math.max(0, x * (2 - x));
-    g.fillStyle = zone(x) !== 'ok' ? 'rgba(217,52,43,.16)' : `rgba(47,143,78,${(.05 + .4 * eta / P.eta).toFixed(3)})`;
-    g.fillRect(L + px, Tp + py, step, step);
+    if (s > 1 || s < sMin) continue;
+    if (zone(qm / (s * P.qbep)) !== 'ok') { g.fillStyle = 'rgba(217,52,43,.14)'; g.fillRect(L + px, Tp + py, step, step); }
   }
+  // efficiency lines: each level runs on both sides of the best efficiency point
+  const top = Math.floor(P.eta * 100 / 10) * 10;
+  const levels = [];
+  for (let e = 30; e <= top; e += 10) if (e < P.eta * 100 - .5) levels.push(e);
+  g.font = "11px 'Gochi Hand',cursive"; g.textAlign = 'center'; g.textBaseline = 'bottom';
+  const effLine = (xx, label, dash) => {
+    g.strokeStyle = 'rgba(47,143,78,.85)'; g.lineWidth = 1.2; g.setLineDash(dash); g.beginPath();
+    let last = null;
+    for (let i = 0; i <= 40; i++) {
+      const s = sMin + (1 - sMin) * i / 40, q = nMot * xx * s * P.qbep, h = s * s * (P.H0 - P.a * (xx * P.qbep) ** 2);
+      if (h < 0) break;
+      i ? g.lineTo(sx(q), sy(h)) : g.moveTo(sx(q), sy(h)); last = [q, h];
+    }
+    g.stroke(); g.setLineDash([]);
+    if (last && label) { g.fillStyle = '#2f8f4e'; g.fillText(label, sx(last[0]), sy(last[1]) - 2); }
+  };
+  levels.forEach(e => { const k = Math.sqrt(1 - e / 100 / P.eta); effLine(1 - k, e + '%', []); effLine(1 + k, e + '%', []); });
+  effLine(1, 'best ' + Math.round(P.eta * 100) + '%', [2, 3]);
   // pump curves
   const curve = (hz, style, lw) => {
     const s = hz / 60; g.strokeStyle = style; g.lineWidth = lw; g.beginPath();
     for (let i = 0; i <= 80; i++) { const q = i / 80 * nMot * s * Math.sqrt(P.H0 / P.a), h = pumpH(P, q, s, nMot); i ? g.lineTo(sx(q), sy(h)) : g.moveTo(sx(q), sy(h)); }
     g.stroke();
-    g.fillStyle = style; g.font = "12px 'Gochi Hand',cursive"; g.textAlign = 'left'; g.fillText(hz + 'hz', sx(0) + 3, sy(s * s * P.H0) - 4);
+    g.fillStyle = style; g.font = "12px 'Gochi Hand',cursive"; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(hz + 'hz', sx(0) + 3, sy(s * s * P.H0) - 4);
   };
   if (!P.fixed) [30, 40, 50, 60].forEach(hz => curve(hz, 'rgba(42,40,38,.3)', 1));
   curve(sol.hz, '#2a2826', 2.5);
@@ -727,14 +954,20 @@ function drawChart() {
   const syP = k => Tp + ph - k / pMax * ph;
   g.strokeStyle = '#b8860b'; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath();
   pts.forEach(([q, k], i) => i ? g.lineTo(sx(q), syP(k)) : g.moveTo(sx(q), syP(k))); g.stroke(); g.setLineDash([]);
-  // system curve
+  // system curve: starts where the network first takes flow (a customer's minimum pressure, or 0 with an open end)
   if (sol.root) {
     g.strokeStyle = '#2f6fd0'; g.lineWidth = 2; g.beginPath(); let started = false;
-    for (let i = 0; i < NH; i++) { const h = i * HSTEP; if (h > hMax) break; const q = sol.root.tab[i]; if (q > qMax) break; started ? g.lineTo(sx(q), sy(h)) : g.moveTo(sx(q), sy(h)); started = true; }
+    for (let i = 0; i < NH; i++) {
+      const h = i * HSTEP; if (h > hMax) break;
+      const q = sol.root.tab[i]; if (q > qMax) break;
+      if (!started) { if (q > 1e-3 || (i + 1 < NH && sol.root.tab[i + 1] > 1e-3)) { g.moveTo(sx(0), sy(h)); started = true; } continue; }
+      g.lineTo(sx(q), sy(h));
+    }
     g.stroke();
   }
   // duty point
   if (sol.running) { g.fillStyle = '#c41a26'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(sx(sol.Q), sy(Math.max(0, sol.H)), 7, 0, 7); g.fill(); g.stroke(); }
+  g.restore();
   // axes
   g.strokeStyle = '#2a2826'; g.lineWidth = 1.5; g.strokeRect(L, Tp, pw, ph);
   g.fillStyle = '#2a2826'; g.font = "12px 'Gochi Hand',cursive";
@@ -749,25 +982,24 @@ function drawChart() {
   const pst = pMax > 10 ? 5 : pMax > 4 ? 2 : 1;
   for (let k = 0; k <= pMax; k += pst) g.fillText(k, L + pw + 4, syP(k));
   g.save(); g.translate(W - 8, Tp + ph / 2); g.rotate(Math.PI / 2); g.textAlign = 'center'; g.fillText('power kW', 0, 0); g.restore();
-  // key
   const z = sol.running ? zone(sol.x) : null;
   $('#duty').innerHTML = (sol.running
-    ? `<span style="color:#c41a26">●</span> duty ${r1(sol.Q)} l/s at ${Math.round(sol.H)} kPa · efficiency ${Math.round(sol.eta * 100)}% · ${r1(sol.kW)} kW · ${z === 'ok' ? '<span class="up">safe zone</span>' : `<span class="down">${z === 'low' ? 'too little flow' : 'too much flow'}: damage</span>`}`
+    ? `<span style="color:#c41a26">●</span> duty ${r1(sol.Q)} l/s at ${Math.round(sol.H)} kPa · efficiency ${Math.round(sol.eta * 100)}% · ${r1(sol.kW)} kW · ${z === 'ok' ? '<span class="up">safe zone</span>' : `<span class="down">${z === 'low' ? 'too little flow' : 'too much flow'}: losing damage tokens</span>`}${sol.leak > .05 ? ` · <span class="down">spilling ${r1(sol.leak)} l/s</span>` : ''}`
     : '<span class="muted">pump is off</span>')
-    + `<br><span class="muted">black: pump curve · <span style="color:#2f6fd0">blue: system curve</span> · <span style="color:#b8860b">dashed: power</span> · green: efficient · red: damage zone</span>`;
+    + `<br><span class="muted">black: pump curve · <span style="color:#2f6fd0">blue: system curve</span> · <span style="color:#2f8f4e">green: efficiency</span> · <span style="color:#b8860b">dashed: power</span> · red: damage zone</span>`;
 }
 
 // ---------- setup screen ----------
 function renderSetup() {
   $('#npBtns').innerHTML = [1, 2, 3, 4].map(n => `<button class="${n === npChoice ? 'on' : ''}" data-n="${n}">${n === 1 ? 'solo' : n}</button>`).join('');
   $('#npBtns').querySelectorAll('button').forEach(b => b.onclick = () => { npChoice = +b.dataset.n; renderSetup(); });
-  $('#names').innerHTML = Array.from({ length: npChoice }, (_, i) => `<div class="row" style="margin:3px 0"><span class="swatch" style="background:${COLORS[i]}"></span><input id="nm${i}" placeholder="player ${i + 1}" maxlength="14" style="border:2px solid var(--ink);border-radius:8px;padding:4px 8px;background:#fff"></div>`).join('');
+  $('#names').innerHTML = Array.from({ length: npChoice }, (_, i) => `<div class="row" style="margin:3px 0"><span class="swatch" style="background:${COLORS[i]}"></span><input id="nm${i}" placeholder="player ${i + 1}" maxlength="14" style="border:2px solid var(--ink);border-radius:8px;padding:4px 8px;background:#fff;font-size:16px"></div>`).join('');
 }
 $('#startBtn').onclick = () => {
   const names = Array.from({ length: npChoice }, (_, i) => $('#nm' + i).value.trim());
   newGame(npChoice, names);
   $('#setup').style.display = 'none'; $('#game').style.display = ''; $('#bar').style.display = '';
-  beginTurn();
+  beginPlacing();
 };
 $('#resetBtn').onclick = resetTurn;
 $('#finishBtn').onclick = finish;
