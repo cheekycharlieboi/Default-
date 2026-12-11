@@ -251,6 +251,21 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
 .viewbar button{display:inline-flex!important;align-items:center}
 #mpResults li.me{color:var(--red)}
 #mpResults li small{color:var(--muted)}
+#mpResults .mpt{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+#mpResults .mpt th,#mpResults .mpt td{border:2px solid var(--pen);padding:4px 3px;text-align:center;font-weight:400;font-size:19px;overflow:hidden;text-overflow:ellipsis}
+#mpResults .mpt thead th{font-size:17px;line-height:1.1;vertical-align:bottom;background:var(--red-lo)}
+#mpResults .mpt thead th:first-child,#mpResults .mpt .bds th{background:none;border:0}
+#mpResults .mpt thead th:first-child{width:7.6em}
+#mpResults .mpt thead th small{display:block;font-size:13px;color:var(--muted)}
+#mpResults .mpt thead th .pos{display:block;font-size:14px;color:var(--muted)}
+#mpResults .mpt thead th.me{color:var(--red)}
+#mpResults .mpt tbody th{text-align:left;font-size:16px;width:7.4em;white-space:nowrap}
+#mpResults .mpt tbody th .sym{width:26px;height:26px;display:inline-block;vertical-align:middle;margin-right:3px}
+#mpResults .mpt td.neg{color:var(--bad)}
+#mpResults .mpt td.na{color:var(--muted)}
+#mpResults .mpt tr.tot th,#mpResults .mpt tr.tot td{font-size:22px;border-top-width:4px}
+#mpResults .mpt tr.bds td{border:0;padding-top:6px}
+#mpResults .mpt .bd{min-height:32px;width:100%;padding:0 4px;font-size:16px}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);z-index:1}
 
 @media(max-width:760px){
@@ -2554,7 +2569,7 @@ function mpReady() {
   enclose();
   game.readyRound = game.round;
   const total = score().total, last = game.round >= roundsOf();
-  mpSend({ ready: game.round, score: total, ...(last ? { final: total, board: myBoard() } : {}) });
+  mpSend({ ready: game.round, score: total, ...(last ? { final: total, board: myBoard(), parts: myParts() } : {}) });
   save();
   if (last) finishGame(); else refresh();
 }
@@ -2640,6 +2655,7 @@ function renderPlayers() {
     b.textContent = voted ? 'Waiting for the others to agree' : `${why} (${outs.map(x => x.name).join(', ')})`;
   }
 }
+const myParts = (s = score()) => ({ depots: s.depotPts, pipe: s.pipe, tray: s.tray, centre: s.centre, plant: s.plant, open: s.open });
 function renderResults() {
   const el = $('mpResults');
   el.hidden = !(game && game.mp && tbl);
@@ -2648,6 +2664,22 @@ function renderResults() {
   const rows = v.roster.map(p => ({ p, sc: p.id === myPid && game.over && !game.removed ? score().total : p.final, g: v.gone(p) }))
     .sort((a, b) => (b.sc ?? -1e9) - (a.sc ?? -1e9));
   const has = p => p.id === myPid ? game.over : !!(p.board && p.board.length);
+  const num = n => (n < 0 ? '–' : '') + Math.abs(n);
+  if (rows.length <= 4) {                 // a few players: the whole breakdown side by side
+    const mine = game.over && !game.removed ? myParts() : null;
+    const parts = rows.map(({ p }) => p.id === myPid ? mine : p.parts || null);
+    const cats = [['depot', 'depots', 'depots'], ['pipe', 'pipe', 'pipe'], ['ladder', 'tray', 'ladder'], ['centre', 'centre', 'centre'],
+      ...(v.meta.mode === 'advanced' ? [['plant', 'plant', 'plant room']] : []), ['open', 'open', 'open ends']];
+    const cell = (i, k) => { const q = parts[i]; if (!q) return '<td class="na">·</td>'; const n = k === 'open' ? -q[k] : q[k]; return `<td class="${n < 0 ? 'neg' : ''}">${num(n)}</td>`; };
+    el.innerHTML = `<h3>Table ${v.meta.id}: final scores</h3><table class="mpt"><thead><tr><th></th>` +
+      rows.map(({ p, g }, i) => `<th class="${p.id === myPid ? 'me' : ''}" scope="col"><span class="pos">${rows[i].sc != null ? i + 1 : ''}</span>${esc(p.name)}${p.id === myPid ? '<small>(you)</small>' : g ? `<small>(${v.removed[p.id] ? 'skipped' : 'left'})</small>` : ''}</th>`).join('') +
+      '</tr></thead><tbody>' +
+      cats.map(([sym, k, label]) => `<tr><th scope="row"><img class="sym" src="${SYM[sym]}" alt="">${label}</th>${rows.map((_, i) => cell(i, k)).join('')}</tr>`).join('') +
+      `<tr class="tot"><th scope="row">total</th>${rows.map(({ sc, g }) => `<td>${sc != null ? num(sc) : `<small>${g ? 'no score' : 'still playing'}</small>`}</td>`).join('')}</tr>` +
+      `<tr class="bds"><th></th>${rows.map(({ p }) => `<td>${has(p) ? `<button class="bd" data-board="${esc(p.id)}">board</button>` : ''}</td>`).join('')}</tr>` +
+      '</tbody></table>';
+    return;
+  }
   el.innerHTML = `<h3>Table ${v.meta.id}: final scores</h3><ol>` + rows.map(({ p, sc, g }, i) =>
     `<li class="${p.id === myPid ? 'me' : ''}"><span class="pos">${sc != null ? i + 1 : ''}</span><span>${esc(p.name)}${p.id === myPid ? ' (you)' : ''}${g ? ` <small>(${v.removed[p.id] ? 'skipped' : 'left'})</small>` : ''}</span>
       <span class="fs">${sc != null ? (sc < 0 ? '–' : '') + Math.abs(sc) : g ? '<small>no score</small>' : '<small>still playing</small>'}</span>
