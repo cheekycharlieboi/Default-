@@ -127,9 +127,9 @@ export async function handle(req, store) {
         if (Number.isInteger(body.final)) mine.final = int(body.final, -300, 600, 0);
         if (body.parts && typeof body.parts === 'object' && !Array.isArray(body.parts))   // the final score, category by category
           mine.parts = Object.fromEntries(['depots', 'pipe', 'tray', 'centre', 'plant', 'open'].map(k => [k, int(body.parts[k], 0, 300, 0)]));
-        if (Array.isArray(body.board) && body.board.length <= 49)      // the finished layout, so the others can look at it
+        if (Array.isArray(body.board) && body.board.length <= 49)      // the layout so far, so the others can look at it
           mine.board = body.board.filter(e => Array.isArray(e) && /^[A-G][1-7]$/.test(e[0]) && /^[a-z0-9-]{2,20}$/.test(e[1]))
-            .map(([c, t, r, m]) => [c, t, int(r, 0, 3, 0), !!m]);
+            .map(([c, t, r, m, n]) => [c, t, int(r, 0, 3, 0), !!m, int(n, 0, 7, 0)]);
         const un = int(body.unready, 1, 7, 0);
         if (un && mine.readyAt[un] && mine.final == null) {             // changed their mind: only while someone is still playing the round
           const { players, removed } = await everything(store, b), byId = Object.fromEntries(players.map(p => [p.id, p]));
@@ -165,6 +165,7 @@ export async function handle(req, store) {
       }
       if (c === 'start' && meta.status === 'open') {
         const players = await lobby(store, b, now);
+        if (players.filter(p => p.id !== meta.host).length < 1) return fail('Wait for at least one other player to join before starting.', 409);
         meta.status = 'playing'; meta.startedAt = now; meta.seen = now;
         meta.roster = players.slice(0, meta.max).map(p => p.id);
         if (!meta.roster.includes(meta.host)) meta.roster.unshift(meta.host);
