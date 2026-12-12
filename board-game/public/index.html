@@ -274,6 +274,13 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
 .viewbar span{font-size:20px}
 .viewbar button{display:inline-flex!important;align-items:center}
 .viewbar button[hidden]{display:none!important}
+.vparts{order:-1;flex-basis:100%;display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+.vparts[hidden]{display:none}
+.vp{display:grid;grid-template-rows:auto auto auto;justify-items:center;min-width:48px;line-height:1.05}
+.vp img{width:30px;height:30px}
+.vp b{font-weight:400;font-size:20px;color:var(--ink)}
+.vp.neg b{color:var(--bad)}
+.vp small{font-size:12px;color:var(--muted);white-space:nowrap}
 #mpResults li.me{color:var(--red)}
 #mpResults li small{color:var(--muted)}
 #mpResults .mpt{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
@@ -369,7 +376,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
 </div>
 
 <div class="bottom">
-  <div class="status viewbar" id="viewBar" hidden><span id="viewWho"></span><button id="viewMine">my board</button><button id="viewScores" class="primary">scores</button></div>
+  <div class="status viewbar" id="viewBar" hidden><span id="viewWho"></span><div id="viewParts" class="vparts" hidden></div><button id="viewMine">my board</button><button id="viewScores" class="primary">scores</button></div>
   <div class="status" id="status" aria-live="polite"><p id="msg">Rolling the dice…</p><button id="next" class="primary">Next round</button></div>
   <div class="specials" role="group" aria-label="Special pieces"><p class="lbl">Special pieces<b id="specCount">0 of 3 used</b></p><div id="specs"></div></div>
 </div>
@@ -763,7 +770,8 @@ function makeMats(icon) {
           new MSM({ color: icon ? 0x56606a : 0x9aa3ab, metalness: 0.55, roughness: 0.5 }),  // flanges, rungs
           new MSM({ color: 0x141414, metalness: 0.2, roughness: 0.45 }),                    // transition cube
           new MSM({ color: lin(icon ? 0x555b59 : 0x9ea3a1), roughness: 0.85 }),             // goosewing grey walls
-          new MSM({ color: lin(0x80868a), roughness: 0.7, side: THREE.DoubleSide }),        // roof
+          new MSM({ color: lin(0x80868a), roughness: 0.7, side: THREE.DoubleSide,           // roof: pushed back a touch so its edges never
+                   polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 }),  // flicker through the parapet they share a face with
           new MSM({ color: lin(icon ? 0xf2f3f2 : 0xc9ccca), roughness: 0.9 }),              // raised floor
           new MSM({ color: lin(icon ? 0x9c3b24 : 0x8e3a24), metalness: 0.25, roughness: 0.6 }),  // 6 red oxide pipe
           new MSM({ color: lin(0x3b1810), roughness: 0.9, side: THREE.DoubleSide }),        // 7 inside of a pipe
@@ -2303,7 +2311,7 @@ function nextRound() {
 }
 function newGame(nick, started, mode = 'standard', live = false, opts = {}) {
   clearPending();
-  viewLayout = null; myScore = null; viewing = null; lbView = null; $('viewBar').hidden = true; $('status').hidden = false;
+  viewLayout = null; myScore = null; viewing = null; lbView = null; $('viewParts').hidden = true; $('viewBar').hidden = true; $('status').hidden = false;
   for (const t of [...placed.keys()]) unplace(t);
   game = { round: 1, faces: [], used: [], spec: [null, null, null, null, null, null], over: false,
     nick: nick || '', mode, rounds: mode === 'advanced' ? 6 : 7, live: !!live,
@@ -2877,7 +2885,7 @@ function showOther(layout) {             // put someone else's board on show, ke
 }
 function restoreMine() {
   if (viewLayout) putLayout(viewLayout);
-  viewLayout = null; myScore = null; viewing = null; lbView = null;
+  viewLayout = null; myScore = null; viewing = null; lbView = null; $('viewParts').hidden = true;
   $('viewBar').hidden = true; $('status').hidden = false; $('viewMine').textContent = 'my board';
   refresh(); if (tbl) renderPlayers();
 }
@@ -2886,7 +2894,7 @@ function showBoardOf(pid) {
   if (pid === myPid || !p) { restoreMine(); closeScreen('over'); return; }
   // mid-game you see the others' pieces from the rounds already finished, not the round being played
   showOther((p.board || []).filter(e => game.over || !(e[4] >= game.round)));
-  lbView = null;
+  lbView = null; $('viewParts').hidden = true;
   closeScreen('over');
   const sc0 = game.over ? p.final : p.score, sc = sc0 == null ? '' : (sc0 < 0 ? '–' : '') + Math.abs(sc0);
   $('viewWho').textContent = game.over ? `${p.name}'s board · ${sc}` : `${p.name}'s board${sc !== '' && tbl.meta.live ? ' · ' + sc : ''}`;
@@ -2907,6 +2915,11 @@ async function showLbBoard(r) {          // a finished board from the leaderboar
   viewing = null; lbView = { open, mode: lbMode };
   for (const id of ['lbScreen', ...open]) closeScreen(id);
   $('viewWho').textContent = `${r.nick}'s board · ${r.score < 0 ? '–' : ''}${Math.abs(r.score)}`;
+  const q = scoreNow(), sg = n => (n < 0 ? '–' : n > 0 ? '+' : '') + Math.abs(n);    // how the points were scored
+  $('viewParts').innerHTML = [['depot', 'depots', q.depotPts], ['pipe', 'pipe', q.pipe], ['ladder', 'ladder', q.tray], ['centre', 'centre', q.centre],
+    ...(r.mode === 'advanced' ? [['plant', 'plant room', q.plant]] : []), ['open', 'open ends', -q.open]]
+    .map(([k, label, n]) => `<span class="vp${n < 0 ? ' neg' : ''}" title="${label}"><img src="${SYM[k]}" alt="${label}"><b>${sg(n)}</b><small>${label}</small></span>`).join('');
+  $('viewParts').hidden = false;
   $('viewMine').textContent = 'back';
   $('viewScores').hidden = true;
   $('viewBar').hidden = false; $('status').hidden = true;
