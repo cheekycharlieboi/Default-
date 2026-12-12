@@ -7,12 +7,12 @@ to tune by playing.
 
 ## 1. The game in one paragraph
 
-1–4 players share one grid. Each places an Armstrong pump on the edge of the board and builds a pipe network
-(in their own colour) out to customers around the edge. Players take turns in order, each choosing one die
-from a shared pool: pipe dice extend networks, upgrade dice improve pipes, pumps and controls. After each turn
-the player's network runs for one shift: customers pay credits for their flow, the pump burns energy, and a
-pump run far from its best flow loses damage tokens. **The first player to reach the credit target (100, 150 or
-200, chosen at the start) wins.**
+2–4 players share one grid. Each places an Armstrong pump on the edge of the board and builds a pipe network
+(in their own colour) out to customers around the edge. Each round, every player in turn chooses a **job role**
+(pipe fitter, engineer, contract manager, quality inspector, accountant); everyone performs that role, and the
+player who chose it gets a bonus. When every player has chosen, every network runs for one shift: customers pay
+credits for their flow, pumps burn energy, and a pump run far from its best flow loses damage tokens. **The
+first player to reach the credit target (100, 150 or 200, chosen at the start) at the end of a round wins.**
 
 ---
 
@@ -22,33 +22,55 @@ pump run far from its best flow loses damage tokens. **The first player to reach
 
   | Players | Board | Customers |
   |---|---|---|
-  | solo | 9 × 9 | 4 |
   | 2 | 9 × 9 | 5 |
   | 3 | 11 × 11 | 7 |
   | 4 | 13 × 13 | 9 |
 
 - Customers start in small groups (one space apart inside a group), with the groups spread round the edge, so
   there is room for every pump.
-- No fixed number of rounds: the game ends when someone reaches the credit target (a safety stop ends it after
-  80 rounds, highest credits winning).
+- No fixed number of rounds: the game ends at the end of a round in which someone has reached the credit
+  target; the highest credits wins. It also ends if only one player is left in, or after 60 rounds (safety stop).
 - Each player chooses a spot on the edge for their pump. There must be **at least three spaces** round the
   edge between a pump and any customer (a corner counts as a space).
-- Each player starts with 20 credits, 15 energy, 100 damage tokens and the small end suction pump.
+- Each player starts with 20 credits, 15 energy, 100 damage tokens, no patents and the small end suction pump.
 
 ---
 
-## 3. Turns and rounds
+## 3. Rounds and job roles
 
-- Turns go strictly in seat order: 1, 2, 1, 2… (or 1, 2, 3, 4, 1, 2…).
-- **A round is one turn each.**
-- Your turn:
-  1. **Choose a die** from the pool.
-  2. **Play it:** place a pipe, or use the upgrade.
-  3. **Adjust:** pump on/off, speed, Tango motors, valves, energy top-up.
-  4. **Press Finished:** your network runs for one shift and your pools change.
-- Until you press Finished you can change your mind: tap another die, or another spot for your pipe, without
-  resetting. (There is no reset button.)
-- Solo: after each of your picks, a rival takes a random die (never the red pump upgrade die).
+- There is always **one more role than players**: 2 players use pipe fitter, engineer and contract manager;
+  3 players add the quality inspector; 4 players add the accountant.
+- A round: starting with the **lead** player and going clockwise, each player chooses one role not yet taken
+  this round. Everyone (still in) then performs it, the chooser first with the **bonus**, then clockwise.
+  The round ends once every player has chosen a role.
+- **End of the round:** every network runs one shift at once. The role nobody took gets **3 credits** put on
+  it; they build up until someone takes that role and collects them. The lead moves one seat clockwise, and
+  any contracts that have ended close.
+- While doing a role you can also adjust your pump (on/off, speed, Tango motors, valves, energy top-up). Your
+  settings apply at the end of the round.
+- You can change your mind until you press **Done**: **start over** puts your action back to where it began
+  (keeping your pump settings), and the chooser can **choose another role**. (If the pipe dice have already
+  been rolled this round, they stay as rolled.)
+
+| Role | Everyone | Bonus for the chooser |
+|---|---|---|
+| Pipe fitter | The four pipe dice are rolled once (the same dice for everyone). Each player places up to three of them. | Place all four. |
+| Engineer | Buy one tech, or produce a patent instead. | A patent, then optionally one tech. |
+| Contract manager | 2 influence to spend on contracts. | 3 influence. |
+| Quality inspector (3–4 players) | Repair 15 damage tokens (never above 100) and plug one open pipe end. | A second plug. |
+| Accountant (4 players) | Receive 8 credits. | Receive 10 credits (25 % more). |
+
+**Contract manager options**
+
+| Influence | Option |
+|---|---|
+| 1 | Renew: a contract lasts 2 more rounds. |
+| 1 | Negotiate: a contract's rate (credits per l/s) goes up 10 %, rounded up to the next 0.1. |
+| 2 | New contract at a random spot on the edge, with random flow, head and rate. |
+| 3 | New contract at a spot you choose, with random flow, head and rate. |
+
+New sites must be at least three spaces from any pump. The board holds at most its starting number of
+customers plus one per player; once it is full, no new contracts until one closes. Unused influence is lost.
 
 **Your three pools**
 
@@ -58,7 +80,7 @@ pump run far from its best flow loses damage tokens. **The first player to reach
 | Energy | blue cubes |
 | Damage tokens | red tokens: start at 100, count down; at 0 you are out |
 
-Under each pool is a **+/− figure**: how it would change if you pressed Finished now. Every change you make
+Under each pool is a **+/− figure**: how it will change in the shift at the end of this round, with your settings as they are now. Every change you make
 updates it straight away. Warnings show when your pump would switch off for lack of energy (this round or
 next), or when you would go bankrupt (this round or, at this rate, next).
 
@@ -67,28 +89,31 @@ next), or when you would go bankrupt (this round or, at this rate, next).
 
 ---
 
-## 4. Dice
+## 4. Pipe dice and techs
 
-The pool holds:
-- **Pipe dice** (white): 2 per player + 1 (3 in solo). Faces: straight, straight, bend, bend, tee, double
-  straight (the second straight must join on to the first).
-- **Pipework upgrade die** (white, like the pipe dice): large pipe, large pipe, valve, valve, +10 credits, +10 credits.
-- **Pump upgrade die** (red): maintenance, valve, pump upgrade ×2, pump manager, BMS panel.
+Four pipe dice, 24 faces in all: 9 straights, 9 bends, 2 tees, 2 double straights and 2 double bends.
 
-**Fresh dice:** when the red pump upgrade die is the only one left (or none are left), all the dice are rolled
-again. So the pipework upgrade die is always taken by someone before a re-roll.
-
-| Face | Effect |
+| Die | Faces |
 |---|---|
-| Large pipe | Swap up to 2 of your small sections for large. |
-| Valve | Fit a control valve on one of your straights or bends (not tees or crosses). |
-| +10 credits | Take 10 credits. |
-| Maintenance | +40 damage tokens (up to 100). |
-| Pump upgrade | Buy your next pump (4300: 40 credits, Tango: 100). Resets damage tokens to 100. |
-| Pump manager | Buy for 30 credits: sets your pump speed (and Tango motors) for you. Variable speed pumps only. |
-| BMS panel | Buy for 30 credits: sets your valves for you. |
+| 1 | straight, straight, bend, bend, tee, double straight |
+| 2 | straight, straight, bend, bend, tee, double bend |
+| 3 | straight, straight, bend, bend, double straight, double bend |
+| 4 | straight, straight, straight, bend, bend, bend |
 
-Taking a die you can't afford, or don't want, still uses your turn (and keeps it from others).
+The second pipe of a double straight or double bend must join on to the first. Tapping a die you have used
+takes it back (with any dice you used after it).
+
+**Techs (engineer)**
+
+| Tech | Cost |
+|---|---|
+| Next pump (one step at a time, no skipping) | see section 7 |
+| Pump manager: sets your speed and Tango motors for you (variable speed pumps only) | 30 credits + 1 patent |
+| BMS panel: sets your valves for you | 25 credits |
+| Control valve on one of your straights or bends (not tees or crosses) | 5 credits |
+| 2 large pipes: swap two of your small sections for large | 10 credits |
+
+Patents are used up when spent.
 
 ---
 
@@ -103,10 +128,12 @@ Taking a die you can't afford, or don't want, still uses your turn (and keeps it
 - **Ownership:** a pipe belongs to whoever's pump it is joined to. Pieces cut off from every pump belong to no
   one (grey); anyone can join to them and claim them. Cut-off pieces already touching a player's network go to
   that player.
-- **Open ends:** while your pump runs, any pipe end that points to an empty square (or a square without a
-  matching pipe of yours) spills water on the floor. It behaves like a thirsty building that needs only 20 kPa
-  and pays nothing: it steals flow and energy but doesn't stop everything. A control valve anywhere upstream,
-  closed, stops it. A pipe end pointing **off the edge of the board** is capped and does not spill.
+- **Open ends (3 and 4 players only):** while your pump runs, any pipe end that points to an empty square (or a
+  square without a matching pipe of yours) spills. Each open end acts like a customer site needing **10 l/s at
+  50 kPa** that pays nothing. A plug, or a closed control valve anywhere upstream, stops it. A pipe end pointing
+  **off the edge of the board** is capped and does not spill. In a 2 player game open ends don't spill.
+- **Plugs** (from the quality inspector) cap one open end. A plug comes out when a pipe is built on that square
+  (stacked to make a tee or cross) or joined on to that end.
 
 ---
 
@@ -127,9 +154,9 @@ of its head needed (its static part) it takes nothing.
 - Two players on one customer are paid in proportion to their share.
 - Rates are shown red / amber / green (worst to best) in the contracts table.
 - **Duration:** every contract (including those at the start) lasts **8 to 14 rounds**.
-- **When a contract ends:** the customer closes. In the three squares in front of the old site (the square in
+- **When a contract ends:** the customer closes. If there are more sites than at the start, it closes for good. In the three squares in front of the old site (the square in
   front and one either side along the edge) small pipes are destroyed with their valves, and large pipes are
-  knocked down to small (keeping their valves). This can cut networks. The customer reopens anywhere else on the
+  knocked down to small (keeping their valves). This can cut networks. Otherwise the customer reopens anywhere else on the
   edge, even right next to another customer, but at least three spaces from any pump.
 - Contracts grow as the rounds go by: flow about double and rates about +50 % by round 20, and a little more after.
 
@@ -140,19 +167,21 @@ of its head needed (its static part) it takes nothing.
 All pumps follow a head–flow curve, the affinity laws for speed (flow ∝ Hz, head ∝ Hz²), and an efficiency that
 peaks at the best efficiency point (BEP).
 
-| | Small end suction | 4300 VS with inverter | Tango (multi-motor) |
-|---|---|---|---|
-| Speed | Fixed 60 Hz | 25–60 Hz | 25–60 Hz, 1 or 2 motors |
-| Curve at 60 Hz (per motor) | H = 300 − 3.0 Q² | H = 450 − 0.9 Q² | H = 550 − 0.8 Q² |
-| Flow at BEP (60 Hz) | 6 l/s | 14 l/s | 16 l/s per motor |
-| Peak efficiency | 55 % | 70 % | 80 % |
-| Damage edge (lowest efficiency line) | 40 % | 50 % | 60 % |
-| Cost | start | 40 | 100 |
+| | Small end suction | Small end suction + inverter | 4300 VS with inverter | Tango (multi-motor) |
+|---|---|---|---|---|
+| Speed | Fixed 60 Hz | 25–60 Hz | 25–60 Hz | 25–60 Hz, 1 or 2 motors |
+| Curve at 60 Hz (per motor) | H = 300 − 3.0 Q² | H = 330 − 2.73 Q² | H = 450 − 0.9 Q² | H = 550 − 0.8 Q² |
+| Flow at BEP (60 Hz) | 6 l/s | 6.6 l/s | 14 l/s | 16 l/s per motor |
+| Peak efficiency | 55 % | 58 % | 70 % | 80 % |
+| Damage edge (lowest efficiency line) | 35 % | 38 % | 45 % | 55 % |
+| Cost | start | 15 credits | 60 credits + 2 patents | 120 credits + 3 patents |
+
+Pumps are upgraded in order; you can't skip one.
 
 - **Power** = motor losses + flow × head ÷ efficiency.
 - **Damage:** running below the lowest efficiency line (either side of best efficiency) loses damage tokens
-  each shift: 4, rising to 20 at zero flow. At 0 tokens you are out; your pipes become free to claim.
-- A new pump resets damage tokens to 100; a maintenance face gives back 40.
+  each shift: 2, rising to 10 at zero flow. At 0 tokens you are out; your pipes become free to claim.
+- A new pump resets damage tokens to 100; the quality inspector repairs 15 (never above 100).
 
 ---
 
@@ -168,11 +197,11 @@ peaks at the best efficiency point (BEP).
 
 - Pipe loss per section: h = r × Q², r = 0.35 kPa/(l/s)² small, 0.06 large.
 - Customer: flow = contract × √((h − 0.6 H) ÷ 0.4 H), H = head needed.
-- Open end: flow = 0.35 × √(head there − 20).
+- Open end: the customer formula with a contract of 10 l/s and 50 kPa head needed.
 - Valve: 0 % is closed, 100 % fully open; extra resistance in between.
 - The device solves the network to find the **duty point** (red dot) where the pump curve meets the system curve.
 - **System curve:** starts on the head axis at the lowest static head of the connected customers, not at 0, 0
-  (with an open end, at 20 kPa).
+  (with an open end, at 30 kPa).
 - **Needed point (index run):** the total contract flow of your connected customers, at the head of the index
   run: the worst combination of a building's head needed plus the pipe losses on the way to it (valves open,
   spills left out). Shown as a hollow circle on the chart.
@@ -186,14 +215,15 @@ duty point.
 ## 10. Netlify fit
 
 Turn based, like Pipes & Ladders: one server function plus Netlify Blobs, devices checking every second or two.
-Only the active player's device writes; it saves the turn's actions when Finished is pressed. Every device runs
+Only the active player's device writes; it saves each action when Done is pressed. Every device runs
 the same hydraulics, so only actions travel. (Not built yet: the draft is pass-the-phone.)
 
 ---
 
 ## 11. Open questions
 
-1. Are spills too punishing (an open end can take all the pump's flow)?
-2. Is 150 credits a good default target?
-3. Should a rival in solo ever take the red die?
-4. Should the starting money, energy and prices change now there is a +10 credits face?
+1. Open ends now take a lot of flow (a small pump spills most of its water through one open end). Is that the
+   intended strength?
+2. Is 150 credits a good default target now there are roles?
+3. Are 3 credits on the unused role, 15 repair, and 8/10 for the accountant about right?
+4. Large pipes are now an engineer tech (2 for 10 credits): keep them there?
