@@ -2,7 +2,7 @@
 // Runs as a Netlify Function at /api/*, storing everything in Netlify Blobs.
 //
 // Storage keys (store "board7x7"):
-//   lb/standard, lb/advanced     { runs: [...] }  best 100 scores of each game
+//   lb/standard, lb/advanced     { runs: [...] }  best 100 scores of each game, each with its finished board
 //   open/<table>                 index of tables waiting for players
 //   t/<table>/meta               table settings and status (written by the host only)
 //   t/<table>/p/<player>         one player's record (written by that player only)
@@ -23,6 +23,11 @@ const cleanName = v => String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().
 const okId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(v);
 const okTable = v => typeof v === 'string' && /^[A-Z2-9]{4}$/.test(v);
 const int = (v, lo, hi, d) => Number.isFinite(+v) ? Math.min(hi, Math.max(lo, Math.round(+v))) : d;
+// a board layout: up to 49 pieces as [square, piece type, rotation, mirrored, round placed]
+const cleanBoard = v => Array.isArray(v) && v.length <= 49
+  ? v.filter(e => Array.isArray(e) && /^[A-G][1-7]$/.test(e[0]) && /^[a-z0-9-]{2,20}$/.test(e[1]))
+    .map(([c, t, r, m, n]) => [c, t, int(r, 0, 3, 0), !!m, int(n, 0, 7, 0)])
+  : null;
 
 export default async (req) => handle(req, getStore({ name: 'board7x7', consistency: 'strong' }));
 
@@ -38,8 +43,14 @@ export async function handle(req, store) {
     if (a === 'ping') return json({ ok: true, now });
 
     /* ---------- leaderboard ---------- */
-    if (a === 'lb' && !post) {
-      const runs = (await Promise.all(MODES.map(m => getJ('lb/' + m)))).flatMap(d => (d && d.runs || []).slice(0, 20));
+    if (a === 'lb' && !post && b) {                     // one finished board from the leaderboard: /api/lb/<mode>/<at>?n=<nick>
+      const d = MODES.includes(b) ? await getJ('lb/' + b) : null, at = +c, nick = url.searchParams.get('n');
+      const run = (d && d.runs || []).find(r => r.at === at && r.nick === nick);
+      return run && run.board ? json({ board: run.board, now }) : fail('That board was not kept.', 404);
+    }
+    if (a === 'lb' && !post) {                          // the top 20 of each game; boards are fetched one at a time
+      const runs = (await Promise.all(MODES.map(m => getJ('lb/' + m)))).flatMap(d => (d && d.runs || []).slice(0, 20))
+        .map(({ board, ...r }) => ({ ...r, b: board ? 1 : 0 }));
       return json({ runs, now });
     }
     if (a === 'lb' && post) {
@@ -49,7 +60,8 @@ export async function handle(req, store) {
       if (!mode || !nick || score === null) return fail('bad score');
       const date = /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : new Date(now).toISOString().slice(0, 10);
       const at = Number.isFinite(body.at) && Math.abs(body.at - now) < 864e5 ? body.at : now;
-      const run = { nick, score, date, mode, at };
+      const run = { nick, score, date, mode, at }, board = cleanBoard(body.board);
+      if (board) run.board = board;
       for (let tries = 0; tries < 8; tries++) {           // compare-and-swap, so two scores at once both land
         const cur = await store.getWithMetadata('lb/' + mode, { type: 'json' });
         const runs = [...(cur && cur.data && cur.data.runs || []), run]
@@ -127,9 +139,8 @@ export async function handle(req, store) {
         if (Number.isInteger(body.final)) mine.final = int(body.final, -300, 600, 0);
         if (body.parts && typeof body.parts === 'object' && !Array.isArray(body.parts))   // the final score, category by category
           mine.parts = Object.fromEntries(['depots', 'pipe', 'tray', 'centre', 'plant', 'open'].map(k => [k, int(body.parts[k], 0, 300, 0)]));
-        if (Array.isArray(body.board) && body.board.length <= 49)      // the layout so far, so the others can look at it
-          mine.board = body.board.filter(e => Array.isArray(e) && /^[A-G][1-7]$/.test(e[0]) && /^[a-z0-9-]{2,20}$/.test(e[1]))
-            .map(([c, t, r, m, n]) => [c, t, int(r, 0, 3, 0), !!m, int(n, 0, 7, 0)]);
+        const board = cleanBoard(body.board);                          // the layout so far, so the others can look at it
+        if (board) mine.board = board;
         const un = int(body.unready, 1, 7, 0);
         if (un && mine.readyAt[un] && mine.final == null) {             // changed their mind: only while someone is still playing the round
           const { players, removed } = await everything(store, b), byId = Object.fromEntries(players.map(p => [p.id, p]));

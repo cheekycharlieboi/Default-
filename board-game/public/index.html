@@ -140,6 +140,12 @@ button.primary::before{border-width:3px}
 .closebar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
 .closebar h2{margin:0}
 .copy .linkish::before{display:none}
+.lb td.bd,.lb th.bd{width:34px;padding:0}
+.lb .eye{all:unset;box-sizing:border-box;width:30px;height:30px;display:grid;place-items:center;border-radius:6px;cursor:pointer;color:var(--ink)}
+.lb .eye::before{display:none}
+.lb .eye svg{width:22px;height:22px}
+.lb .eye:hover{background:rgba(0,0,0,.07)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .rules::before,.lb::before{filter:none!important}   /* very tall pages: some browsers drop the wobble filter, and with it the outline */
 .closebar.end{justify-content:flex-end;margin-top:22px}
 .copy{margin:2px 0 0;text-align:center}.copy .linkish{all:unset;cursor:pointer;font-size:14px;color:var(--ink);opacity:.7}.copy .linkish:hover{text-decoration:underline}
@@ -536,7 +542,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
       <button role="tab" data-lbmode="advanced" aria-selected="false">Advanced</button>
     </div>
     <p id="lbNote">Loading scores…</p>
-    <table><thead><tr><th class="n">#</th><th>Nickname</th><th class="n">Score</th><th>Date</th></tr></thead><tbody id="lbBody"></tbody></table>
+    <table><thead><tr><th class="n">#</th><th>Nickname</th><th class="n">Score</th><th>Date</th><th class="bd"><span class="vh">Board</span></th></tr></thead><tbody id="lbBody"></tbody></table>
   </div>
 </div>
 
@@ -2297,7 +2303,7 @@ function nextRound() {
 }
 function newGame(nick, started, mode = 'standard', live = false, opts = {}) {
   clearPending();
-  viewLayout = null; myScore = null; viewing = null; $('viewBar').hidden = true; $('status').hidden = false;
+  viewLayout = null; myScore = null; viewing = null; lbView = null; $('viewBar').hidden = true; $('status').hidden = false;
   for (const t of [...placed.keys()]) unplace(t);
   game = { round: 1, faces: [], used: [], spec: [null, null, null, null, null, null], over: false,
     nick: nick || '', mode, rounds: mode === 'advanced' ? 6 : 7, live: !!live,
@@ -2504,7 +2510,7 @@ function finishGame() {
   game.over = true; stopClock();
   if (!game.saved && !game.removed) {
     game.saved = true;
-    const run = { nick: game.nick || 'Player', score: score().total, date: today(), mode: game.mode, at: Date.now() };
+    const run = { nick: game.nick || 'Player', score: score().total, date: today(), mode: game.mode, at: Date.now(), board: myBoard() };
     game.run = run; game.rank = undefined;
     submitScore(run).then(loadBoard).then(({ runs }) => {
       game.boardRuns = runs.filter(r => r.mode === run.mode);
@@ -2543,7 +2549,9 @@ function getDb() {
   return dbConn;
 }
 const cleanRun = r => r && typeof r.nick === 'string' && Number.isFinite(r.score) && typeof r.date === 'string'
-  ? { nick: r.nick.slice(0, 16), score: Math.round(r.score), date: r.date.slice(0, 10), mode: r.mode === 'advanced' ? 'advanced' : 'standard', at: +r.at || 0 }
+  ? { nick: r.nick.slice(0, 16), score: Math.round(r.score), date: r.date.slice(0, 10), mode: r.mode === 'advanced' ? 'advanced' : 'standard', at: +r.at || 0,
+      ...(Array.isArray(r.board) && r.board.length <= 49 ? { board: r.board.filter(e => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string') } : {}),
+      ...(r.b ? { b: 1 } : {}) }
   : null;
 const top20 = runs => runs.sort((a, b) => b.score - a.score || a.at - b.at).slice(0, 20);
 const keepTop = runs => ['standard', 'advanced'].flatMap(m => top20(runs.filter(r => r.mode === m)));   // best 20 of each game
@@ -2604,6 +2612,7 @@ function fmtDate(s) {
   return y && m && d ? new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : s;
 }
 let lbMode = 'standard', lbReq = 0;
+let lbRuns = [], lbView = null;
 async function showBoard(mode) {
   lbMode = mode || lbMode;
   document.querySelectorAll('[data-lbmode]').forEach(b => b.setAttribute('aria-selected', b.dataset.lbmode === lbMode));
@@ -2613,12 +2622,14 @@ async function showBoard(mode) {
   const req = ++lbReq, all = await loadBoard();
   if (req !== lbReq) return;                              // a newer tab click is on its way
   const shared = all.shared, runs = top20(all.runs.filter(r => r.mode === lbMode));
+  lbRuns = runs;
   const mine = game && game.run, label = lbMode === 'advanced' ? 'advanced' : 'standard';
   $('lbNote').textContent = shared ? `The 20 highest ${label} scores from everyone who plays this game.` : `The 20 highest ${label} scores played on this device.`;
   $('lbBody').innerHTML = runs.length ? runs.map((r, i) =>
     `<tr class="${mine && r.at === mine.at && r.nick === mine.nick ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nick">${esc(r.nick)}</td>
-      <td class="n">${r.score}</td><td>${esc(fmtDate(r.date))}</td></tr>`).join('')
-    : `<tr><td colspan="4">No ${label} scores yet. Finish a game to put the first one on the board.</td></tr>`;
+      <td class="n">${r.score}</td><td>${esc(fmtDate(r.date))}</td>
+      <td class="bd">${r.board || r.b ? `<button class="eye" data-lb="${i}" aria-label="See ${esc(r.nick)}'s board" title="See ${esc(r.nick)}'s board">${EYE}</button>` : ''}</td></tr>`).join('')
+    : `<tr><td colspan="5">No ${label} scores yet. Finish a game to put the first one on the board.</td></tr>`;
 }
 
 /* ---------- multiplayer: tables on the game's website (Netlify Functions at /api) ---------- */
@@ -2852,33 +2863,65 @@ function renderResults() {
 }
 // look at another player's finished board (or your own again)
 let viewLayout = null, viewing = null;
-function showBoardOf(pid) {
-  const p = tbl && mpView().byId[pid];
-  if (!p || (pid === myPid && !viewLayout)) { $('viewBar').hidden = true; $('status').hidden = false; closeScreen('over'); renderPlayers(); return; }
+function putLayout(layout) {
+  clearPending(); deselect();
+  for (const t of [...placed.keys()]) unplace(t);
+  for (const [c, type, rot, mir, round, src, idx] of layout) if (tileByCoord[c] && TYPES[type]) placePiece(tileByCoord[c], type, rot | 0, !!mir, round || 0, src || 'view', idx || 0, false);
+}
+function showOther(layout) {             // put someone else's board on show, keeping yours to come back to
   if (!viewLayout) {
     myScore = scoreNow();
     viewLayout = [...placed].map(([t, q]) => [t.userData.coord, q.type, q.rot, q.mir, q.round, q.src, q.idx]);
   }
+  putLayout(layout);
+}
+function restoreMine() {
+  if (viewLayout) putLayout(viewLayout);
+  viewLayout = null; myScore = null; viewing = null; lbView = null;
+  $('viewBar').hidden = true; $('status').hidden = false; $('viewMine').textContent = 'my board';
+  refresh(); if (tbl) renderPlayers();
+}
+function showBoardOf(pid) {
+  const p = tbl && mpView().byId[pid];
+  if (pid === myPid || !p) { restoreMine(); closeScreen('over'); return; }
   // mid-game you see the others' pieces from the rounds already finished, not the round being played
-  const layout = pid === myPid ? viewLayout : (p.board || []).filter(e => game.over || !(e[4] >= game.round));
-  clearPending(); deselect();
-  for (const t of [...placed.keys()]) unplace(t);
-  for (const [c, type, rot, mir, round, src, idx] of layout) if (tileByCoord[c] && TYPES[type]) placePiece(tileByCoord[c], type, rot | 0, !!mir, round || 0, src || 'view', idx || 0, false);
-  if (pid === myPid) { viewLayout = null; myScore = null; }
+  showOther((p.board || []).filter(e => game.over || !(e[4] >= game.round)));
+  lbView = null;
   closeScreen('over');
-  const sc0 = pid === myPid ? score().total : game.over ? p.final : p.score, sc = sc0 == null ? '' : (sc0 < 0 ? '–' : '') + Math.abs(sc0);
-  $('viewWho').textContent = pid === myPid ? `your board · ${sc}` : game.over ? `${p.name}'s board · ${sc}` : `${p.name}'s board${sc !== '' && tbl.meta.live ? ' · ' + sc : ''}`;
+  const sc0 = game.over ? p.final : p.score, sc = sc0 == null ? '' : (sc0 < 0 ? '–' : '') + Math.abs(sc0);
+  $('viewWho').textContent = game.over ? `${p.name}'s board · ${sc}` : `${p.name}'s board${sc !== '' && tbl.meta.live ? ' · ' + sc : ''}`;
+  $('viewMine').textContent = 'my board';
   $('viewScores').hidden = !game.over;
-  $('viewBar').hidden = pid === myPid; $('status').hidden = pid !== myPid;
-  viewing = pid === myPid ? null : pid;
+  $('viewBar').hidden = false; $('status').hidden = true;
+  viewing = pid;
   refresh(); renderPlayers();
 }
+async function showLbBoard(r) {          // a finished board from the leaderboard
+  let board = r.board;
+  if (!board) {
+    try { board = (await api(`lb/${r.mode}/${r.at}?n=${encodeURIComponent(r.nick)}`)).board; }
+    catch (e) { $('lbNote').textContent = `Couldn't load that board: ${e.message}`; return; }
+  }
+  const open = ['start', 'over'].filter(id => $(id).classList.contains('show'));
+  showOther(board);
+  viewing = null; lbView = { open, mode: lbMode };
+  for (const id of ['lbScreen', ...open]) closeScreen(id);
+  $('viewWho').textContent = `${r.nick}'s board · ${r.score < 0 ? '–' : ''}${Math.abs(r.score)}`;
+  $('viewMine').textContent = 'back';
+  $('viewScores').hidden = true;
+  $('viewBar').hidden = false; $('status').hidden = true;
+  refresh(); if (tbl) renderPlayers();
+}
+$('lbBody').addEventListener('click', e => { const b = e.target.closest('[data-lb]'); if (b && lbRuns[+b.dataset.lb]) showLbBoard(lbRuns[+b.dataset.lb]); });
 function backToMine() { if (viewLayout) showBoardOf(myPid); }
 $('plList').addEventListener('click', e => { const b = e.target.closest('[data-board]'); if (b) showBoardOf(b.dataset.board === viewing ? myPid : b.dataset.board); });
 $('plTitle').addEventListener('click', () => { plOpen = !plOpen; renderPlayers(); });
 let plOpen = false;
 $('mpResults').addEventListener('click', e => { const b = e.target.closest('[data-board]'); if (b) showBoardOf(b.dataset.board); });
-$('viewMine').addEventListener('click', () => showBoardOf(myPid));
+$('viewMine').addEventListener('click', () => {
+  const back = lbView; restoreMine();
+  if (back) { for (const id of back.open) openScreen(id); showBoard(back.mode); }   // back to the leaderboard it came from
+});
 $('viewScores').addEventListener('click', () => openScreen('over'));
 $('loneOn').addEventListener('click', () => { loneOk = true; renderPlayers(); });
 $('loneLeave').addEventListener('click', () => { leaveTable(); tbl = null; showStart(); });
