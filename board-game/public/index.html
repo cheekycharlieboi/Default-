@@ -527,7 +527,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
     <ul class="scoring">
       <li><img class="sym" data-sym="plant" alt=""><span><b>Smallest plant room:</b> sections joined through open (wall-free) edges form a plant room. Only your smallest plant room scores: one point per section in it.</span></li>
       <li><img class="sym" data-sym="depot" alt=""><span><b>Depots:</b> a plant room counts as a transition, so pipe, ladder and plant rooms together can link depots into one section.</span></li>
-      <li><img class="sym" data-sym="pipe" alt=""><span><b>Longest pipe and ladder:</b> plant room sections don't lengthen a run.</span></li>
+      <li><img class="sym" data-sym="pipe" alt=""><span><b>Longest pipe and ladder:</b> a plant room stops a run, but the section with the opening the run joins counts.</span></li>
       <li><img class="sym" data-sym="centre" alt=""><span><b>Centre:</b> plant room sections on the 9 logo squares count.</span></li>
       <li><img class="sym" data-sym="open" alt=""><span><b>Open ends:</b> a plant room's pipe or ladder connection that joins nothing loses a point, like any other open end.</span></li>
     </ul>
@@ -2485,10 +2485,11 @@ function scoreNow() {
     const go = (t, din, len, again) => {   // at t, come in through din; `again`: t is on the run already
       if (!again && len > best) best = len;
       if (--budget < 0) return;
-      const p = placed.get(t), grp = din && groupsOf(p).find(g => g.includes(din));
+      const p = placed.get(t); if (p.plant && din) return;     // a plant room wall ends the run (counting that section)
+      const grp = din && groupsOf(p).find(g => g.includes(din));
       for (const d of Object.keys(p.conn)) {
         if (p.conn[d] !== kind || used.has(key(t, d)) || (grp && !grp.includes(d))) continue;
-        const n = joined(t, d); if (!n || placed.get(n).plant) continue;
+        const n = joined(t, d); if (!n || (p.plant && placed.get(n).plant)) continue;
         const back = OPP[d]; if (used.has(key(n, back))) continue;
         if (again && len > best) best = len;          // passing back through t: it counts
         const v = seen.get(n) || 0;
@@ -2497,7 +2498,7 @@ function scoreNow() {
         used.delete(key(t, d)); used.delete(key(n, back)); seen.set(n, v);
       }
     };
-    for (const [t, p] of placed) if (!p.plant && Object.values(p.conn).includes(kind)) { seen.set(t, 1); go(t, null, 1, false); seen.set(t, 0); }
+    for (const [t, p] of placed) if (Object.values(p.conn).includes(kind)) { seen.set(t, 1); go(t, null, 1, false); seen.set(t, 0); }
     return best;
   }
   const pipe = longest('P'), tray = longest('T');

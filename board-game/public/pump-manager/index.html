@@ -87,7 +87,16 @@ th{color:var(--muted)}
 #sheet td,#sheet th{padding:1px 3px;line-height:1.15}
 #duty{font-size:13px;line-height:1.2}
 #sheet>div{display:none}
-#tabs{background:var(--paper);border-top:2px solid var(--ink);padding:5px 6px calc(5px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#tabs{background:var(--paper);border-top:2px solid var(--ink);padding:5px 6px calc(5px + env(safe-area-inset-bottom));display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+/* wider screens: tabs that fit become fixed panels to the right of the game, left-most tab first */
+#dock{position:fixed;top:0;bottom:0;right:0;display:none;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;overflow:hidden;align-items:flex-start}
+#dock .dcol{display:flex;flex-direction:column;gap:10px;height:100%;overflow:hidden;flex:none}
+#dock .dcol>div,#dockM>div{background:var(--paper);border:2px solid var(--ink);border-radius:14px 11px 15px 12px;padding:6px 10px;flex:none}
+#dock table,#dockM table{font-size:13px}
+#dock td,#dock th,#dockM td,#dockM th{padding:1px 3px;line-height:1.15}
+.dh{display:none;font-size:19px;color:var(--red);margin:0 0 2px}
+#dock .dh,#dockM .dh{display:block}
+#dockM{position:fixed;left:-9999px;top:0;visibility:hidden}
 input.txt{border:2px solid var(--ink);border-radius:8px;padding:4px 8px;background:#fff;font-size:16px}
 #tabs button{min-height:44px;padding:2px 1px;font-size:13px;line-height:1.05;border-radius:9px}
 #rolesOv{position:fixed;inset:0;background:rgba(42,40,38,.6);z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;overflow:auto}
@@ -210,11 +219,11 @@ details summary{cursor:pointer}
   <div id="actBox" class="panel"><div id="dice"></div><div id="action" class="hint" style="margin-top:6px;text-align:center"></div></div>
 
   <div id="sheet" style="display:none">
-    <div id="tab1"><div id="controls"></div><canvas id="chart"></canvas><div id="duty" class="hint" style="padding:2px 6px"></div></div>
-    <div id="tab2"><div id="valves"></div></div>
-    <div id="tab5"><div id="market"></div></div>
-    <div id="tab3"><table id="custs"></table></div>
-    <div id="tab4"><table id="others"></table></div>
+    <div id="tab1"><div class="dh">pump curve</div><div id="controls"></div><canvas id="chart"></canvas><div id="duty" class="hint" style="padding:2px 6px"></div></div>
+    <div id="tab2"><div class="dh">valves</div><div id="valves"></div></div>
+    <div id="tab5"><div class="dh">market</div><div id="market"></div></div>
+    <div id="tab3"><div class="dh">contracts</div><table id="custs"></table></div>
+    <div id="tab4"><div class="dh">players</div><table id="others"></table></div>
   </div>
   </div>
   <div id="bar" style="display:none"><div id="tabs">
@@ -222,6 +231,7 @@ details summary{cursor:pointer}
   </div></div>
 </div>
 
+<div id="dock"></div><div id="dockM"></div>
 <div id="rolesOv"></div>
 <div id="toast" style="display:none"></div>
 
@@ -1305,7 +1315,7 @@ function showResult(fresh) {
 }
 function toMenu() {
   closeOverlay(); closeRoles(); setTab(0); stopNet(); G = null; T = null; SEEN = { key: '', news: 0 };
-  $('#game').style.display = 'none'; $('#bar').style.display = 'none'; $('#setup').style.display = 'block';
+  $('#game').style.display = 'none'; $('#bar').style.display = 'none'; $('#setup').style.display = 'block'; layoutDock();
   renderSetup();
 }
 function askMenu() {
@@ -1434,22 +1444,60 @@ const UI = { tab: 0, roles: false, focus: null };
 function renderAll() {
   calc();
   renderTop(); renderPools(); renderTopup(); renderDice(); renderAction(); renderControls(); renderValves(); renderMarket(); renderTables(); renderTabs();
-  drawBoard(); if (UI.tab === 1) drawChart();
+  drawBoard(); if (UI.tab === 1 || DOCK.has(1)) drawChart();
   if (UI.roles) renderRoles();
 }
 // recalculate after a slider moves, without rebuilding the sliders
-function refresh() { calc(); renderPools(); renderTables(); updateControlValues(); drawBoard(); if (UI.tab === 1) drawChart(); }
+function refresh() { calc(); renderPools(); renderTables(); updateControlValues(); drawBoard(); if (UI.tab === 1 || DOCK.has(1)) drawChart(); }
 // the tabs: pressing the open one closes it, so none can be open
 function setTab(t, open) {
-  UI.tab = open ? t : UI.tab === t ? 0 : t;
+  UI.tab = DOCK.has(t) ? 0 : open ? t : UI.tab === t ? 0 : t;   // a docked tab is always showing
   if (UI.tab !== 2) UI.focus = open && t === 2 ? UI.focus : null;
   if (G && T) renderAll();
 }
+const DOCK = new Set(), TAB_ORDER = [1, 2, 5, 3, 4];
+let DOCK_KEY = '';
+// on a wide screen the game keeps a phone-sized column at the left, and the tabs go into fixed panels to its right:
+// left-most tab first, column by column, stopping at the first one that doesn't fit whole (no scrolling)
+function dockChartH(colW) { return Math.round(Math.min((colW - 24) * .74, 260)); }
+function layoutDock() {
+  const game = $('#game'), dock = $('#dock'), vw = window.innerWidth, vh = window.innerHeight;
+  const on = G && T && game.style.display !== 'none' && vw >= 720;
+  const gameW = vw >= 900 ? 560 : Math.max(380, vw - 340), avail = vw - gameW - 20;
+  const cols = on ? Math.max(1, Math.floor(avail / 340)) : 0, colW = cols ? Math.min(480, Math.floor((avail - (cols - 1) * 10) / cols)) : 0;
+  const colH = vh - 16;
+  // what fits: measure copies of the panels at the column width
+  const plan = [];
+  if (on) {
+    const m = $('#dockM'); m.style.width = colW + 'px'; let c = 0, used = 0;
+    for (const k of TAB_ORDER) {
+      const cl = $('#tab' + k).cloneNode(true); cl.removeAttribute('id'); cl.style.display = 'block';
+      cl.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+      if (k === 1) { const cv = cl.querySelector('canvas'); cv.style.height = dockChartH(colW) + 'px'; cv.style.width = '100%'; }
+      m.appendChild(cl); const h = cl.offsetHeight; m.removeChild(cl);
+      if (used && used + 10 + h > colH) { c++; used = 0; }
+      if (c >= cols || h > colH) break;
+      plan.push([k, c]); used += (used ? 10 : 0) + h;
+    }
+  }
+  const key = (on ? gameW + ':' + colW + ':' : '') + plan.join('|');
+  game.style.cssText = on && plan.length ? `display:${game.style.display};left:0;right:auto;width:${gameW}px;margin:0` : `display:${game.style.display}`;
+  dock.style.display = plan.length ? 'flex' : 'none'; dock.style.left = gameW + 'px';
+  if (key === DOCK_KEY) return;           // nothing to move
+  DOCK_KEY = key; DOCK.clear();
+  for (const k of TAB_ORDER) $('#sheet').appendChild($('#tab' + k));
+  dock.innerHTML = '';
+  for (let c = 0; c < cols && plan.some(p => p[1] === c); c++) { const d = document.createElement('div'); d.className = 'dcol'; d.style.width = colW + 'px'; dock.appendChild(d); }
+  for (const [k, c] of plan) { DOCK.add(k); dock.children[c].appendChild($('#tab' + k)); }
+  if (DOCK.has(UI.tab)) UI.tab = 0;
+}
 function renderTabs() {
+  layoutDock();
   $('#sheet').style.display = UI.tab ? '' : 'none';
-  for (let k = 1; k <= 5; k++) $('#tab' + k).style.display = UI.tab === k ? 'block' : 'none';
+  for (let k = 1; k <= 5; k++) $('#tab' + k).style.display = UI.tab === k || DOCK.has(k) ? 'block' : 'none';
+  document.querySelectorAll('#tabs button').forEach(b => { b.hidden = DOCK.has(+b.dataset.t); });
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === String(UI.tab) || (b.dataset.t === 'roles' && UI.roles)));
-  if (UI.tab === 2 && UI.focus) { const el = document.querySelector(`.vrow[data-k="${UI.focus}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }
+  if ((UI.tab === 2 || DOCK.has(2)) && UI.focus) { const el = document.querySelector(`.vrow[data-k="${UI.focus}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   const t = b.dataset.t;
@@ -1836,7 +1884,7 @@ function drawChart() {
   const p = curIdx(), pl = cur(), P = PUMPS[pl.tier], sol = VIEW.sols[p];
   const cv = $('#chart'), W = cv.clientWidth;
   const rest = $('#tab1').offsetHeight - cv.offsetHeight, room = $("#mid").clientHeight - rest - 20;
-  const Hc = Math.round(Math.max(110, Math.min(W * .74, room))), g = setupCanvas(cv, W, Hc);
+  const Hc = DOCK.has(1) ? dockChartH(cv.closest('.dcol').clientWidth) : Math.round(Math.max(110, Math.min(W * .74, room))), g = setupCanvas(cv, W, Hc);
   const L = 44, R = 40, Tp = 12, B = 32, pw = W - L - R, ph = Hc - Tp - B;
   const nMot = P.motors > 1 ? pl.motors : 1;
   const qMax = P.motors * Math.sqrt(P.H0 / P.a) * 1.05, hMax = P.H0 * 1.12;
@@ -2042,7 +2090,7 @@ async function startOnline() {
   $('#setup').style.display = 'none'; $('#game').style.display = ''; $('#bar').style.display = '';
   await writeState();
 }
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (G && T) { calc(); drawBoard(); if (UI.tab === 1) drawChart(); } }, 150); });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (G && T) { calc(); renderTabs(); drawBoard(); if (UI.tab === 1 || DOCK.has(1)) drawChart(); } }, 150); });
 new ResizeObserver(() => { if (G && T && $('#game').style.display !== 'none') { calc(); drawBoard(); } }).observe($('#boardBox'));
 renderSetup();
 { const q = new URLSearchParams(location.search).get('game');      // a shared link: join that table

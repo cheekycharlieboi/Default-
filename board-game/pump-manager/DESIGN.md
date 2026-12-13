@@ -240,6 +240,12 @@ Pumps are upgraded in order; you can't skip one.
 - Tapping your pump on the board opens tab 1; tapping one of your valves opens tab 2 on that valve.
 - **Roles:** when you choose, the role tiles hover over the game, stacked vertically. Tap outside them to look at
   the board; the roles tab brings them back (and shows who took what during the round).
+- **Wider screens (720 px and up):** the game stays a phone-width column on the left (up to 560 px) and the tabs
+  turn into fixed panels to its right, left-most tab first (pump curve, valves, market, contracts, players),
+  filling columns of about 340–480 px top to bottom. Only panels that fit whole are fixed, so there is still no
+  scrolling; the rest stay as tabs, and a fixed tab's button goes away. Roles stays a pop-up. The layout is
+  re-checked every time the screen redraws, so a panel that grows too long (more valves, more contracts) goes
+  back to being a tab.
 
 ---
 
