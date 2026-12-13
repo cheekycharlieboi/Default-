@@ -41,18 +41,24 @@ first player to reach the credit target (100, 150 or 200, chosen at the start) a
 - There is always **one more role than players**: 2 players use pipe fitter, engineer and contract manager;
   3 players add the quality inspector; 4 players add the accountant.
 - A round: starting with the **lead** player and going clockwise, each player chooses one role not yet taken
-  this round. Everyone (still in) then performs it, the chooser first with the **bonus**, then clockwise.
-  The round ends once every player has chosen a role.
+  this round. Once a role is chosen, **everyone (still in) performs it at the same time**, the chooser with the
+  **bonus**. When everyone has pressed Done, all the actions are applied in turn order starting with the
+  chooser, and the next player chooses. The round ends once every player has chosen a role.
+- **Clashes (pipe fitter only):** if two players' pipes want the same square, the player earlier in turn order
+  (from the chooser) keeps it. Each later player takes back the clashing piece plus any piece they laid this go
+  that would be cut off without it, and must re-place **those same pieces** (not the die they left unused).
+  A piece returned from a double is re-placed as a single. Re-placing can clash again; after three retakes
+  any piece that still won't fit is lost.
 - **End of the round:** every network runs one shift at once. The role nobody took gets **3 credits** put on
   it; they build up until someone takes that role and collects them. The lead moves one seat clockwise, and
   any contracts that have ended close.
-- While doing a role you can also adjust your pump (on/off, speed, Tango motors, valves, energy top-up). Your
-  settings apply at the end of the round.
+- **Pump and valve settings** (on/off, speed, Tango motors, valves, energy top-up) can be changed **at any time
+  in the round**, not just on your go. Credits, energy and damage only change at the end of the round, using
+  the settings as they are then.
 - Pressing **Done** with something left unused (dice, influence, an unfitted valve, a plug) asks you to check
   first.
 - You can change your mind until you press **Done**: **start over** puts your action back to where it began
-  (keeping your pump settings), and the chooser can **choose another role**. (If the pipe dice have already
-  been rolled this round, they stay as rolled.)
+  (keeping your pump settings). Once chosen, a role can't be swapped (everyone has started on it).
 
 | Role | Everyone | Bonus for the chooser |
 |---|---|---|
@@ -116,6 +122,18 @@ takes it back (with any dice you used after it).
 | 2 large pipes: swap two of your small sections for large | 10 credits |
 
 Patents are used up when spent.
+
+**Tech market** (opens when the engineer is chosen; it has its own tab)
+
+Techs are shown as pictures with their price underneath. Everyone buys at the same time:
+
+- The first buyer of a tech pays the full price; then the price drops 20 % for the next buyer, and so on.
+- If several players buy the same tech in the same go, they all pay the lower price: with n buyers, each
+  pays price × 0.8^(n−1), and the price afterwards is price × 0.8^n.
+- **Stock:** the es+ and 4300 pumps are unlimited. The Tango pump, pump manager and BMS panel are limited to
+  one fewer than the number of players. Control valves and large pipes share one pool of 4 × players (16 in a
+  4-player game), each purchase using one. If more players buy in the same go than there is stock, they all
+  get it and the limit is ignored (the stock just runs out).
 
 ---
 
@@ -203,8 +221,9 @@ Pumps are upgraded in order; you can't skip one.
 - **Top (always visible):** the current player in a full-width bar of their colour (with their role and the
   round), and under it credits, energy and damage, each with its +/− for the round-end shift.
 - **Middle:** the board, then the action panel (dice, role options, start over, Done).
-- **Bottom tabs:** 1 pump curve (pump on/off, speed, motors, top-up and the chart), 2 valves (sliders),
-  3 contracts, 4 players, roles, menu. Tapping the open tab closes it, so none need be open.
+- **Menu** button on the right of the header, next to the current player.
+- **Bottom tabs:** pump curve (pump on/off, speed, motors, top-up and the chart), valves (sliders), market,
+  contracts, players (with who has finished their go), roles. Tapping the open tab closes it, so none need be open.
 - Tapping your pump on the board opens tab 1; tapping one of your valves opens tab 2 on that valve.
 - **Roles:** when you choose, the role tiles hover over the game, stacked vertically. Tap outside them to look at
   the board; the roles tab brings them back (and shows who took what during the round).
@@ -232,9 +251,18 @@ duty point.
 
 ## 11. Netlify fit
 
-Turn based, like Pipes & Ladders: one server function plus Netlify Blobs, devices checking every second or two.
-Only the active player's device writes; it saves each action when Done is pressed. Every device runs
-the same hydraulics, so only actions travel. (Not built yet: the draft is pass-the-phone.)
+Built and live on its own Netlify site, separate from Pipes & Ladders: **armstrong-pump-manager.netlify.app**.
+
+- One server function (`netlify/functions/pump.mjs`, at `/api/pm/...`) plus Netlify Blobs (store `pumpmanager`).
+- **Starting:** one player picks the number of players and target, and gets a 4-letter game code and a share
+  link. Others enter the code (or open the link) and their name. The host starts when the seats are full.
+- Each device checks every 1.5 seconds. When you press Done your action is sent; when everyone's is in, any
+  device applies them all and saves the new state. A check on the version number makes sure only the first
+  save counts.
+- Pump and valve settings are sent separately (a moment after each change), so other players see them, and
+  they are used at the end of the round.
+- **Pass-the-phone** is still there for playing on one device.
+- The artifact preview can't reach the server, so only pass-the-phone works there.
 
 ---
 
