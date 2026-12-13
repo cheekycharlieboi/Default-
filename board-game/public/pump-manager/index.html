@@ -7,9 +7,10 @@
 <meta name="claude:search" content="A turn-based pipe-network board game draft for 2 to 4 players on one device. Players place their pump on the board edge, take turns choosing job roles (pipe fitter, engineer, contract manager, quality inspector, accountant) to lay and stack pipes, buy pump upgrades with credits and patents, out to customers whose contracts move around, and tune pump speed, valves and energy top-up while watching a pump curve with duty point, system curve and efficiency lines. Hand-drawn style on cream paper, like a tabletop strategy game about pumps and water flow.">
 <style>
 @font-face{font-family:'Gochi Hand';src:url(gochi-hand.woff2) format('woff2');font-display:swap}
-:root{--red:#c41a26;--paper:#f5f1e8;--ink:#2a2826;--muted:#6e6860;--panel:rgba(255,252,245,.92);--ok:#2f8f4e;--bad:#d9342b;--amber:#c98a0b;--accent:#b8860b;
+:root{--wline:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3.2C30 1.6 55 4.4 90 3s60-1.6 95 .2 70 1.2 113-.4' fill='none' stroke='%232a2826' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");--red:#c41a26;--paper:#f5f1e8;--ink:#2a2826;--muted:#6e6860;--panel:rgba(255,252,245,.92);--ok:#2f8f4e;--bad:#d9342b;--amber:#c98a0b;--accent:#b8860b;
   --hand:'Gochi Hand','Comic Sans MS','Chalkboard SE',cursive}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--hand);font-size:17px;text-transform:lowercase}
 button,input,select{font:inherit;text-transform:inherit;color:inherit}
 button{-webkit-tap-highlight-color:transparent;background:#fff;border:2px solid var(--ink);border-radius:10px 12px 9px 11px;padding:6px 12px;cursor:pointer;min-height:40px}
@@ -26,24 +27,35 @@ h1,h2,h3{font-weight:400;margin:.2em 0}
 .grow{flex:1}
 .who{display:inline-flex;align-items:center;gap:6px}
 .swatch{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);vertical-align:-2px}
-#head{position:sticky;top:0;z-index:4;background:var(--paper);margin:-8px -10px 0;padding:0 0 6px;border-bottom:2px solid var(--ink)}
-#who{color:#fff;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;display:flex;justify-content:space-between;align-items:center;gap:4px 10px;flex-wrap:wrap;font-size:18px}
+#game{position:fixed;inset:0;margin:0 auto;max-width:560px;padding:0;display:flex;flex-direction:column;overflow:hidden}
+#head{flex:none;z-index:4;background:var(--paper);padding:0 0 4px;border-bottom:2px solid var(--ink)}
+#who{color:#fff;padding:calc(5px + env(safe-area-inset-top)) 10px 5px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap;font-size:18px;white-space:nowrap}
+#who .wl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#who .wr{flex:none;display:flex;align-items:center;gap:8px;font-size:15px}
+#mid{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+#boardBox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 8px 0;overflow:hidden}
+#actBox{flex:none;margin:4px 8px 6px;padding:5px 8px}
+#actBox .hint{font-size:14px;line-height:1.2}
+#actBox button{min-height:34px;padding:2px 12px}
+#dice{gap:6px!important}
+#topbar{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:4px 12px 0;font-size:15px}
+#topbar input{width:100%}
 #who .swatch{border-color:#fff;background:#fff!important}
 #who button{background:transparent;color:#fff;border-color:#fff;min-height:32px;padding:2px 10px;font-size:15px}
-.techs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.techs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
 .tech{background:#fff;border:2px solid var(--ink);border-radius:11px 9px 12px 10px;padding:4px;text-align:center;cursor:pointer}
-.tech svg{width:100%;height:46px}
-.tech .tn{font-size:14px;line-height:1.05}.tech .tp{font-size:17px}.tech .tl{font-size:12px;color:var(--muted)}
+.tech svg{width:100%;height:32px}
+.tech .tn{font-size:13px;line-height:1.05}.tech .tp{font-size:14px;line-height:1.1}.tech .tl{font-size:11px;line-height:1.05;color:var(--muted)}
 .tech.gone{opacity:.4;cursor:default}.tech.sel{outline:4px solid var(--accent);outline-offset:1px;background:#fbefc9}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--ink);color:#fff;padding:6px 14px;border-radius:10px;z-index:10}
 #net{background:#fbe3e4;border:2px solid var(--bad);border-radius:10px;padding:4px 8px;margin:6px 10px 0;font-size:14px}
 .code{font-size:44px;letter-spacing:6px;text-align:center;text-transform:none}
-#pools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px 10px 0}
+#pools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:5px 10px 0}
 .pool{text-align:center;background:#fff;border:2px solid var(--ink);border-radius:12px 9px 12px 10px;padding:3px 2px}
 .pool .n{font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;gap:5px}
 .pool .n .d{font-size:16px}
 .pool .l{font-size:12px;color:var(--muted);line-height:1.1}
-#warn{margin:6px 10px 0;padding:4px 8px}
+#warn{margin:4px 10px 0;padding:2px 8px;font-size:14px}
 .up{color:var(--ok)}.down{color:var(--bad)}.zero{color:var(--muted)}
 .rg{color:var(--ok)}.ra{color:var(--amber)}.rr{color:var(--bad)}
 .coin{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;
@@ -52,97 +64,151 @@ h1,h2,h3{font-weight:400;margin:.2em 0}
 .cube{display:inline-block;width:20px;height:20px;background:linear-gradient(135deg,#7fb0ff,#2f6fd0 60%,#1d4c99);border:1.5px solid #173d7a;border-radius:3px}
 .tok{display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a8a,#d9342b 55%,#8a1414);border:1.5px solid #6d0f0f}
 #board,#chart{display:block;width:100%;touch-action:manipulation}
+#board{width:auto}
 #dice{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.die{width:52px;height:52px;border:2px solid var(--ink);border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;
+.die{width:46px;height:46px;border:2px solid var(--ink);border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;
   flex-direction:column;font-size:12px;line-height:1;padding:2px;cursor:pointer}
 .die.up{background:#fbe3e4;border-color:var(--red);color:var(--red)}
 .die.sel{outline:3px solid var(--accent);outline-offset:2px}
 .die.used{opacity:.4}
 .die.off{opacity:.2;cursor:default}
 
-.die svg{width:34px;height:34px}
-.die b{font-weight:400;font-size:12px;text-align:center;hyphens:manual;overflow-wrap:anywhere;line-height:1.05}
+.die svg{width:28px;height:28px}
+.die b{font-weight:400;font-size:11px;text-align:center;hyphens:manual;overflow-wrap:anywhere;line-height:1.05}
 .ctl{display:grid;grid-template-columns:84px 1fr 78px;gap:6px;align-items:center;margin:6px 0}
 .ctl input[type=range]{width:100%}
 .ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:-4px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 td,th{padding:2px 3px;text-align:left;font-weight:400;border-bottom:1px dashed #cfc6b4;vertical-align:top}
 th{color:var(--muted)}
-#bar{position:fixed;left:0;right:0;bottom:0;z-index:5}
-#sheet{max-width:560px;margin:0 auto;background:var(--paper);border:2px solid var(--ink);border-bottom:0;border-radius:14px 14px 0 0;padding:8px 10px;max-height:58vh;overflow:auto;box-shadow:0 -6px 16px rgba(42,40,38,.25)}
+#bar{flex:none;z-index:5}
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:100%;z-index:5;background:var(--paper);border:2px solid var(--ink);border-bottom:0;border-radius:14px 14px 0 0;padding:6px 10px;overflow:auto;box-shadow:0 -6px 16px rgba(42,40,38,.25)}
+#sheet table{font-size:13px}
+#sheet td,#sheet th{padding:1px 3px;line-height:1.15}
+#duty{font-size:13px;line-height:1.2}
 #sheet>div{display:none}
 #tabs{background:var(--paper);border-top:2px solid var(--ink);padding:5px 6px calc(5px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
 input.txt{border:2px solid var(--ink);border-radius:8px;padding:4px 8px;background:#fff;font-size:16px}
 #tabs button{min-height:44px;padding:2px 1px;font-size:13px;line-height:1.05;border-radius:9px}
-#rolesOv{position:fixed;inset:0;background:rgba(42,40,38,.6);z-index:8;display:none;flex-direction:column;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 14px 24px;overflow:auto}
-#rolesOv h2{color:#fff;text-align:center;border-radius:12px;padding:4px 14px;border:2px solid #fff;flex:none}
+#rolesOv{position:fixed;inset:0;background:rgba(42,40,38,.6);z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;overflow:auto}
+#rolesOv h2{color:#fff;text-align:center;border-radius:12px;padding:2px 14px;border:2px solid #fff;flex:none;font-size:20px}
 #rolesOv>*{flex:none}
-.tile{width:min(440px,94vw);min-height:92px;background:#fffdf7;border:2px solid var(--ink);border-radius:14px 11px 15px 12px;padding:8px 12px;
+.tile{width:min(440px,94vw);min-height:0;background:#fffdf7;border:2px solid var(--ink);border-radius:14px 11px 15px 12px;padding:5px 10px;
   box-shadow:0 10px 22px rgba(0,0,0,.4);display:grid;grid-template-columns:1fr auto;gap:2px 10px;cursor:pointer;text-align:left}
 .tile:nth-child(odd){transform:rotate(-.6deg)}.tile:nth-child(even){transform:rotate(.5deg)}
 .tile.gone{opacity:.5;cursor:default;box-shadow:0 3px 8px rgba(0,0,0,.25)}
 .tile.sel{outline:4px solid var(--accent);outline-offset:2px}
-.tile b{font-size:21px;font-weight:400}
-.tile .rd{grid-column:1/-1;font-size:14px;line-height:1.15}
+.tile b{font-size:19px;font-weight:400;line-height:1.1}
+.tile .rd{grid-column:1/-1;font-size:13px;line-height:1.12}
 #overlay{position:fixed;inset:0;background:rgba(42,40,38,.55);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
 #overlay .panel{max-width:440px;width:100%;text-align:center;max-height:90vh;overflow:auto}
 details summary{cursor:pointer}
+/* start screens: the same look as pipes & ladders */
+.pl{position:fixed;inset:0;overflow:auto;padding:16px;font-size:19px;line-height:1.35}
+.pl .screen{display:none;min-height:100%}.pl .screen.show{display:grid}
+.pl .sheet{margin:auto;background:rgba(255,252,245,.97);border-radius:18px;padding:24px;width:min(440px,100%);position:relative}
+.pl .sheet::before,.pl button::before,.pl .logo::before,.pl .inbox::before,.pl .names li::before{content:"";position:absolute;inset:-1px;border:2px solid var(--ink);border-radius:inherit;filter:url(#wobble);pointer-events:none}
+.pl .sheet::before,.pl .logo::before{border-width:2.5px}
+.pl button:nth-child(2n)::before,.pl .names li:nth-child(2n)::before{filter:url(#wobble2)}
+.pl .rules::before{filter:none}
+.pl button{position:relative;font:20px/1 var(--hand);color:#fff;background:var(--red);border:0;border-radius:12px;min-height:44px;min-width:44px;padding:0 14px;transition:background .15s}
+.pl button:hover:not(:disabled){background:#dc2431}
+.pl button:disabled{opacity:.38}
+.pl button.primary::before{border-width:3px}
+.pl h2{font-size:38px;line-height:1;margin:0 0 6px;color:var(--red)}
+.pl p{color:var(--muted);margin:0}
+.pl .stack{display:grid;gap:12px}
+.pl .prow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pl .logo{position:relative;background:var(--red);border-radius:14px;padding:20px 22px;display:grid;grid-template-columns:auto auto;justify-content:center;align-items:start;column-gap:12px}
+.pl .logo .lw{display:flex;flex-direction:column;width:min(236px,50vw)}
+.pl .logo .lw canvas{width:100%;height:auto;display:block;image-rendering:pixelated}
+.pl .logo .ttl{color:#fff;font-size:calc(min(236px,50vw) * .118);line-height:1;margin-top:4px;white-space:nowrap}
+.pl .logo .ic{width:auto;height:60px;display:block;image-rendering:pixelated;align-self:start}
+.pl .field label,.pl .field .lab{display:block;font-size:17px;color:var(--muted);margin-bottom:6px}
+.pl .inbox{position:relative;display:block;border-radius:12px}
+.pl .inbox input{width:100%;font-size:21px;background:#fff;border:0;border-radius:12px;min-height:46px;padding:0 14px;text-transform:none;color:var(--ink)}
+.pl .inbox input::placeholder{color:#a09a90;text-transform:lowercase}
+.pl .err{color:var(--bad);font-size:17px}.pl .err:empty{display:none}
+.pl .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pl .seg button{background:#fff;color:var(--ink);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-height:58px}
+.pl .seg button:hover:not(:disabled){background:#fff8e6}
+.pl .seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.pl .seg button[aria-pressed=true]::before{border-width:3px}
+.pl .seg small{font-size:15px;opacity:.85}
+.pl .sep,#resumeRow:not([hidden]) + .prow{padding-top:14px;background:var(--wline) center top/100% 6px no-repeat}
+.pl .note{font-size:16px}
+.pl .wait{color:var(--red)}
+.pl .copy{text-align:center}.pl .copy a{font-size:15px;color:var(--ink);opacity:.7;text-decoration:none}
+.pl .closebar{display:flex;justify-content:space-between;align-items:center;gap:12px}.pl .closebar h2{margin:0}
+.pl .tables{display:grid;gap:10px}.pl .tables:empty{display:none}
+.pl .tables button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;text-align:left;background:#fff;color:var(--ink);min-height:62px;padding:10px 14px;align-items:center}
+.pl .tables button:hover:not(:disabled){background:#fff8e6}
+.pl .tables b{font-size:20px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl .tables span{color:var(--red)}
+.pl .tables small{grid-column:1/-1;color:var(--muted);font-size:15px;line-height:1.2}
+.pl .names{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.pl .names li{position:relative;background:#fff;border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pl .names li small{color:var(--muted);font-size:16px}
+.pl .names li.empty{color:var(--muted)}
+.pl .code{font-size:40px;letter-spacing:6px;text-align:center;text-transform:none;color:var(--ink);line-height:1}
+.pl .link{font-size:15px;text-transform:none;overflow-wrap:anywhere;color:var(--ink)}
+.pl .rules p{color:var(--ink);font-size:17px;margin:0;line-height:1.3}
 .hint{font-size:15px}
 
 </style>
 </head>
 <body>
 
-<div id="setup" class="wrap" style="display:block;max-width:560px">
-  <div class="panel" style="text-align:center">
-    <h1>armstrong – pump manager the game</h1>
-    <div class="muted">2d draft for trying out the rules</div>
-    <div style="margin-top:8px"><a href="../" class="muted" style="color:inherit">← other games</a></div>
+<div id="setup" class="pl" style="display:block">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="wobble2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="3.4" xChannelSelector="G" yChannelSelector="R"/></filter>
+</svg>
+<div id="startScr" class="screen show" role="dialog" aria-label="Start a game">
+  <div class="sheet stack">
+    <div class="logo" role="img" aria-label="Armstrong: pump manager"><div class="lw"><canvas id="logoWord"></canvas><span class="ttl">pump manager</span></div><canvas id="logoIcon" class="ic"></canvas></div>
+    <div class="field"><label for="nick">nickname</label><span class="inbox"><input id="nick" maxlength="14" autocomplete="nickname" placeholder="your name at the table"></span></div>
+    <div class="field"><span class="lab">players</span>
+      <div class="seg" id="npSeg" role="group" aria-label="Number of players"><button data-n="2">2<small>players</small></button><button data-n="3">3<small>players</small></button><button data-n="4">4<small>players</small></button></div>
+    </div>
+    <div class="prow sep" id="resumeRow" hidden><button id="continueBtn" class="primary">continue game</button><button id="cancelBtn">leave game</button></div>
+    <div class="prow"><button id="rulesBtn" style="grid-column:1/-1">how to play</button></div>
+    <div class="prow sep"><button id="hostBtn" class="primary">host</button><button id="joinBtn">join table</button></div>
+    <p class="err" id="setupErr"></p>
+    <p class="copy"><a href="../">← other games</a></p>
   </div>
-  <div id="lobby" class="panel" style="display:none"></div>
-  <div id="startPanels">
-  <div class="panel">
-    <h3>your name</h3>
-    <input id="myName" class="txt" maxlength="14" placeholder="your name">
-    <div id="resume" style="margin-top:8px"></div>
+</div>
+<div id="hostScr" class="screen" role="dialog" aria-label="Your table"><div class="sheet stack" id="lobby"></div></div>
+<div id="joinScr" class="screen" role="dialog" aria-label="Join a table">
+  <div class="sheet stack">
+    <div class="closebar"><h2>join a table</h2><button id="joinBack">back</button></div>
+    <p class="note" id="joinNote">looking for tables…</p>
+    <div class="tables" id="tableList"></div>
+    <div class="field"><label for="joinCode">or type a table's code</label><div class="prow"><span class="inbox"><input id="joinCode" maxlength="4" autocomplete="off" placeholder="code" style="text-transform:uppercase"></span><button id="codeBtn">join</button></div></div>
+    <p class="err" id="joinErr"></p>
   </div>
-  <div class="panel">
-    <h3>play online: each on your own phone</h3>
-    <div class="row" id="onNp"></div>
-    <div class="row" style="margin-top:6px"><span>first to</span><span class="row" id="tgtBtns"></span></div>
-    <div style="margin-top:8px"><button class="main" id="newBtn">start a new online game</button></div>
-    <h3 style="margin-top:12px">join an online game</h3>
-    <div class="row"><input id="joinCode" class="txt" maxlength="4" placeholder="code" style="width:90px;text-transform:uppercase"><button id="joinBtn">join</button></div>
-    <div id="setupErr" class="down hint"></div>
-  </div>
-  <div class="panel">
-    <h3>one phone: pass it round</h3>
-    <div class="row" id="npBtns"></div>
-    <div id="names" style="margin-top:8px"></div>
-    <div style="margin-top:10px"><button id="startBtn">start on this phone</button></div>
-  </div>
-  </div>
-  <div class="panel hint">
-    <details open><summary>how to play</summary>
-    <p>2 to 4 players, online (each on your own phone) or passing one phone round. first, each player picks a spot on the edge for their pump, with at least three spaces between it and any customer.</p>
+</div>
+<div id="rulesScr" class="screen" role="dialog" aria-label="How to play">
+  <div class="sheet stack rules">
+    <div class="closebar"><h2>how to play</h2><button id="rulesBack">back</button></div>
+    <p>2 to 4 players, each on your own phone. one player hosts a table, the others join it. first, each player picks a spot on the edge for their pump, with at least three spaces between it and any customer.</p>
     <p>each round, starting with the lead player, each player in turn <b>chooses a job role</b>. everyone does that role at the same time; the chooser gets a bonus. actions are worked out in turn order from the chooser: in the pipe fitter, a piece that clashes with an earlier player's piece goes back (with anything it would cut off) to be placed again. there is always one more role than players; the one nobody takes gets 3 credits put on it for whoever takes it later. once everyone has chosen, every network runs one shift and the lead moves one seat on.</p>
     <p><b>pipe fitter</b>: the four pipe dice are rolled; everyone places up to three (bonus: all four). <b>engineer</b>: buy one tech from the market or produce a patent (bonus: a patent, then a tech). each purchase drops that tech's price by 20%. <b>contract manager</b>: 2 influence (bonus 3) to renew a contract (+2 rounds, 1), negotiate (+10% rate, 1), win a new contract at a random spot (2) or at your spot (3). <b>quality inspector</b> (3+ players): repair 15 damage tokens and plug one open pipe end (bonus: a second plug). <b>accountant</b> (4 players): +8 credits (bonus +10).</p>
     <p>pumps go up one step at a time: small end suction, then with an inverter (15 credits), the 4300 (60 credits and 2 patents), the tango (120 credits and 3 patents). the pump manager needs 30 credits and 1 patent. a new pump resets your damage tokens to 100.</p>
     <p>you can change your pump, top-up and valves at any time; the credits, energy and damage changes happen at the end of the round. customers pay <span class="coin">A</span> per l/s up to their contract, plus a bonus for full supply. your pump burns <span class="cube"></span> energy. with 3 or 4 players an open pipe end on the board spills like a site needing 10 l/s at 50 kPa that pays nothing: plug it or close a valve upstream. in a 2 player game open ends don't spill.</p>
-    <p>running your pump far from its best flow loses <span class="tok"></span> damage tokens; at 0 you are out, and so you are if you go bankrupt. the first player to reach the credit target at the end of a round wins.</p>
-    <p>pipes join your own network, no loops. stacking a pipe on your own pipe makes a tee or a cross. valves and plugs go on the join between two pipes (or on an open end): on a tee you choose which side. the second pipe of a double straight or double bend joins on to the first. two players may cross at right angles; side by side only in the square in front of a customer. contracts last 8 to 14 rounds, then the site moves and the pipes in the three squares in front of it are knocked out.</p>
-    </details>
-  </div>
+    <p>running your pump far from its best flow loses <span class="tok"></span> damage tokens; at 0 you are out, and so you are if you go bankrupt. the last player standing wins. (how else the game ends is still to be decided.)</p>
+    <p>pipes join your own network, no loops. stacking a pipe on your own pipe makes a tee or a cross: a bend on the bend at the end of your pipe makes a tee, so the pipe can carry straight on; tap it again to point the tee the other way. valves and plugs go on the join between two pipes (or on an open end): on a tee you choose which side. the second pipe of a double straight or double bend joins on to the first. two players may cross at right angles; side by side only in the square in front of a customer. contracts last 8 to 14 rounds, then the site moves and the pipes in the three squares in front of it are knocked out.</p>
+    <p>your pump starts off. the first time your pipes reach a customer, your pump is started for you.</p>
+    <p>on the board: tap your pump for its curve, a valve for its slider. by each customer: left bar flow, right bar head; white line what they need, red line overload. dot: <span style="color:#e0a21b">amber</span> short, <span class="up">green</span> met, <span class="down">red</span> overloaded.</p>
+    </div>
+</div>
 </div>
 
-<div id="game" class="wrap" style="display:none">
-  <div id="head"><div id="who"></div><div id="net" style="display:none"></div><div id="pools"></div><div id="warn" class="panel hint down" style="display:none;border-color:var(--bad)"></div></div>
-  <div class="panel" style="padding:4px"><canvas id="board"></canvas>
-    <div class="hint muted" style="padding:2px 6px">tap your pump for its curve, a valve for its slider. by each customer: left bar flow, right bar head; white line what they need, red line overload. dot: <span style="color:#e0a21b">amber</span> short, <span class="up">green</span> met, <span class="down">red</span> overloaded.</div></div>
-  <div class="panel"><div id="dice"></div><div id="action" class="hint" style="margin-top:6px;text-align:center"></div></div>
-</div>
+<div id="game" style="display:none">
+  <div id="head"><div id="who"></div><div id="net" style="display:none"></div><div id="pools"></div><div id="topbar"></div><div id="warn" class="panel hint down" style="display:none;border-color:var(--bad)"></div></div>
+  <div id="mid">
+  <div id="boardBox"><canvas id="board"></canvas></div>
+  <div id="actBox" class="panel"><div id="dice"></div><div id="action" class="hint" style="margin-top:6px;text-align:center"></div></div>
 
-<div id="bar" style="display:none">
   <div id="sheet" style="display:none">
     <div id="tab1"><div id="controls"></div><canvas id="chart"></canvas><div id="duty" class="hint" style="padding:2px 6px"></div></div>
     <div id="tab2"><div id="valves"></div></div>
@@ -150,9 +216,10 @@ details summary{cursor:pointer}
     <div id="tab3"><table id="custs"></table></div>
     <div id="tab4"><table id="others"></table></div>
   </div>
-  <div id="tabs">
-    <button data-t="1">pump curve</button><button data-t="2">valves</button><button data-t="5">market</button><button data-t="3">contracts</button><button data-t="4">players</button><button data-t="roles">roles</button>
   </div>
+  <div id="bar" style="display:none"><div id="tabs">
+    <button data-t="1">pump curve</button><button data-t="2">valves</button><button data-t="5">market</button><button data-t="3">contracts</button><button data-t="4">players</button><button data-t="roles">roles</button>
+  </div></div>
 </div>
 
 <div id="rolesOv"></div>
@@ -197,10 +264,9 @@ const ROLES = {
   acc: { name: 'accountant', min: 4, does: `everyone receives ${ACC} credits.`, bonus: `${ACC_BONUS} credits (25% more).` },
 };
 const ROLE_ORDER = ['fit', 'eng', 'con', 'qi', 'acc'];
-const TARGETS = [100, 150, 200];
 const GAP = 4;            // ring steps between a pump and a customer: 3 empty spaces between them
 const SETUP = { 2: { n: 9, cust: 5 }, 3: { n: 11, cust: 7 }, 4: { n: 13, cust: 9 } };
-const MAX_ROUNDS = 60;    // safety stop if nobody reaches the target
+const MAX_ROUNDS = 60;    // safety stop until the finishing rule is decided
 const CUST_NAMES = ['unit 401', 'hospital', 'data centre', 'school', 'hotel', 'office tower', 'factory', 'leisure centre', 'university', 'airport', 'mall', 'stadium', 'lab', 'brewery', 'library', 'cinema', 'pool', 'depot', 'hall', 'clinic'];
 const r1 = v => Math.round(v * 10) / 10;
 const fmt0 = v => (Math.abs(v) < .05 ? '0' : (v > 0 ? '+' : '−') + Math.abs(r1(v)));
@@ -213,7 +279,6 @@ let T = null;      // this player's action: dice used, pieces to place, mode, sn
 let EXT = new Map();
 let FRAG = new Map();   // unowned piece id → its fragment
 let VIEW = null;
-let npChoice = 2;
 
 // ---------- board helpers ----------
 const key = (x, y, d) => x + ',' + y + ',' + d;
@@ -326,9 +391,9 @@ function expireContracts() {
 }
 
 // ---------- new game ----------
-function newGame(np, names, target) {
+function newGame(np, names) {
   const S = SETUP[np], n = S.n;
-  G = { np, n, target, round: 0, nextId: 1, phase: 'start', placing: 0, over: false,
+  G = { np, n, round: 0, nextId: 1, phase: 'start', placing: 0, over: false,
     lead: 0, chooser: 0, role: null, taken: {}, order: [], dice: null, step: 0, subs: {}, retake: null, retakes: 0,
     news: null, newsId: 0, market: newMarket(np),
     roles: ROLE_ORDER.filter(r => ROLES[r].min <= np), pile: {} };
@@ -450,6 +515,7 @@ function placeOpts(p, shape, x, y, attach) {
     for (let r = 0; r < ROTS[shape]; r++) {
       const u = [...new Set([...oo, ...openings(shape, r)])];
       if (u.length <= oo.length || u.length < 3) continue;
+      if (shape === 'B' && u.length !== oo.length + 1) continue;     // a bend adds one side: a bend becomes a tee, either way round
       const k = u.slice().sort().join();
       if (seen.has(k)) continue;
       if (joinCheck(p, x, y, u.filter(d => !oo.includes(d)), 0)) { seen.add(k); res.push({ rot: r, stack: true, set: u }); }
@@ -740,10 +806,12 @@ function enter() {
     text = G.phase === 'retake' ? '<p>some of your pieces clashed with a player before you in turn order. place the pieces you took back.</p>'
       : `<p>${G.chooser === me ? 'you chose' : G.players[G.chooser].name + ' chose'} ${R.name}: ${R.does}${G.chooser === me ? ` <span class="up">bonus: ${R.bonus}</span>` : ''}</p>`;
   }
-  if (!title && !fresh) return;
-  if (!title) { title = 'news'; }
-  const pass = !NET && title !== 'news' ? '<p class="muted">pass the phone, then tap to start</p>' : '';
-  overlay(`<h2>${title}</h2>${fresh}${text}${pass}<button class="main" onclick="${go}">${pass ? 'start' : 'ok'}</button>`);
+  const sk = 'pm-started-' + (NET ? NET.code + '-' + NET.pid : 'local-' + me);
+  let first = '';
+  if (pl.started && !localStorage.getItem(sk)) { localStorage.setItem(sk, '1'); first = '<p class="up" style="font-size:20px">⚠ you have made your first connection so your pump has been started.</p>'; }
+  if (!title && !fresh && !first) return;
+  if (!title) { title = first && !fresh ? 'pump started' : 'news'; }
+  overlay(`<h2>${title}</h2>${first}${fresh}${text}<button class="main" onclick="${go}">ok</button>`);
 }
 function commit() { if (NET) writeState(); else enter(); }
 
@@ -843,8 +911,9 @@ function onCell(x, y, fx = .5, fy = .5) {
   // does the current action want this tap? if not, tapping one of your valves opens the valves tab
   const pp = curIdx(), here = t => t.x === x && t.y === y;
   const wants = myAction() && (
-    T.mode === 'place' ? (T.pieces.length ? placeOpts(pp, T.pieces[0], x, y, attachFor()).length > 0
-      : T.tents.some(here) || (T.tents.length > 0 && placeOpts(pp, T.tents[0].shape, x, y, null).length > 0))
+    T.mode === 'place' ? (T.tents.some(here)        // a piece placed with this die: turn it
+      || (T.pieces.length ? placeOpts(pp, T.pieces[0], x, y, attachFor()).length > 0
+        : T.tents.length > 0 && placeOpts(pp, T.tents[0].shape, x, y, null).length > 0))
     : ['valve', 'plug', 'large'].includes(T.mode));
   if (!wants) { valveTap(x, y, fx, fy); return; }
   const p = curIdx();
@@ -1148,6 +1217,7 @@ function resolveNow() {
       }
       if (ret.length) { back[p] = ret; msgs.push(`${G.players[p].name}: ${ret.length} piece${ret.length > 1 ? 's' : ''} clashed and go${ret.length > 1 ? '' : 'es'} back to be placed again.`); }
     }
+    autoStart(msgs);
     if (Object.keys(back).length && (G.retakes || 0) < 3) {
       G.phase = 'retake'; G.retake = back; G.retakes = (G.retakes || 0) + 1; G.step++; G.subs = {};
       addNews(msgs, '<p>pipe fitter: pieces were placed in turn order from the chooser.</p>');
@@ -1167,7 +1237,18 @@ function resolveNow() {
   else if (G.role === 'acc') order.forEach(p => { const pl = G.players[p]; pl.credits = r1(pl.credits + (p === G.chooser ? ACC_BONUS : ACC)); });
   G.retake = null; G.retakes = 0; G.subs = {};
   reown(G.chooser);
+  autoStart(msgs);
   nextChooser(msgs);
+}
+// a player whose pipes reach a customer for the first time has their pump started
+function autoStart(msgs) {
+  G.players.forEach((pl, p) => {
+    if (pl.out || pl.started) return;
+    const net = network(p), reaches = n => n.custs.length > 0 || n.kids.some(reaches);
+    if (!net || !reaches(net)) return;
+    pl.started = true; pl.on = true;
+    msgs.push(`${pl.name} made their first connection: their pump has been started.`);
+  });
 }
 function nextChooser(msgs) {
   const chosen = new Set(Object.values(G.taken));
@@ -1198,12 +1279,11 @@ function endRound(msgs0 = []) {
   const best = left.slice().sort((a, b) => b.credits - a.credits)[0];
   G.step++;
   if (!left.length) return setOver(null, table);
-  if (best.credits >= G.target) return setOver(best, table);
   if (left.length === 1) return setOver(left[0], table, 'last one standing');
   // credits go on the roles nobody took
   G.roles.forEach(r => { if (G.taken[r] == null) { G.pile[r] += ROLE_PILE; msgs.push(`nobody took ${ROLES[r].name}: it now carries ${G.pile[r]} credits.`); } });
   G.round++;
-  if (G.round >= MAX_ROUNDS) return setOver(null, table);
+  if (G.round >= MAX_ROUNDS) return setOver(best, table, `after ${MAX_ROUNDS} rounds`);
   msgs.push(...expireContracts());
   G.taken = {}; G.dice = null; G.role = null;
   G.lead = fromSeat((G.lead + 1) % G.np)[0];
@@ -1226,7 +1306,7 @@ function showResult(fresh) {
 function toMenu() {
   closeOverlay(); closeRoles(); setTab(0); stopNet(); G = null; T = null; SEEN = { key: '', news: 0 };
   $('#game').style.display = 'none'; $('#bar').style.display = 'none'; $('#setup').style.display = 'block';
-  renderSetup(); scrollTo(0, 0);
+  renderSetup();
 }
 function askMenu() {
   overlay(`<h2>menu</h2>${NET ? `<p>online game <b>${NET.code}</b>. you can come back to it later from the start screen.</p>` : '<p class="muted">this game will be lost.</p>'}
@@ -1252,7 +1332,7 @@ let MYSET = null, setTimer = null;
 function sendSet() {
   if (!NET || !G) return;
   const p = NET.seat, pl = G.players[p];
-  MYSET = { hz: pl.hz, motors: pl.motors, on: pl.on, topup: pl.topup, valves: Object.fromEntries(valveList(p).map(v => [vkey(v), vval(v)])) };
+  MYSET = { hz: pl.hz, motors: pl.motors, on: pl.on, st: pl.started ? 1 : 0, topup: pl.topup, valves: Object.fromEntries(valveList(p).map(v => [vkey(v), vval(v)])) };
   clearTimeout(setTimer);
   setTimer = setTimeout(() => api(`/${NET.code}/set`, { pid: NET.pid, data: MYSET }).catch(() => {}), 300);
 }
@@ -1262,7 +1342,7 @@ function applySets() {
   G.players.forEach((pl, p) => {
     const s = p === NET.seat ? MYSET : NET.sets[p];
     if (!s) return;
-    ['hz', 'motors', 'on', 'topup'].forEach(k => { if (s[k] != null) pl[k] = s[k]; });
+    ['hz', 'motors', 'on', 'topup'].forEach(k => { if (s[k] != null && !(k === 'on' && pl.started && !s.st)) pl[k] = s[k]; });
     if (PUMPS[pl.tier].fixed) pl.hz = 60;
     if (pl.out) pl.on = false;
     valveList(p).forEach(v => { const x = s.valves && s.valves[vkey(v)]; if (x != null) v.q.valves[v.d] = x; });
@@ -1314,6 +1394,7 @@ async function poll(now) {
       NET.v = d.v; NET.stateJSON = JSON.stringify(d.state);
       if (!G) { $('#setup').style.display = 'none'; $('#game').style.display = ''; $('#bar').style.display = ''; }
       G = d.state; buildExt(); reown(); applySets();
+      if (G.players[NET.seat] && G.players[NET.seat].started && !(MYSET && MYSET.st)) sendSet();
     }
     if (G) {
       const step = G.step, raw = d.subs || {};
@@ -1352,7 +1433,7 @@ function calc() {
 const UI = { tab: 0, roles: false, focus: null };
 function renderAll() {
   calc();
-  renderTop(); renderPools(); renderDice(); renderAction(); renderControls(); renderValves(); renderMarket(); renderTables(); renderTabs();
+  renderTop(); renderPools(); renderTopup(); renderDice(); renderAction(); renderControls(); renderValves(); renderMarket(); renderTables(); renderTabs();
   drawBoard(); if (UI.tab === 1) drawChart();
   if (UI.roles) renderRoles();
 }
@@ -1390,9 +1471,9 @@ const coinSm = '<span class="coin" style="width:16px;height:16px;font-size:10px"
 function renderTop() {
   const pl = cur();
   $('#who').style.background = pl.color;
-  const role = acting() ? ` · ${ROLES[roleNow()].name}${isChooser() && G.phase === 'act' ? ' (bonus)' : ''}` : G.phase === 'choose' ? (G.chooser === curIdx() ? ' · choose a role' : '') : '';
-  $('#who').innerHTML = `<span>${swatch(pl)} <b>${pl.name}</b>${NET ? ' (you)' : ''}${role}</span>
-    <span class="row" style="gap:8px"><span style="font-size:15px">round ${G.round + 1} · to ${G.target}${NET ? ' · ' + NET.code : ''}</span><button onclick="askMenu()">menu</button></span>`;
+  const role = acting() ? ` · ${ROLES[roleNow()].name}` : G.phase === 'choose' ? (G.chooser === curIdx() ? ' · choose a role' : '') : '';
+  $('#who').innerHTML = `<span class="wl">${swatch(pl)} <b>${pl.name}</b>${role}</span>
+    <span class="wr"><span>round ${G.round + 1}</span><button onclick="askMenu()">menu</button></span>`;
 }
 function renderPools() {
   const pl = cur(), r = VIEW.shift, pre = G.phase === 'start';
@@ -1401,8 +1482,8 @@ function renderPools() {
   const pr = PRICES[priceIdx(G.round)], nx = PRICES[priceIdx(G.round + 1)];
   $('#pools').innerHTML = `
     <div class="pool"><div class="n"><span class="coin">A</span>${pl.credits} <span class="d ${cls(r.dCredits)}">${fmt(r.dCredits)}</span></div><div class="l">credits</div></div>
-    <div class="pool"><div class="n"><span class="cube"></span>${pl.energy} <span class="d ${cls(r.dEnergy)}">${fmt(r.dEnergy)}</span></div><div class="l">energy · ${pr.name} ${pr.p}/cube (next ${nx.name})</div></div>
-    <div class="pool"><div class="n"><span class="tok"></span>${pl.life} <span class="d ${cls(r.dLife)}">${fmt(r.dLife)}</span></div><div class="l">damage · out at 0</div></div>`;
+    <div class="pool"><div class="n"><span class="cube"></span>${pl.energy} <span class="d ${cls(r.dEnergy)}">${fmt(r.dEnergy)}</span></div><div class="l">energy · ${pr.p}/cube${nx.p !== pr.p ? ` (next ${nx.p})` : ''}</div></div>
+    <div class="pool"><div class="n"><span class="tok"></span>${pl.life} <span class="d ${cls(r.dLife)}">${fmt(r.dLife)}</span></div><div class="l">damage tokens</div></div>`;
   const w = [];
   if (!pre && !G.over && !pl.out) {
     const c1 = pl.credits + r.dCredits, e1 = pl.energy + r.dEnergy;
@@ -1455,9 +1536,9 @@ function actionBody(pl, boss) {
     const left = maxDice() - T.dieUse.length;
     if (T.mode === 'place' && T.pieces.length)
       return attachFor() ? `place the second ${PIECE_NAME[T.pieces[0]]} joined on to the first.`
-        : `tap a dotted square to place the ${PIECE_NAME[T.pieces[0]]}. stacking on your own pipe makes a tee or a cross. tap it again to turn it.`;
+        : `tap a dotted square to place the ${PIECE_NAME[T.pieces[0]]}, then tap it to turn it. <span class="muted">on your own pipe it makes a tee or cross.</span>`;
     return `${T.mode === 'place' ? 'tap a piece you just placed to turn it, or another dotted square to move it. ' : ''}${left ? `choose a die (${left} more you can use).` : 'you have used all your dice.'}
-      <span class="muted">tap a used die to take it back. press done when you are finished.</span>`;
+      <span class="muted">tap a used die to take it back.</span>`;
   }
   if (r === 'eng') {
     let h = `<div>patents: <b>${pl.patents}</b>. ${boss ? 'you produced a patent.' : ''} ${T.eng ? (T.eng === 'patent' ? 'you are producing a patent.' : `your pick: <b>${TECHS[T.eng].short}</b>.`) : 'buy one tech in the market' + (boss ? '.' : ', or produce a patent instead.')}</div>
@@ -1495,14 +1576,22 @@ function renderAction() {
     : `<b>${G.players[G.chooser].name}</b> is choosing a job role. <span class="muted">you can adjust your pump and valves at any time.</span>`;
   else if (myAction()) {
     const R = ROLES[roleNow()];
-    h = `<div><b>${pl.name}</b> · ${G.phase === 'retake' ? 'pipe fitter: pieces that clashed' : R.name} ${G.phase === 'retake' ? '' : boss ? '<span class="up">(your pick: bonus)</span>' : `<span class="muted">(chosen by ${G.players[G.chooser].name})</span>`}</div>
-      <div style="margin-top:4px">${actionBody(pl, boss)}</div>
-      <div class="row" style="justify-content:center;margin-top:6px"><button class="small" onclick="startOver()">start over</button><button class="main" onclick="done()">done</button></div>`;
+    h = `${G.phase === 'retake' ? '<div><b>pieces that clashed</b></div>' : ''}<div>${actionBody(pl, boss)}</div>
+      <div class="row" style="justify-content:center;margin-top:4px"><button class="small" onclick="startOver()">start over</button><button class="main" onclick="done()">done</button></div>`;
   } else if (needSub().includes(me)) h = `done. waiting for ${names(waitingFor())}. <span class="muted">you can still adjust your pump and valves.</span>`;
   else h = `waiting for ${names(waitingFor())}${G.phase === 'retake' ? ' to place pieces that clashed' : ''}.`;
   $('#action').innerHTML = h;
 }
 const valveText = v => v === 0 ? 'closed' : v >= 1 ? 'fully open' : Math.round(v * 100) + '% open';
+// the energy top-up: a bar under the pools
+function renderTopup() {
+  const el = $('#topbar'), pl = cur();
+  if (G.phase === 'start' || pl.out) { el.innerHTML = ''; el.style.display = 'none'; return; }
+  el.style.display = '';
+  el.innerHTML = `<span><span class="cube" style="width:14px;height:14px;vertical-align:-2px"></span> top-up</span><input type="range" id="topup" min="0" max="10" step="1"><span id="topv"></span>`;
+  $('#topup').oninput = e => { pl.topup = +e.target.value; sendSet(); refresh(); };
+  updateControlValues();
+}
 function renderControls() {
   if (G.phase === 'start') { $('#controls').innerHTML = '<span class="muted">pump settings appear once everyone has placed their pump.</span>'; return; }
   const p = curIdx(), pl = cur(), P = PUMPS[pl.tier];
@@ -1513,12 +1602,10 @@ function renderControls() {
   if (!P.fixed) h += `<div class="ctl"><span>speed</span><input type="range" id="hz" min="25" max="60" step="0.5" ${pl.de ? 'disabled' : ''}><span id="hzv"></span></div>`;
   else h += `<div class="muted hint">fixed speed: always 60 hz.</div>`;
   if (P.motors > 1) h += `<div class="ctl"><span>motors</span><span class="row"><button id="m1" class="small">1</button><button id="m2" class="small">2</button></span><span></span></div>`;
-  h += `<div class="ctl"><span>top-up</span><input type="range" id="topup" min="0" max="10" step="1"><span id="topv"></span></div>`;
   $('#controls').innerHTML = h;
   $('#onBtn').onclick = () => { pl.on = !pl.on; sendSet(); renderAll(); };
   if (!P.fixed) $('#hz').oninput = e => { pl.hz = +e.target.value; sendSet(); refresh(); };
   if (P.motors > 1) { $('#m1').onclick = () => { pl.motors = 1; sendSet(); renderAll(); }; $('#m2').onclick = () => { pl.motors = 2; sendSet(); renderAll(); }; }
-  $('#topup').oninput = e => { pl.topup = +e.target.value; sendSet(); refresh(); };
   updateControlValues();
 }
 const SIDE = ['top', 'right', 'bottom', 'left'];
@@ -1543,7 +1630,7 @@ function updateControlValues() {
   const pl = cur(), P = PUMPS[pl.tier];
   if (!P.fixed && $('#hz')) { $('#hz').value = pl.hz; $('#hzv').textContent = pl.hz + ' hz'; }
   if (P.motors > 1 && $('#m1')) { $('#m1').className = 'small' + (pl.motors === 1 ? ' on' : ''); $('#m2').className = 'small' + (pl.motors === 2 ? ' on' : ''); }
-  if ($('#topup')) { $('#topup').value = pl.topup; $('#topv').textContent = '+' + pl.topup + ' (' + r1(pl.topup * PRICES[priceIdx(G.round)].p) + ')'; }
+  if ($('#topup')) { $('#topup').value = pl.topup; $('#topv').textContent = '+' + pl.topup + ' a round (' + r1(pl.topup * PRICES[priceIdx(G.round)].p) + ' credits)'; }
   document.querySelectorAll('.vs').forEach(el => {
     const v = valveByKey(el.dataset.k); if (!v) return;
     el.value = Math.round(vval(v) * 100);
@@ -1557,16 +1644,16 @@ function rateClass(rate) {
 }
 function renderTables() {
   const p = curIdx(), r = VIEW.shift;
-  let h = `<tr><th>customer</th><th>needs l/s</th><th>head kPa</th><th>rate /l/s</th><th>ends</th><th>you</th><th>pays</th></tr>`;
+  let h = `<tr><th>customer</th><th>l/s</th><th>kPa</th><th>rate</th><th>ends</th><th>you</th><th>pays</th></tr>`;
   G.customers.forEach((c, i) => {
     const s = r.per[i], full = s.tot >= .95 * c.contract;
-    const endsIn = c.left <= 1 ? 'last round' : `${c.left} rounds`;
+    const endsIn = c.left <= 1 ? 'last' : `${c.left}`;
     h += `<tr><td>${colLetter(i).toLowerCase()} · ${c.name}${c.fresh ? ' <span class="up">new</span>' : ''}</td><td>${c.contract}</td><td>${c.head}</td>
       <td class="${rateClass(c.rate)}">${c.rate.toFixed(1)}</td><td class="${c.left <= 1 ? 'down' : 'muted'}">${endsIn}</td>
       <td class="${s.mine > .05 ? (s.over ? 'down' : full ? 'up' : '') : 'muted'}">${r1(s.mine)}${s.others > .05 ? `<span class="muted"> +${r1(s.others)}</span>` : ''}</td>
       <td>${r1(s.e)}${s.bonus ? ' ★' : ''}${s.over ? ' <span class="down">½</span>' : ''}</td></tr>`;
   });
-  h += `<tr><td colspan="7" class="muted hint">rate: credits per l/s, <span class="rg">green</span> best, <span class="ra">amber</span>, <span class="rr">red</span> worst. +n: other players' flow. ★ full-supply bonus. <span class="down">½</span>: overloaded (over ${Math.round(OVER * 100)}% of the flow or head needed), pays half the contract.${r.leak > .05 ? ` <span class="down">spilling ${r1(r.leak)} l/s on the floor.</span>` : ''}</td></tr>`;
+  h += `<tr><td colspan="7" class="muted" style="font-size:12px">rate: credits per l/s (<span class="rg">best</span> to <span class="rr">worst</span>). +n: others' flow. ★ full-supply bonus. <span class="down">½</span>: overloaded (over ${Math.round(OVER * 100)}%), pays half.${r.leak > .05 ? ` <span class="down">spilling ${r1(r.leak)} l/s on the floor.</span>` : ''}</td></tr>`;
   $('#custs').innerHTML = h;
   let o = `<tr><th>player</th><th>credits</th><th>energy</th><th>damage</th><th>patents</th><th>pump</th><th>role</th></tr>`;
   const st = i => !acting() || !needSub().includes(i) ? '' : subs()[i] ? ' ✓' : ' …';
@@ -1598,15 +1685,15 @@ function renderMarket() {
   const cell = (t, name, price, note, can, picked) => `<div class="tech${picked ? ' sel' : ''}${can || picked ? '' : ' gone'}" ${buying && (can || picked) ? `onclick="engBuy('${t}')"` : ''}>
     ${techSvg(t)}<div class="tn">${name}</div><div class="tp">${price}</div><div class="tl">${note}</div></div>`;
   let h = `<div class="hint muted">${buying ? (T.eng ? 'tap your pick again to change your mind.' : boss ? 'you produced a patent: now pick one tech (or none).' : 'pick one tech, or produce a patent instead.') : 'you can buy here when the engineer role is chosen.'}
-    each time a tech is bought its price drops 20%; players buying the same one in the same go both pay the lower price. you have <b>${pl.credits}</b> credits and <b>${pl.patents}</b> patent${pl.patents === 1 ? '' : 's'}.</div><div class="techs">`;
+    each buy drops the price 20%. you have <b>${pl.credits}</b> credits, <b>${pl.patents}</b> patent${pl.patents === 1 ? '' : 's'}.</div><div class="techs">`;
   if (!boss) h += cell('patent', 'patent', 'free', 'instead of a tech', buying && !T.eng, T.eng === 'patent');
   TECH_ORDER.forEach(t => {
     const price = G.market.price[t], pat = techPat(t), left = techLeft(t);
     const fits = techFits(p, t) || (T.eng === t);
     const can = buying && !T.eng && fits && pl.credits >= price && pl.patents >= pat;
-    const why = !fits ? (left <= 0 ? 'sold out' : TECHS[t].tier ? (pl.tier >= TECHS[t].tier ? 'you have it' : 'buy the pump before') : (t === 'de' && PUMPS[pl.tier].fixed) ? 'needs a variable speed pump' : (pl[t] ? 'you have it' : 'nothing to fit it to'))
+    const why = !fits ? (left <= 0 ? 'sold out' : TECHS[t].tier ? (pl.tier >= TECHS[t].tier ? 'you have it' : 'buy the one before') : (t === 'de' && PUMPS[pl.tier].fixed) ? 'needs speed control' : (pl[t] ? 'you have it' : 'nothing to fit it to'))
       : left === Infinity ? 'unlimited' : `${left} left`;
-    h += cell(t, TECHS[t].short, `${price}${coinSm}${pat ? ` + ${pat} patent${pat > 1 ? 's' : ''}` : ''}`, why, can, T.eng === t);
+    h += cell(t, TECHS[t].short, `${price}${coinSm}${pat ? ` +${pat}p` : ''}`, why, can, T.eng === t);
   });
   $('#market').innerHTML = h + '</div>';
 }
@@ -1619,7 +1706,10 @@ function setupCanvas(cv, w, h) {
 }
 let BOARD = null;
 function drawBoard() {
-  const cv = $('#board'), W = cv.clientWidth, n = G.n, cs = W / (n + 3), rw = cs * 1.5, g = setupCanvas(cv, W, W);
+  const cv = $('#board'), box = $('#boardBox'), n = G.n;
+  const W = Math.max(120, Math.floor(Math.min(box.clientWidth - 16, box.clientHeight - 4)));
+  cv.style.width = W + 'px';
+  const cs = W / (n + 3), rw = cs * 1.5, g = setupCanvas(cv, W, W);
   BOARD = { cs, rw };
   const X = x => rw + x * cs, Y = y => rw + y * cs;
   g.fillStyle = '#efe8d8'; g.fillRect(0, 0, W, W);
@@ -1744,7 +1834,9 @@ $('#board').addEventListener('click', e => {
 // ---------- pump curve chart ----------
 function drawChart() {
   const p = curIdx(), pl = cur(), P = PUMPS[pl.tier], sol = VIEW.sols[p];
-  const cv = $('#chart'), W = cv.clientWidth, Hc = Math.round(W * .74), g = setupCanvas(cv, W, Hc);
+  const cv = $('#chart'), W = cv.clientWidth;
+  const rest = $('#tab1').offsetHeight - cv.offsetHeight, room = $("#mid").clientHeight - rest - 20;
+  const Hc = Math.round(Math.max(110, Math.min(W * .74, room))), g = setupCanvas(cv, W, Hc);
   const L = 44, R = 40, Tp = 12, B = 32, pw = W - L - R, ph = Hc - Tp - B;
   const nMot = P.motors > 1 ? pl.motors : 1;
   const qMax = P.motors * Math.sqrt(P.H0 / P.a) * 1.05, hMax = P.H0 * 1.12;
@@ -1836,53 +1928,84 @@ function drawChart() {
   $('#duty').innerHTML = (sol.running
     ? `<span style="color:#c41a26">●</span> duty ${r1(sol.Q)} l/s at ${Math.round(sol.H)} kPa · efficiency ${Math.round(sol.eta * 100)}% · ${r1(sol.kW)} kW · ${z === 'ok' ? '<span class="up">safe zone</span>' : `<span class="down">${z === 'low' ? 'too little flow' : 'too much flow'}: losing damage tokens</span>`}${sol.leak > .05 ? ` · <span class="down">spilling ${r1(sol.leak)} l/s</span>` : ''}`
     : '<span class="muted">pump is off</span>')
-    + (sol.need ? `<br>○ needed: ${r1(sol.need.Q)} l/s at ${Math.round(sol.need.H)} kPa (index run: ${colLetter(sol.need.c).toLowerCase()} · ${G.customers[sol.need.c].name}, its head plus pipe losses on the way)` : '')
-    + `<br><span class="muted">black: pump curve · <span style="color:#2f6fd0">blue: system curve</span> · <span style="color:#2f8f4e">green: efficiency</span> · <span style="color:#d9342b">red line: damage edge (lowest efficiency line)</span> · <span style="color:#b8860b">dashed: power</span></span>`;
+    + (sol.need ? `<br>○ needed: ${r1(sol.need.Q)} l/s at ${Math.round(sol.need.H)} kPa (index run: ${colLetter(sol.need.c).toLowerCase()} · ${G.customers[sol.need.c].name})` : '')
+    + `<br><span class="muted">pump · <span style="color:#2f6fd0">system</span> · <span style="color:#2f8f4e">efficiency</span> · <span style="color:#d9342b">damage edge</span> · <span style="color:#b8860b">power (dashed)</span></span>`;
 }
 
-// ---------- start screen ----------
-let tgtChoice = 150, onNp = 2;
+// ---------- start screens (the same look as pipes & ladders) ----------
+const LOGO_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANoAAAArCAMAAAApDWZVAAAABlBMVEX////+/v46op6MAAAAAXRSTlMAQObYZgAAAipJREFUaN7t19tywyAMRVH0/z/dy4wbJO2DZNdJak95qmMMLCQuHePaxai8e1Anybo/Xq0Iww1sknB52yfgpraFzNnC5iJ2G/djrrI9pA1Lbl7p8+0RWrb4aQWPlkhzTS5pj+cFDZvznWYaTkyVci2a6EI8lbScGb6JSBMnVpcWPzaj0bhnHleHZtBFzIn8awr5q2iuckXjBdmi2Vk0tbqO0VxroEWaQcWDtJj2PZpTpIUzoDWYvNygHEmmmRnS0qxgatS0qU2mxfhhhpiuB1Fp0abTo6ZhLvmumrSRm+R6nHAd2thBsxBoS0PYTbPn03ySiLUWadnGtDT0Hg1kw7xK0HI7GA6nETQ7hWZ6SI8T/3c039xiBPmWCDSKSpuWO3gCbZ4/+qKm8dt56l5HGzVNXLyI5lKUabmDYzSYS4BVNL65AG0UNNxOerTZh/c1nOYGDXf0Jc36NH0b+akoaRQ1isqChneMvAExbXV050iHO2JBm6fV8mCWNGvR8OCEA2E/bfZN76NMnT+xO3/VayQk7VNNmroeG9C2HohmmKN4QwnR7dEwVaBTUxM/RYWG/xba+uRcxTTJxNCnDyta86/c+YoGtqFofMTGXFzSVOacSxP/R6h3XK9Bs/l9tSgyaCANzgGxM4q7mfo6yA7SbDct7V9qt/TV5NNqnvq0q5Z/2hXLP+2KxVa279d2tdKxFfC/Whpx267rFy7CdgOZJNxAJhC3kMm19lU+AJBOD9cQd+/jAAAAAElFTkSuQmCC';
+{                                         // the banner: the Armstrong word and line, the game's name under it, the logo mark to the right
+  const img = new Image();
+  img.onload = () => {
+    for (const [id, sx, sy, sw, sh] of [['logoWord', 0, 6, 177, 34], ['logoIcon', 184, 0, 34, 43]]) {
+      const c = $('#' + id), k = 4; c.width = sw * k; c.height = sh * k;
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, sx, sy, sw, sh, 0, 0, sw * k, sh * k);
+    }
+  };
+  img.src = LOGO_PNG;
+  new ResizeObserver(() => { $('#logoIcon').style.height = document.querySelector('.logo .lw').offsetHeight + 'px'; }).observe(document.querySelector('.logo .lw'));
+}
+let onNp = 2, joinTimer = null;
+function showScr(id) {
+  document.querySelectorAll('#setup .screen').forEach(el => el.classList.toggle('show', el.id === id));
+  clearTimeout(joinTimer);
+  if (id === 'joinScr') loadTables();
+}
 function renderSetup() {
-  $('#lobby').style.display = 'none'; $('#startPanels').style.display = '';
-  $('#myName').value = $('#myName').value || localStorage.getItem('pm-name') || '';
-  $('#tgtBtns').innerHTML = TARGETS.map(t => `<button class="small ${t === tgtChoice ? 'on' : ''}" data-t="${t}">${t}</button>`).join('');
-  $('#tgtBtns').querySelectorAll('button').forEach(b => b.onclick = () => { tgtChoice = +b.dataset.t; renderSetup(); });
-  $('#onNp').innerHTML = [2, 3, 4].map(n => `<button class="${n === onNp ? 'on' : ''}" data-n="${n}">${n} players</button>`).join('');
-  $('#onNp').querySelectorAll('button').forEach(b => b.onclick = () => { onNp = +b.dataset.n; renderSetup(); });
-  $('#npBtns').innerHTML = [2, 3, 4].map(n => `<button class="${n === npChoice ? 'on' : ''}" data-n="${n}">${n}</button>`).join('');
-  $('#npBtns').querySelectorAll('button').forEach(b => b.onclick = () => { npChoice = +b.dataset.n; renderSetup(); });
-  $('#names').innerHTML = Array.from({ length: npChoice }, (_, i) => `<div class="row" style="margin:3px 0"><span class="swatch" style="background:${COLORS[i]}"></span><input id="nm${i}" class="txt" placeholder="player ${i + 1}" maxlength="14"></div>`).join('');
-  const last = localStorage.getItem('pm-code');
-  $('#resume').innerHTML = last ? `<button onclick="joinGame('${last}')">back to online game ${last}</button>` : '';
-  const q = new URLSearchParams(location.search).get('game');
-  if (q && !$('#joinCode').value) $('#joinCode').value = q.toUpperCase();
+  showScr('startScr');
+  $('#nick').value = $('#nick').value || localStorage.getItem('pm-name') || '';
+  document.querySelectorAll('#npSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === onNp));
+  $('#resumeRow').hidden = !localStorage.getItem('pm-code');
+  setupErr('');
 }
 function setupErr(t) { $('#setupErr').textContent = t || ''; }
-function myName() { const n = $('#myName').value.trim(); if (n) localStorage.setItem('pm-name', n); return n; }
-$('#startBtn').onclick = () => {
-  stopNet();
-  const names = Array.from({ length: npChoice }, (_, i) => $('#nm' + i).value.trim());
-  newGame(npChoice, names, tgtChoice);
-  $('#setup').style.display = 'none'; $('#game').style.display = ''; $('#bar').style.display = '';
-  SEEN = { key: '', news: 0 }; T = null; enter();
-};
-$('#newBtn').onclick = async () => {
-  const name = myName(); if (!name) return setupErr('type your name first.');
+function myName() { const n = $('#nick').value.trim(); if (n) localStorage.setItem('pm-name', n); return n; }
+document.querySelectorAll('#npSeg button').forEach(b => b.onclick = () => { onNp = +b.dataset.n; renderSetup(); });
+$('#rulesBtn').onclick = () => showScr('rulesScr');
+$('#rulesBack').onclick = () => showScr('startScr');
+$('#hostBtn').onclick = async () => {
+  const name = myName(); if (!name) { setupErr('type your nickname first.'); return $('#nick').focus(); }
   setupErr('');
   try {
-    const d = await api('/new', { pid: myPid(), name, np: onNp, target: tgtChoice });
+    const d = await api('/new', { pid: myPid(), name, np: onNp });
     goOnline(d.meta.code, 0, d.meta);
-  } catch (e) { setupErr('could not start a game: ' + e.message + (location.protocol === 'file:' ? ' (online play needs the netlify site)' : '')); }
+  } catch (e) { setupErr('could not open a table: ' + e.message + (location.protocol === 'file:' ? ' (tables need the game\'s website)' : '')); }
 };
-$('#joinBtn').onclick = () => joinGame($('#joinCode').value.trim().toUpperCase());
+$('#joinBtn').onclick = () => { if (!myName()) { setupErr('type your nickname first.'); return $('#nick').focus(); } $('#joinErr').textContent = ''; showScr('joinScr'); };
+$('#joinBack').onclick = () => renderSetup();
+$('#codeBtn').onclick = () => joinGame($('#joinCode').value.trim().toUpperCase());
+$('#continueBtn').onclick = () => joinGame(localStorage.getItem('pm-code'));
+$('#cancelBtn').onclick = async () => {
+  const code = localStorage.getItem('pm-code');
+  if (code) api(`/${code}/leave`, { pid: myPid() }).catch(() => {});
+  localStorage.removeItem('pm-code'); renderSetup();
+};
+// the tables waiting for players
+async function loadTables() {
+  clearTimeout(joinTimer);
+  try {
+    const d = await api('/open');
+    if (!$('#joinScr').classList.contains('show')) return;
+    const list = d.tables.sort((a, b) => b.at - a.at);
+    $('#joinNote').textContent = list.length ? 'tap a table to join it.' : 'no tables waiting for players right now. ask a friend to host one, or type its code below.';
+    $('#tableList').innerHTML = list.map(t => `<button data-code="${t.code}"><b>${esc(t.host)}'s table</b><span>${t.n}/${t.np}</span><small>${t.np} players · code <span style="text-transform:none;color:inherit">${t.code}</span></small></button>`).join('');
+    $('#tableList').querySelectorAll('button').forEach(b => b.onclick = () => joinGame(b.dataset.code));
+  } catch (e) { $('#joinNote').textContent = 'could not look for tables: ' + e.message; }
+  if ($('#joinScr').classList.contains('show')) joinTimer = setTimeout(loadTables, 3000);
+}
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 async function joinGame(code) {
   const name = myName() || 'player';
-  if (!/^[A-Z2-9]{4}$/.test(code)) return setupErr('the code has 4 letters and numbers.');
-  setupErr('');
+  const err = t => { if ($('#joinScr').classList.contains('show')) $('#joinErr').textContent = t; else setupErr(t); };
+  if (!/^[A-Z2-9]{4}$/.test(code || '')) return err('the code has 4 letters and numbers.');
+  err('');
   try {
     const d = await api(`/${code}/join`, { pid: myPid(), name });
     goOnline(code, d.seat, d.meta);
-  } catch (e) { setupErr(e.status === 404 ? 'no game with that code.' : e.message); if (e.status === 404) localStorage.removeItem('pm-code'); }
+  } catch (e) {
+    err(e.status === 404 ? 'that table has closed.' : e.status === 409 ? 'that table is full.' : e.message);
+    if (e.status === 404 || e.status === 409) { if (localStorage.getItem('pm-code') === code) localStorage.removeItem('pm-code'); $('#resumeRow').hidden = !localStorage.getItem('pm-code'); }
+  }
 }
 function goOnline(code, seat, meta) {
   stopNet(); G = null; T = null; SEEN = { key: '', news: 0 }; MYSET = null;
@@ -1892,26 +2015,38 @@ function goOnline(code, seat, meta) {
 }
 function renderLobby() {
   if (!NET || G) return;
-  const m = NET.meta, host = NET.seat === 0, full = m.seats.length >= m.np;
+  const m = NET.meta, me = m.seats.findIndex(s => s.pid === NET.pid);
+  if (m.closed || me < 0) { localStorage.removeItem('pm-code'); toMenu(); return setupErr(m.closed ? 'the host closed the table.' : 'you are no longer at that table.'); }
+  NET.seat = me;
+  const host = me === 0, full = m.seats.length >= m.np;
   const link = location.origin + location.pathname + '?game=' + m.code;
-  $('#startPanels').style.display = 'none'; $('#lobby').style.display = '';
-  $('#lobby').innerHTML = `<h3>online game · first to ${m.target}</h3><div class="code">${m.code}</div>
-    <p class="hint" style="text-align:center">share the code, or this link: <br><b style="text-transform:none">${link}</b></p>
-    ${Array.from({ length: m.np }, (_, i) => `<div class="row" style="margin:3px 0"><span class="swatch" style="background:${COLORS[i]}"></span>${m.seats[i] ? m.seats[i].name + (i === NET.seat ? ' (you)' : '') : '<span class="muted">waiting for a player…</span>'}</div>`).join('')}
-    <div style="margin-top:10px">${host ? `<button class="main" ${full ? '' : 'disabled'} onclick="startOnline()">start the game</button>` : '<span class="muted">the host starts the game when everyone is here.</span>'}
-    <button onclick="toMenu()">leave</button></div>`;
+  showScr('hostScr');
+  $('#lobby').innerHTML = `<div><h2>${host ? 'your table' : esc(m.seats[0].name) + "'s table"}</h2><p>${m.np} players · table code</p></div>
+    <div class="code">${m.code}</div>
+    <p class="note">others find this table under join table, or with this link: <span class="link">${link}</span></p>
+    <div class="field"><span class="lab">players ${m.seats.length}/${m.np}</span><ul class="names">
+      ${Array.from({ length: m.np }, (_, i) => m.seats[i] ? `<li><span><span class="swatch" style="background:${COLORS[i]}"></span> ${esc(m.seats[i].name)}</span><small>${i === 0 ? 'host' : ''}${i === me ? (i === 0 ? ' · you' : 'you') : ''}</small></li>` : `<li class="empty">waiting for a player…</li>`).join('')}
+    </ul></div>
+    ${host ? (full ? '' : '<p class="note">the game starts when every seat is taken.</p>') : '<p class="wait">waiting for the host to start the game.</p>'}
+    <div class="prow"><button onclick="leaveTable()">${host ? 'close table' : 'leave'}</button>${host ? `<button class="primary" ${full ? '' : 'disabled'} onclick="startOnline()">start game</button>` : ''}</div>`;
+}
+async function leaveTable() {
+  if (NET && !G) await api(`/${NET.code}/leave`, { pid: NET.pid }).catch(() => {});
+  localStorage.removeItem('pm-code'); toMenu();
 }
 async function startOnline() {
   const m = NET.meta;
   if (m.seats.length < m.np) return;
-  newGame(m.np, m.seats.map(s => s.name), m.target);
+  newGame(m.np, m.seats.map(s => s.name));
   NET.v = 0;
   $('#setup').style.display = 'none'; $('#game').style.display = ''; $('#bar').style.display = '';
   await writeState();
 }
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (G && T) { drawBoard(); if (UI.tab === 1) drawChart(); } }, 150); });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (G && T) { calc(); drawBoard(); if (UI.tab === 1) drawChart(); } }, 150); });
+new ResizeObserver(() => { if (G && T && $('#game').style.display !== 'none') { calc(); drawBoard(); } }).observe($('#boardBox'));
 renderSetup();
-if (new URLSearchParams(location.search).get('game')) $('#joinCode').focus();
+{ const q = new URLSearchParams(location.search).get('game');      // a shared link: join that table
+  if (q) { $('#joinCode').value = q.toUpperCase(); if (myName()) joinGame(q.toUpperCase()); else setupErr('type your nickname, then tap join table.'); } }
 </script>
 </body>
 </html>

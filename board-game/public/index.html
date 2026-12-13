@@ -101,16 +101,12 @@ button.primary::before{border-width:3px}
 #start{background:rgba(245,241,232,.25)}
 #rulesScreen,#lbScreen{z-index:8}
 #picker{z-index:9;background:var(--paper)}
-.picks{display:grid;gap:14px}
-.pick{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;text-align:left;min-height:118px;padding:14px 18px;border-radius:14px}
-.pick .pi{width:76px;height:76px;display:grid;place-items:center}
-.pick .pi canvas{height:76px;width:auto;image-rendering:pixelated}
-.pick .pi svg{width:76px;height:76px}
-.pick .pt{display:flex;flex-direction:column;gap:6px}
-.pick .pn{font-size:30px;line-height:1}
-.pick .pd{font-size:16px;line-height:1.2;opacity:.9}
-.pickhead{text-align:center;margin:0}.pickbanner{grid-template-columns:auto}
-.pickhead small{display:block;font-size:17px;color:var(--muted);margin-top:6px}
+.picks{margin:auto;display:grid;gap:18px;width:min(440px,100%)}
+.pickhead{text-align:center;margin:0;font-size:30px;color:var(--ink)}
+.logo.pick{min-height:0;height:auto;width:100%;padding:20px 22px;color:#fff;font:inherit;text-align:left}
+.logo.pick:hover:not(:disabled){background:var(--red-hi)}
+.logo.pick::before{border-width:2.5px}
+.logo .pic{width:auto;height:60px;display:block;image-rendering:pixelated;align-self:start}
 .sheet{margin:auto}
 .sheet.wide{width:min(640px,100%)}
 .stack{display:grid;gap:12px}
@@ -404,14 +400,11 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
   </div>
 </div>
 
-<div id="picker" class="screen show" role="dialog" aria-modal="true" aria-label="Choose a game">
-  <div class="sheet stack">
-    <div class="logo pickbanner" role="img" aria-label="Armstrong games"><div class="lw"><canvas id="pickWord"></canvas><span class="ttl">games</span></div></div>
-    <p class="pickhead"><small>choose a game</small></p>
-    <div class="picks">
-      <button id="pickPL" class="pick"><span class="pi"><canvas id="pickIcon"></canvas></span><span class="pt"><span class="pn">pipes &amp; ladders</span><span class="pd">a 3d board game: build pipe runs and climb the ladders. solo or at a table.</span></span></button>
-      <button id="pickPM" class="pick"><span class="pi"><svg viewBox="0 0 76 76" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 52h18M8 44h18"/><circle cx="38" cy="44" r="15"/><path d="M38 44l9-7M50 30h18M50 22h18M44 31l6-5"/><path d="M28 62h22l3 8H25z"/><path d="M31 21h14v8H31z"/></svg></span><span class="pt"><span class="pn">pump manager</span><span class="pd">pumps, pipes and contracts for 2–4 players. a draft for trying out the rules.</span></span></button>
-    </div>
+<div id="picker" class="screen show" role="dialog" aria-modal="true" aria-label="Select a game">
+  <div class="picks">
+    <p class="pickhead">select a game</p>
+    <button id="pickPL" class="logo pick" aria-label="Pipes and ladders"><span class="lw"><canvas id="pickWord1"></canvas><span class="ttl">pipes &amp; ladders</span></span><canvas id="pickIcon1" class="pic"></canvas></button>
+    <button id="pickPM" class="logo pick" aria-label="Pump manager"><span class="lw"><canvas id="pickWord2"></canvas><span class="ttl">pump manager</span></span><canvas id="pickIcon2" class="pic"></canvas></button>
   </div>
 </div>
 <div id="start" class="screen show" role="dialog" aria-modal="true" aria-label="Start a game">
@@ -3151,14 +3144,15 @@ function showStart() {
 {                                         // the start banner: the Armstrong word and line, the game's name under it, the logo mark to the right
   const img = new Image();
   img.onload = () => {
-    for (const [id, sx, sy, sw, sh] of [['logoWord', 0, 6, 177, 34], ['logoIcon', 184, 0, 34, 43], ['pickIcon', 184, 0, 34, 43], ['pickWord', 0, 6, 177, 34]]) {
+    for (const [id, sx, sy, sw, sh] of [['logoWord', 0, 6, 177, 34], ['logoIcon', 184, 0, 34, 43], ['pickWord1', 0, 6, 177, 34], ['pickIcon1', 184, 0, 34, 43], ['pickWord2', 0, 6, 177, 34], ['pickIcon2', 184, 0, 34, 43]]) {
       const c = $(id), k = 4; c.width = sw * k; c.height = sh * k;
       const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, sx, sy, sw, sh, 0, 0, sw * k, sh * k);
     }
   };
   img.src = LOGO_PNG;
   // the mark runs from the top of the word to the bottom of the game's name
-  new ResizeObserver(() => { $('logoIcon').style.height = document.querySelector('.logo .lw').offsetHeight + 'px'; }).observe(document.querySelector('.logo .lw'));
+  for (const [ic, lw] of [['logoIcon', '#start .logo .lw'], ['pickIcon1', '#pickPL .lw'], ['pickIcon2', '#pickPM .lw']])
+    new ResizeObserver(() => { $(ic).style.height = document.querySelector(lw).offsetHeight + 'px'; }).observe(document.querySelector(lw));
 }
 try { $('nick').value = localStorage.getItem(NICK_KEY) || ''; } catch (_) {}
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });

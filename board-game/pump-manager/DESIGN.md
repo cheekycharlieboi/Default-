@@ -11,8 +11,8 @@ to tune by playing.
 (in their own colour) out to customers around the edge. Each round, every player in turn chooses a **job role**
 (pipe fitter, engineer, contract manager, quality inspector, accountant); everyone performs that role, and the
 player who chose it gets a bonus. When every player has chosen, every network runs for one shift: customers pay
-credits for their flow, pumps burn energy, and a pump run far from its best flow loses damage tokens. **The
-first player to reach the credit target (100, 150 or 200, chosen at the start) at the end of a round wins.**
+credits for their flow, pumps burn energy, and a pump run far from its best flow loses damage tokens. **How the
+game ends is still to be decided** (for now: last player standing, or the most credits after 60 rounds).
 
 ---
 
@@ -28,8 +28,10 @@ first player to reach the credit target (100, 150 or 200, chosen at the start) a
 
 - Customers start in small groups (one space apart inside a group), with the groups spread round the edge, so
   there is room for every pump.
-- No fixed number of rounds: the game ends at the end of a round in which someone has reached the credit
-  target; the highest credits wins. It also ends if only one player is left in, or after 60 rounds (safety stop).
+- **Finishing: to be decided.** The credit target has been removed. For now the game ends when only one player
+  is left in (they win), or after 60 rounds as a safety stop (the most credits wins).
+- **Pumps start off.** The first time a player's pipes reach a customer, their pump is started for them and
+  they are told: "you have made your first connection so your pump has been started".
 - Each player chooses a spot on the edge for their pump. There must be **at least three spaces** round the
   edge between a pump and any customer (a corner counts as a space).
 - Each player starts with 20 credits, 15 energy, 100 damage tokens, no patents and the small end suction pump.
@@ -146,6 +148,11 @@ Techs are shown as pictures with their price underneath. Everyone buys at the sa
 - Pipes must join your own network exactly once (no loops). Tees make branches.
 - **Stacking:** a pipe placed on your own pipe makes a tee or a cross (crosses only come from stacking). Valves
   stay where they are when you stack.
+- **Bend on a bend:** a bend placed on the bend at the end of your pipe makes a tee, so the pipe can carry on in
+  a straight line. The new side can be either of the bend's two free sides: tap it again to switch. (A bend
+  always adds exactly one side, so it can't make a cross.)
+- **Double dice:** the first piece can be turned by tapping it, like any other piece (this takes the second
+  piece back off, to be placed again).
 - **Valves and plugs sit on joins**, not in the middle of a piece: the join between two of your pipes, between a
   pipe and a customer or your pump, or an open end. A valve shuts off (or throttles) everything beyond its join,
   so on a tee you choose which branch it controls. Plugs only go on open ends.
@@ -222,11 +229,13 @@ Pumps are upgraded in order; you can't skip one.
 
 ## 9. Screen (phone)
 
-- **Top (always visible):** the current player in a full-width bar of their colour (with their role and the
-  round), and under it credits, energy and damage, each with its +/− for the round-end shift.
+- **The whole game fits on a phone screen without scrolling**, and so does every tab: the board takes whatever
+  space is left and shrinks to fit; the pump curve chart does the same inside its tab.
+- **Top (always visible):** one line in the player's colour: name, role and round, with the menu button on the
+  right (no "bonus" there, so it never wraps). Under it credits, energy and damage, each with its +/− for the
+  round-end shift, then the **energy top-up bar**.
 - **Middle:** the board, then the action panel (dice, role options, start over, Done).
-- **Menu** button on the right of the header, next to the current player.
-- **Bottom tabs:** pump curve (pump on/off, speed, motors, top-up and the chart), valves (sliders), market,
+- **Bottom tabs:** pump curve (pump on/off, speed, motors and the chart), valves (sliders), market,
   contracts, players (with who has finished their go), roles. Tapping the open tab closes it, so none need be open.
 - Tapping your pump on the board opens tab 1; tapping one of your valves opens tab 2 on that valve.
 - **Roles:** when you choose, the role tiles hover over the game, stacked vertically. Tap outside them to look at
@@ -258,15 +267,19 @@ duty point.
 Live on the same site as Pipes & Ladders (**board-game-7x7.netlify.app**), at `/pump-manager/`. The site opens on a game picker; each game has an "← other games" link back to it.
 
 - One server function (`netlify/functions/pump.mjs`, at `/pm-api/...`) plus Netlify Blobs (store `pumpmanager`).
-- **Starting:** one player picks the number of players and target, and gets a 4-letter game code and a share
-  link. Others enter the code (or open the link) and their name. The host starts when the seats are full.
+- **Start screen:** the same look as Pipes & Ladders: the Armstrong banner with "pump manager", nickname,
+  number of players, continue/leave game, how to play, then host or join table (no timer or live-scoring
+  switches). There is no pass-the-phone mode.
+- **Host** opens a table with a 4-letter code and a share link. **Join table** lists the tables waiting for
+  players (or type a code). The host starts the game when every seat is taken; leaving before then frees the
+  seat, and the host leaving closes the table.
+- **Game picker:** the site opens on "select a game" with two buttons that look like the two games' banners.
 - Each device checks every 1.5 seconds. When you press Done your action is sent; when everyone's is in, any
   device applies them all and saves the new state. A check on the version number makes sure only the first
   save counts.
 - Pump and valve settings are sent separately (a moment after each change), so other players see them, and
   they are used at the end of the round.
-- **Pass-the-phone** is still there for playing on one device.
-- The artifact preview can't reach the server, so only pass-the-phone works there.
+- The artifact preview can't reach the server, so it only shows the start screen.
 
 ---
 
@@ -274,6 +287,6 @@ Live on the same site as Pipes & Ladders (**board-game-7x7.netlify.app**), at `/
 
 1. Open ends now take a lot of flow (a small pump spills most of its water through one open end). Is that the
    intended strength?
-2. Is 150 credits a good default target now there are roles?
+2. How should the game end? (The credit target was removed.)
 3. Are 3 credits on the unused role, 15 repair, and 8/10 for the accountant about right?
 4. Large pipes are now an engineer tech (2 for 10 credits): keep them there?
