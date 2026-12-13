@@ -77,6 +77,10 @@ first player to reach the credit target (100, 150 or 200, chosen at the start) a
 | 2 | New contract at a random spot on the edge, with random flow, head and rate. |
 | 3 | New contract at a spot you choose, with random flow, head and rate. |
 
+Everyone's contract actions are applied together in turn order, so they add up: two renews on one customer
+give +4 rounds, two negotiates raise its rate twice. If two players put a new site on the same space (chosen
+or random), just the one site is placed.
+
 New sites must be at least three spaces from any pump. The board holds at most its starting number of
 customers plus one per player; once it is full, no new contracts until one closes. Unused influence is lost.
 

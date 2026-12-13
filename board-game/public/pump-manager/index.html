@@ -1047,6 +1047,7 @@ function conTap(s) {
   renderAll();
 }
 function resolveContracts(order, S, msgs) {
+  const added = [];                     // new sites won in this go: {cu, by}
   order.forEach(p => {
     const pl = G.players[p];
     ((S[p] && S[p].ops) || []).forEach(op => {
@@ -1055,11 +1056,16 @@ function resolveContracts(order, S, msgs) {
       else if (op.op === 'nego' && c) { c.rate = Math.ceil(c.rate * 11 - 1e-6) / 10; msgs.push(`${pl.name} negotiated ${c.name} up to ${c.rate}.`); }
       else if (op.op === 'new' && op.contract) {
         let s = op.slot;
+        const twin = s && added.find(o => sameCell(o.cu, s));
+        if (twin) {                     // someone else put a new site on the same space this go: just the one site
+          msgs.push(`${pl.name} also won ${twin.cu.name} (the same spot as ${twin.by}): just the one site.`);
+          return;
+        }
         if (!s || !newSiteOk(s)) { const free = allSlots().filter(newSiteOk); s = free.length ? free[rnd(free.length)] : null; }
         if (!s) return;
         const n = { ...op.contract, x: s.x, y: s.y, dir: s.dir, fresh: true };
         if (G.customers.some(o => o.name === n.name)) n.name = n.name + ' 2';
-        G.customers.push(n); buildExt(); reown(p);
+        G.customers.push(n); added.push({ cu: n, by: pl.name }); buildExt(); reown(p);
         msgs.push(`${pl.name} won a new contract: ${n.name}, ${n.contract} l/s at ${n.head} kPa.`);
       }
     });
