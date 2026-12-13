@@ -1234,7 +1234,7 @@ function askMenu() {
 }
 
 // ---------- online play ----------
-const API = '/api/pm';
+const API = '/pm-api';
 async function api(path, body) {
   const r = await fetch(API + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
   const j = await r.json().catch(() => ({}));

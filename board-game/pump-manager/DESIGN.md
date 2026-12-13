@@ -257,7 +257,7 @@ duty point.
 
 Built and live on its own Netlify site, separate from Pipes & Ladders: **armstrong-pump-manager.netlify.app**.
 
-- One server function (`netlify/functions/pump.mjs`, at `/api/pm/...`) plus Netlify Blobs (store `pumpmanager`).
+- One server function (`netlify/functions/pump.mjs`, at `/pm-api/...`) plus Netlify Blobs (store `pumpmanager`).
 - **Starting:** one player picks the number of players and target, and gets a 4-letter game code and a share
   link. Others enter the code (or open the link) and their name. The host starts when the seats are full.
 - Each device checks every 1.5 seconds. When you press Done your action is sent; when everyone's is in, any

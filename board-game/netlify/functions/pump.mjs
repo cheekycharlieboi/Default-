@@ -1,5 +1,5 @@
 // Server for Armstrong – Pump Manager The Game: online games.
-// Runs as a Netlify Function at /api/pm/*, storing everything in Netlify Blobs (store "pumpmanager").
+// Runs as a Netlify Function at /pm-api/*, storing everything in Netlify Blobs (store "pumpmanager").
 //
 // The devices run the game rules; the server only keeps the shared state safe:
 //   g/<code>/meta          the game's seats and settings
@@ -8,7 +8,7 @@
 //   g/<code>/set/<seat>    pump, valve and top-up settings (written by that player at any time)
 import { getStore } from '@netlify/blobs';
 
-export const config = { path: '/api/pm/*' };
+export const config = { path: '/pm-api/*' };
 
 const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_STATE = 400000;      // bytes
@@ -25,7 +25,7 @@ export default async (req) => handle(req, getStore({ name: 'pumpmanager', consis
 
 export async function handle(req, store) {
   const url = new URL(req.url);
-  const parts = url.pathname.replace(/^\/api\/pm\/?/, '').split('/').filter(Boolean);
+  const parts = url.pathname.replace(/^\/pm-api\/?/, '').split('/').filter(Boolean);
   const post = req.method === 'POST';
   const body = post ? await req.json().catch(() => ({})) : {};
   const now = Date.now();
