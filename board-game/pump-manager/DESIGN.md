@@ -255,7 +255,7 @@ duty point.
 
 ## 11. Netlify fit
 
-Built and live on its own Netlify site, separate from Pipes & Ladders: **armstrong-pump-manager.netlify.app**.
+Live on the same site as Pipes & Ladders (**board-game-7x7.netlify.app**), at `/pump-manager/`. The site opens on a game picker; each game has an "← other games" link back to it.
 
 - One server function (`netlify/functions/pump.mjs`, at `/pm-api/...`) plus Netlify Blobs (store `pumpmanager`).
 - **Starting:** one player picks the number of players and target, and gets a 4-letter game code and a share
