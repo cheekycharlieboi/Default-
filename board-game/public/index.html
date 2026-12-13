@@ -139,6 +139,15 @@ button.primary::before{border-width:3px}
 #resumeRow:not([hidden]) + .btnrow,.btnrow + .btnrow3{padding-top:14px;background:var(--wline) center top/100% 6px no-repeat}
 .closebar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
 .closebar h2{margin:0}
+.copy .linkish::before{display:none}
+.lb td.bd,.lb th.bd{width:34px;padding:0}
+.lb .eye{all:unset;box-sizing:border-box;width:30px;height:30px;display:grid;place-items:center;border-radius:6px;cursor:pointer;color:var(--ink)}
+.lb .eye::before{display:none}
+.lb .eye svg{width:22px;height:22px}
+.lb .eye:hover{background:rgba(0,0,0,.07)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.rules::before,.lb::before{filter:none!important}   /* very tall pages: some browsers drop the wobble filter, and with it the outline */
+.closebar.end{justify-content:flex-end;margin-top:22px}
 .copy{margin:2px 0 0;text-align:center}.copy .linkish{all:unset;cursor:pointer;font-size:14px;color:var(--ink);opacity:.7}.copy .linkish:hover{text-decoration:underline}
 .rules h3{font-size:22px;font-weight:400;margin:18px 0 4px;color:var(--red)}
 .rules p,.rules li{color:var(--ink);font-size:18px;margin:0 0 6px}
@@ -211,7 +220,21 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
 .players[hidden]{display:none}
 .players h4{margin:0 0 6px;font-size:16px;font-weight:400;color:var(--muted)}
 .players ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
-.players li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.players li{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:6px;align-items:center}
+.players ul[hidden]{display:none}
+.players li .eyes,.players li .rest{display:contents}
+.players .pltitle{all:unset;cursor:pointer;display:flex;justify-content:space-between;width:100%;font-size:16px;color:var(--muted);margin:0 0 4px}
+.players .pltitle::before{display:none}
+.players .pltitle,.players .pltitle:hover,.players .pltitle:active,.players .pltitle:focus{background:none!important;color:var(--muted)!important;box-shadow:none!important;transform:none!important}
+.players .pltitle[hidden]{display:none}
+.players .pltitle .arr{font-size:18px;line-height:1}
+.players .eye{all:unset;box-sizing:border-box;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;cursor:pointer;color:var(--ink)}
+.players .eye::before{display:none}
+.players .eye svg{width:20px;height:20px}
+.players .eye:hover{background:rgba(0,0,0,.07)}
+.players .eye.on{background:var(--red);color:#fff}
+.players .eye.on svg circle{fill:var(--red)}
+.players .eye:disabled{opacity:.25;cursor:default;background:none}
 .players .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .players li.me .nm{color:var(--red)}
 .players .st{font-variant-numeric:tabular-nums;text-align:right}
@@ -250,6 +273,14 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
 #mpResults .bd:hover{background:#fff8e6}
 .viewbar span{font-size:20px}
 .viewbar button{display:inline-flex!important;align-items:center}
+.viewbar button[hidden]{display:none!important}
+.vparts{order:-1;flex-basis:100%;display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+.vparts[hidden]{display:none}
+.vp{display:grid;grid-template-rows:auto auto auto;justify-items:center;min-width:48px;line-height:1.05}
+.vp img{width:30px;height:30px}
+.vp b{font-weight:400;font-size:20px;color:var(--ink)}
+.vp.neg b{color:var(--bad)}
+.vp small{font-size:12px;color:var(--muted);white-space:nowrap}
 #mpResults li.me{color:var(--red)}
 #mpResults li small{color:var(--muted)}
 #mpResults .mpt{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
@@ -258,6 +289,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
 #mpResults .mpt thead th:first-child,#mpResults .mpt .bds th{background:none;border:0}
 #mpResults .mpt thead th:first-child{width:7.6em}
 #mpResults .mpt thead th small{display:block;font-size:13px;color:var(--muted)}
+#mpResults .tie{font-size:16px;color:var(--muted);margin:8px 0 0}
 #mpResults .mpt thead th .pos{display:block;font-size:14px;color:var(--muted)}
 #mpResults .mpt thead th.me{color:var(--red)}
 #mpResults .mpt tbody th{text-align:left;font-size:16px;width:7.4em;white-space:nowrap}
@@ -334,7 +366,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
 </header>
 
 <dl id="liveDetail" class="livedetail" hidden aria-label="Score so far"></dl>
-<aside id="players" class="players" hidden aria-label="Players at this table"><h4 id="plTitle">Players</h4><ul id="plList"></ul><p id="plNote" class="plnote" hidden></p><div id="loneBox" class="lone" hidden><p><b>Everyone else has left.</b> You can carry on alone or leave the table.</p><div class="row"><button id="loneOn" class="primary">Carry on</button><button id="loneLeave">Leave</button></div></div><button id="skipBtn" hidden>Skip players out of time</button></aside>
+<aside id="players" class="players" hidden aria-label="Players at this table"><button id="plTitle" class="pltitle" hidden aria-controls="plList">Players</button><ul id="plList"></ul><p id="plNote" class="plnote" hidden></p><div id="loneBox" class="lone" hidden><p><b>Everyone else has left.</b> You can carry on alone or leave the table.</p><div class="row"><button id="loneOn" class="primary">Carry on</button><button id="loneLeave">Leave</button></div></div><button id="skipBtn" hidden>Skip players out of time</button></aside>
 
 <div id="place" role="group" aria-label="Place piece">
   <button id="ccw" title="Rotate anticlockwise (Shift+R)" aria-label="Rotate anticlockwise"><svg viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.6 14a8 8 0 1 0 1.9-8.3L4 10"/></svg></button>
@@ -345,7 +377,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
 </div>
 
 <div class="bottom">
-  <div class="status viewbar" id="viewBar" hidden><span id="viewWho"></span><button id="viewMine">my board</button><button id="viewScores" class="primary">scores</button></div>
+  <div class="status viewbar" id="viewBar" hidden><span id="viewWho"></span><div id="viewParts" class="vparts" hidden></div><button id="viewMine">my board</button><button id="viewScores" class="primary">scores</button></div>
   <div class="status" id="status" aria-live="polite"><p id="msg">Rolling the dice…</p><button id="next" class="primary">Next round</button></div>
   <div class="specials" role="group" aria-label="Special pieces"><p class="lbl">Special pieces<b id="specCount">0 of 3 used</b></p><div id="specs"></div></div>
 </div>
@@ -395,6 +427,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
     <div class="field"><span class="lab" id="hostCount">Players</span><ul class="names" id="hostNames"></ul></div>
     <p class="note">Others find this table under Join table. Start whenever you are ready; the table doesn't need to be full.</p>
     <p class="err" id="hostErr"></p>
+    <p class="note" id="hostWait" hidden>Waiting for at least one other player to join before you can start.</p>
     <div class="row"><button id="hostCancel">Close table</button><button id="hostStart" class="primary">Start game</button></div>
   </div>
 </div>
@@ -462,6 +495,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
       <li><img class="sym" data-sym="centre" alt=""><span><b>Centre:</b> one point for each of the 9 logo squares with a piece on it.</span></li>
       <li><img class="sym" data-sym="open" alt=""><span><b>Open ends:</b> minus one point for each pipe or ladder end that does not join anything. Ends pointing off the edge of the board cost nothing: a pipe there gets a bolted blanking plate and a ladder a short locked-off end.</span></li>
     </ul>
+    <p class="guide"><b>How did you do?</b> 65–74 points is a typical score. 75 or more is a good score.</p>
     <h3>Advanced game</h3>
     <p>The advanced game is played over 6 rounds on the same grass board.</p>
     <ul>
@@ -493,7 +527,8 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
       <li>Changed your mind? While others are still playing, press <b>Not ready yet</b> to take back your Ready and change this round's pieces.</li>
       <li>If someone runs out of time, everyone who still has time left sees <b>Skip players out of time</b>. When all of them press it, the slow player is removed from the game. A player whose device stops answering for 45 seconds shows as offline and can be skipped the same way, timer or not.</li>
       <li>When a player leaves, the players list says so and the round carries on without them. If you are the last one left you can carry on alone or leave.</li>
-      <li>At the end, the results card lists every player's final score. Press <b>board</b> beside a name to look at that player's finished layout, and <b>my board</b> to go back to yours.</li>
+      <li>At the end, the results card lists every player's final score. If two players draw, the one with fewer open ends wins. If that is level too, they share the place: both are shown as 1st, and the next player is still 3rd.</li>
+      <li>Press <b>board</b> beside a name to look at that player's finished layout, and <b>my board</b> to go back to yours.</li>
       <li>Multiplayer scores go on the leaderboard like any other game.</li>
     </ul>
     <h3>Live scoring</h3>
@@ -502,8 +537,9 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
     <p>Drag to spin the board, right-drag (or Shift+drag) to move it, scroll or pinch to zoom, double-click to centre on a point. Keys: 1–6 pick a die, R and Shift+R rotate, M mirrors, Enter places, Esc cancels, Ctrl+Z undoes.</p>
     <h3 id="legal">Copyright</h3>
     <p><b>© 2026 Charles Jordan. All rights reserved.</b></p>
-    <p><i>Armstrong – Pipes &amp; Ladders</i> (the "Game") was created by Charles Jordan in personal time, using personal equipment and software, and not as part of any employment. Charles Jordan owns the concept, rules, design, artwork and software, and all intellectual property in them.</p>
+    <p><i>Armstrong – Pipes &amp; Ladders</i> (the "Game") is a branded version of <i>Pipes &amp; Ladders</i> by Charles Jordan. The Game was created by Charles Jordan in personal time, using personal equipment and software, and not as part of any employment. Charles Jordan owns the concept, rules, design, artwork and software, and all intellectual property in them.</p>
     <p>The Game may be used free of charge only with the permission of Charles Jordan. That permission may be withdrawn at any time, without notice. You may not copy, change, sell, republish or share the Game or any part of it unless Charles Jordan has given written permission first.</p>
+    <div class="closebar end"><button data-close="rulesScreen">Close</button></div>
   </div>
 </div>
 
@@ -515,7 +551,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
       <button role="tab" data-lbmode="advanced" aria-selected="false">Advanced</button>
     </div>
     <p id="lbNote">Loading scores…</p>
-    <table><thead><tr><th class="n">#</th><th>Nickname</th><th class="n">Score</th><th>Date</th></tr></thead><tbody id="lbBody"></tbody></table>
+    <table><thead><tr><th class="n">#</th><th>Nickname</th><th class="n">Score</th><th>Date</th><th class="bd"><span class="vh">Board</span></th></tr></thead><tbody id="lbBody"></tbody></table>
   </div>
 </div>
 
@@ -736,7 +772,8 @@ function makeMats(icon) {
           new MSM({ color: icon ? 0x56606a : 0x9aa3ab, metalness: 0.55, roughness: 0.5 }),  // flanges, rungs
           new MSM({ color: 0x141414, metalness: 0.2, roughness: 0.45 }),                    // transition cube
           new MSM({ color: lin(icon ? 0x555b59 : 0x9ea3a1), roughness: 0.85 }),             // goosewing grey walls
-          new MSM({ color: lin(0x80868a), roughness: 0.7, side: THREE.DoubleSide }),        // roof
+          new MSM({ color: lin(0x80868a), roughness: 0.7, side: THREE.DoubleSide,           // roof: pushed back a touch so its edges never
+                   polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 }),  // flicker through the parapet they share a face with
           new MSM({ color: lin(icon ? 0xf2f3f2 : 0xc9ccca), roughness: 0.9 }),              // raised floor
           new MSM({ color: lin(icon ? 0x9c3b24 : 0x8e3a24), metalness: 0.25, roughness: 0.6 }),  // 6 red oxide pipe
           new MSM({ color: lin(0x3b1810), roughness: 0.9, side: THREE.DoubleSide }),        // 7 inside of a pipe
@@ -1200,20 +1237,20 @@ function shutterScene(s, mats, zIn, zw) {
   const rg = new THREE.ExtrudeGeometry(sh, { depth: 0.26, bevelEnabled: false }); rg.rotateY(Math.PI / 2); rg.translate(-0.13, 0, 0);
   const ramp = new M(rg, mats[5]); ramp.receiveShadow = true; s.add(ramp);
   // car park: tarmac, white bays, a yellow box where the pallet goes
-  const pw = 0.96, pd = 0.5 - zIn - 0.015;
+  const pw = 0.84, pd = 0.42 - zIn - 0.008;              // a strip of grass left on the three outer sides
   const park = new M(new THREE.PlaneGeometry(pw, pd), new MSM({ roughness: 0.95, map: canvasTex(384, Math.round(384 * pd / pw), (c, w, h) => {
     c.fillStyle = '#4a4d50'; c.fillRect(0, 0, w, h);
     for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},0.07)`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
     const X = x => (x + pw / 2) / pw * w, Z = z => (z - zIn - 0.008) / pd * h;
     c.strokeStyle = '#f2f2ee'; c.lineWidth = 3;
-    for (const x of [-0.45, -0.3, -0.15]) { c.beginPath(); c.moveTo(X(x), Z(-0.24)); c.lineTo(X(x), Z(0.02)); c.stroke(); }
+    for (const x of [-0.41, -0.27, -0.13]) { c.beginPath(); c.moveTo(X(x), Z(-0.24)); c.lineTo(X(x), Z(0.02)); c.stroke(); }
     c.strokeStyle = '#f3c614'; c.lineWidth = 4; c.strokeRect(X(-0.075), Z(0.17), X(0.075) - X(-0.075), Z(0.32) - Z(0.17));
     c.beginPath(); c.moveTo(X(0.2), Z(0.36)); c.lineTo(X(0.2), Z(0.1)); c.moveTo(X(0.17), Z(0.14)); c.lineTo(X(0.2), Z(0.1)); c.lineTo(X(0.23), Z(0.14));
     c.strokeStyle = '#f2f2ee'; c.lineWidth = 3; c.stroke();
   }) }));
   park.rotation.x = -Math.PI / 2; park.position.set(0, FLOOR0 + 0.003, zIn + 0.008 + pd / 2); park.receiveShadow = true; s.add(park);
   const car1 = makeCar(fm, 0x2b5fae), car2 = makeCar(fm, 0xe9ecef);
-  car1.position.set(-0.375, FLOOR0, -0.1); car1.rotation.y = Math.PI; car2.position.set(-0.225, FLOOR0, -0.11); car2.rotation.y = Math.PI;
+  car1.position.set(-0.34, FLOOR0, -0.1); car1.rotation.y = Math.PI; car2.position.set(-0.2, FLOOR0, -0.11); car2.rotation.y = Math.PI;
   s.add(car1, car2);
   // racking inside, to the +x side of the door, facing –x; a pallet on the floor and one on the top beam
   const RX = 0.32, RZ = -0.41, TB = IN_Y + 0.12;
@@ -2196,6 +2233,7 @@ function showTargets(set) {
   for (const [t, m] of marks) m.visible = set.has(t);
 }
 function select(kind, i) {
+  if (viewLayout) return;                 // looking at someone else's board
   if (game.over || rolling || locked()) return;
   clearPending();
   sel = sel && sel.kind === kind && sel.i === i ? null : { kind, i };
@@ -2209,6 +2247,7 @@ function clearPending() {
   pending = null; pendRing.visible = false;
 }
 function clickTile(t) {
+  if (viewLayout) return;                 // looking at someone else's board
   if (!t || !sel || !targets.has(t)) return;
   const type = selType();
   const prefer = pending ? [pending.rot, pending.mir] : null;
@@ -2224,18 +2263,21 @@ function clickTile(t) {
 }
 const pendingOk = () => pending && canPlace(pending.tile, pending.type, pending.rot, pending.mir);
 function turn(step) {
+  if (viewLayout) return;                 // looking at someone else's board
   if (!pending) return;
   pending.rot = (pending.rot + step + 4) % 4;
   pending.obj.userData.target -= step * Math.PI / 2;
   refresh();
 }
 function mirror() {
+  if (viewLayout) return;                 // looking at someone else's board
   if (!pending) return;
   pending.mir = !pending.mir;
   pending.obj.userData.flip.scale.x = pending.mir ? -1 : 1; unmirror(pending.obj);
   refresh();
 }
 function confirm() {
+  if (viewLayout) return;                 // looking at someone else's board
   if (!pendingOk()) return;
   const { tile, type, rot, mir } = pending;
   clearPending();
@@ -2245,18 +2287,21 @@ function confirm() {
   deselect(); save(); refresh(); mpScoreSoon();
 }
 function undo() {
+  if (viewLayout) return;                 // looking at someone else's board
   if (!game || game.over || locked()) return;
   if (pending) { clearPending(); refresh(); return; }
   const t = roundStack.pop(); if (!t) return;
   release(t); deselect(); save(); refresh(); mpScoreSoon();
 }
 function restartRound() {
+  if (viewLayout) return;                 // looking at someone else's board
   if (!game || game.over || locked()) return;
   clearPending();
   while (roundStack.length) release(roundStack.pop());
   deselect(); save(); refresh(); mpScoreSoon();
 }
 function nextRound() {
+  if (viewLayout) return;                 // looking at someone else's board
   if (!roundDone() || game.over) return;
   if (game.mp) { mpReady(); return; }
   clearPending(); deselect();
@@ -2268,7 +2313,7 @@ function nextRound() {
 }
 function newGame(nick, started, mode = 'standard', live = false, opts = {}) {
   clearPending();
-  viewLayout = null; $('viewBar').hidden = true; $('status').hidden = false;
+  viewLayout = null; myScore = null; viewing = null; lbView = null; $('viewParts').hidden = true; $('viewBar').hidden = true; $('status').hidden = false;
   for (const t of [...placed.keys()]) unplace(t);
   game = { round: 1, faces: [], used: [], spec: [null, null, null, null, null, null], over: false,
     nick: nick || '', mode, rounds: mode === 'advanced' ? 6 : 7, live: !!live,
@@ -2380,6 +2425,11 @@ function plantRooms() {
   return { roomOf, rooms };
 }
 function score() {
+  if (viewLayout && myScore) return myScore;   // another player's board is on show: keep counting your own
+  return scoreNow();
+}
+let myScore = null;
+function scoreNow() {
   const { roomOf, rooms } = plantRooms();
   // a whole plant room acts as one transition: everything connected to it is one section
   const nodeOf = (t, d) => placed.get(t).plant ? `room ${roomOf.get(t)}`
@@ -2470,7 +2520,7 @@ function finishGame() {
   game.over = true; stopClock();
   if (!game.saved && !game.removed) {
     game.saved = true;
-    const run = { nick: game.nick || 'Player', score: score().total, date: today(), mode: game.mode, at: Date.now() };
+    const run = { nick: game.nick || 'Player', score: score().total, date: today(), mode: game.mode, at: Date.now(), board: myBoard() };
     game.run = run; game.rank = undefined;
     submitScore(run).then(loadBoard).then(({ runs }) => {
       game.boardRuns = runs.filter(r => r.mode === run.mode);
@@ -2509,7 +2559,9 @@ function getDb() {
   return dbConn;
 }
 const cleanRun = r => r && typeof r.nick === 'string' && Number.isFinite(r.score) && typeof r.date === 'string'
-  ? { nick: r.nick.slice(0, 16), score: Math.round(r.score), date: r.date.slice(0, 10), mode: r.mode === 'advanced' ? 'advanced' : 'standard', at: +r.at || 0 }
+  ? { nick: r.nick.slice(0, 16), score: Math.round(r.score), date: r.date.slice(0, 10), mode: r.mode === 'advanced' ? 'advanced' : 'standard', at: +r.at || 0,
+      ...(Array.isArray(r.board) && r.board.length <= 49 ? { board: r.board.filter(e => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string') } : {}),
+      ...(r.b ? { b: 1 } : {}) }
   : null;
 const top20 = runs => runs.sort((a, b) => b.score - a.score || a.at - b.at).slice(0, 20);
 const keepTop = runs => ['standard', 'advanced'].flatMap(m => top20(runs.filter(r => r.mode === m)));   // best 20 of each game
@@ -2570,6 +2622,7 @@ function fmtDate(s) {
   return y && m && d ? new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : s;
 }
 let lbMode = 'standard', lbReq = 0;
+let lbRuns = [], lbView = null;
 async function showBoard(mode) {
   lbMode = mode || lbMode;
   document.querySelectorAll('[data-lbmode]').forEach(b => b.setAttribute('aria-selected', b.dataset.lbmode === lbMode));
@@ -2579,12 +2632,14 @@ async function showBoard(mode) {
   const req = ++lbReq, all = await loadBoard();
   if (req !== lbReq) return;                              // a newer tab click is on its way
   const shared = all.shared, runs = top20(all.runs.filter(r => r.mode === lbMode));
+  lbRuns = runs;
   const mine = game && game.run, label = lbMode === 'advanced' ? 'advanced' : 'standard';
   $('lbNote').textContent = shared ? `The 20 highest ${label} scores from everyone who plays this game.` : `The 20 highest ${label} scores played on this device.`;
   $('lbBody').innerHTML = runs.length ? runs.map((r, i) =>
     `<tr class="${mine && r.at === mine.at && r.nick === mine.nick ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nick">${esc(r.nick)}</td>
-      <td class="n">${r.score}</td><td>${esc(fmtDate(r.date))}</td></tr>`).join('')
-    : `<tr><td colspan="4">No ${label} scores yet. Finish a game to put the first one on the board.</td></tr>`;
+      <td class="n">${r.score}</td><td>${esc(fmtDate(r.date))}</td>
+      <td class="bd">${r.board || r.b ? `<button class="eye" data-lb="${i}" aria-label="See ${esc(r.nick)}'s board" title="See ${esc(r.nick)}'s board">${EYE}</button>` : ''}</td></tr>`).join('')
+    : `<tr><td colspan="5">No ${label} scores yet. Finish a game to put the first one on the board.</td></tr>`;
 }
 
 /* ---------- multiplayer: tables on the game's website (Netlify Functions at /api) ---------- */
@@ -2679,12 +2734,13 @@ function mpReady() {
   enclose();
   game.readyRound = game.round;
   const total = score().total, last = game.round >= roundsOf();
-  mpSend({ ready: game.round, score: total, ...(last ? { final: total, board: myBoard(), parts: myParts() } : {}) });
+  mpSend({ ready: game.round, score: total, board: myBoard(), ...(last ? { final: total, parts: myParts() } : {}) });
   save();
   if (last) finishGame(); else refresh();
 }
-const myBoard = () => (viewLayout || [...placed].map(([t, p]) => [t.userData.coord, p.type, p.rot, p.mir])).map(([c, t, r, m]) => [c, t, r, !!m]);
+const myBoard = () => (viewLayout || [...placed].map(([t, p]) => [t.userData.coord, p.type, p.rot, p.mir, p.round])).map(([c, t, r, m, n]) => [c, t, r, !!m, n | 0]);
 function mpUnready() {                   // take back Ready while the others are still playing the round
+  if (viewLayout) return;
   if (!locked()) return;
   const r = game.readyRound;
   game.readyRound = 0; save();
@@ -2707,11 +2763,13 @@ function onGameData(d) {
   const v = mpView(), me = v.byId[myPid];
   if (!me) return;
   if (v.removed[myPid] && !game.over) {  // the others skipped you
+    backToMine();
     game.removed = true; clearPending(); deselect(); finishGame(); return;
   }
   if (game.readyRound && !me.readyAt[game.readyRound] && !v.removed[myPid])     // a lost "ready": send it again
-    mpSend({ ready: game.readyRound, score: score().total, ...(game.over ? { final: score().total, board: myBoard() } : {}) });
+    mpSend({ ready: game.readyRound, score: score().total, board: myBoard(), ...(game.over ? { final: score().total } : {}) });
   if (!game.over && game.readyRound >= game.round && v.R > game.round && !rolling) {   // everyone is ready: next round
+    backToMine();
     game.round++; roundStack = [];
     roll();
   }
@@ -2741,17 +2799,34 @@ function onGameData(d) {
 }
 const leftSeen = new Set(), leftNote = []; let leftReady = false, loneOk = false;
 function outOfTime(v) { return v.active.filter(p => p.id !== myPid && v.late(p)); }
+const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18" stroke="currentColor" stroke-width="1.4"/><circle cx="15" cy="15" r="5.2" fill="var(--panel)" stroke="currentColor" stroke-width="2.2"/><path d="M19 19l3 3" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 function renderPlayers() {
   const v = mpView(), me = v.byId[myPid];
-  $('plTitle').textContent = `Table ${v.meta.id} · round ${Math.min(v.R, v.rounds)} of ${v.rounds}`;
-  $('plList').innerHTML = v.roster.map(p => {
+  const many = v.roster.length > 4;       // a big table folds away behind the arrow
+  $('plTitle').hidden = !many;
+  $('plTitle').setAttribute('aria-expanded', plOpen);
+  $('plTitle').innerHTML = `${v.roster.length} players <span class="arr">${plOpen ? '▴' : '▾'}</span>`;
+  $('plList').hidden = many && !plOpen;
+  const ul = $('plList'), rows = v.roster.map(p => {
     const g = v.gone(p), isMe = p.id === myPid, left = v.left(p);
     const timed = v.meta.timer > 0, off = v.offline(p) && v.running(p);
     const st = g ? (v.removed[p.id] ? 'skipped' : 'left game') : p.final != null ? 'done' : v.ready(p) ? '✓ ready' : off ? 'offline' : timed ? fmtClock(left) : 'playing';
     const cls = g ? 'gone' : p.final != null || v.ready(p) ? 'ok' : off ? 'off' : timed && left < 0 ? 'neg run' : '';
     const sc = v.meta.live ? `<span class="sc">${isMe ? score().total : p.score ?? 0}</span>` : '<span></span>';
-    return `<li class="${isMe ? 'me' : ''}${g ? ' gone' : ''}"><span class="nm">${esc(p.name)}${isMe ? ' (you)' : ''}</span><span class="st ${cls}">${st}</span>${sc}</li>`;
-  }).join('');
+    const can = isMe ? !!viewing : (p.board || []).some(e => game.over || !(e[4] >= game.round));
+    const eye = `<button class="eye${viewing === p.id ? ' on' : ''}" data-board="${p.id}" ${can ? '' : 'disabled'} aria-label="${isMe ? 'Back to your board' : `See ${esc(p.name)}'s board`}" title="${isMe ? 'Back to your board' : `See ${esc(p.name)}'s board`}">${EYE}</button>`;
+    return { p, cls: `${isMe ? 'me' : ''}${g ? ' gone' : ''}${viewing === p.id ? ' viewing' : ''}`, eye, rest: `<span class="nm">${esc(p.name)}</span><span class="st ${cls}">${st}</span>${sc}` };
+  });
+  // rows are updated in place, not rebuilt, so a tap on a button isn't lost when the clocks tick
+  [...ul.children].forEach(li => { if (!rows.some(r => r.p.id === li.dataset.pid)) li.remove(); });
+  rows.forEach((r, i) => {
+    let li = ul.querySelector(`li[data-pid="${r.p.id}"]`);
+    if (!li) { li = document.createElement('li'); li.dataset.pid = r.p.id; li.innerHTML = '<span class="eyes"></span><span class="rest"></span>'; }
+    if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null);
+    li.className = r.cls;
+    if (li.dataset.eye !== r.eye) { li.dataset.eye = r.eye; li.firstChild.innerHTML = r.eye; }
+    if (li.lastChild.innerHTML !== r.rest) li.lastChild.innerHTML = r.rest;
+  });
   const n = $('plNote');
   n.hidden = !leftNote.length; n.textContent = leftNote.slice(-2).join(' ');
   const lone = !!me && !v.gone(me) && !game.over && !game.removed && v.roster.length > 1 && v.active.length === 1 && !loneOk;
@@ -2771,11 +2846,22 @@ function renderResults() {
   const el = $('mpResults');
   el.hidden = !(game && game.mp && tbl);
   if (el.hidden) return;
-  const v = mpView();
-  const rows = v.roster.map(p => ({ p, sc: p.id === myPid && game.over && !game.removed ? score().total : p.final, g: v.gone(p) }))
-    .sort((a, b) => (b.sc ?? -1e9) - (a.sc ?? -1e9));
+  const v = mpView(), num = n => (n < 0 ? '–' : '') + Math.abs(n);
+  const mineNow = p => p.id === myPid && game.over && !game.removed;
+  const rows = v.roster.map(p => ({ p, sc: mineNow(p) ? score().total : p.final, g: v.gone(p),
+      op: mineNow(p) ? myParts().open : p.parts && p.final != null ? p.parts.open : null }));
+  // a draw goes to the fewer open ends; still level, the places are shared (1, 1, 3)
+  const known = (a, b) => a.op != null && b.op != null;
+  const beats = (a, b) => a.sc != null && (b.sc == null || a.sc > b.sc || (a.sc === b.sc && known(a, b) && a.op < b.op));
+  rows.sort((a, b) => (b.sc ?? -1e9) - (a.sc ?? -1e9) || (known(a, b) ? a.op - b.op : 0));
+  rows.forEach(r => { r.pos = r.sc == null ? '' : 1 + rows.filter(o => beats(o, r)).length; });
+  const ties = [...new Set(rows.filter(r => r.sc != null && rows.some(o => o !== r && o.sc === r.sc)).map(r => r.sc))];
+  const tieNote = ties.length ? `<p class="tie">${ties.map(t => {
+    const grp = rows.filter(r => r.sc === t), shared = grp.every(r => r.pos === grp[0].pos);
+    const nm = grp.map(r => esc(r.p.name));
+    return `${nm.slice(0, -1).join(', ')} and ${nm[nm.length - 1]} drew on ${num(t)}: ${shared ? 'same open ends too, so the place is shared' : 'fewer open ends decides it'}.`;
+  }).join(' ')}</p>` : '';
   const has = p => p.id === myPid ? game.over : !!(p.board && p.board.length);
-  const num = n => (n < 0 ? '–' : '') + Math.abs(n);
   if (rows.length <= 4) {                 // a few players: the whole breakdown side by side
     const mine = game.over && !game.removed ? myParts() : null;
     const parts = rows.map(({ p }) => p.id === myPid ? mine : p.parts || null);
@@ -2783,38 +2869,85 @@ function renderResults() {
       ...(v.meta.mode === 'advanced' ? [['plant', 'plant', 'plant room']] : []), ['open', 'open', 'open ends']];
     const cell = (i, k) => { const q = parts[i]; if (!q) return '<td class="na">·</td>'; const n = k === 'open' ? -q[k] : q[k]; return `<td class="${n < 0 ? 'neg' : ''}">${num(n)}</td>`; };
     el.innerHTML = `<h3>Table ${v.meta.id}: final scores</h3><table class="mpt"><thead><tr><th></th>` +
-      rows.map(({ p, g }, i) => `<th class="${p.id === myPid ? 'me' : ''}" scope="col"><span class="pos">${rows[i].sc != null ? i + 1 : ''}</span>${esc(p.name)}${p.id === myPid ? '<small>(you)</small>' : g ? `<small>(${v.removed[p.id] ? 'skipped' : 'left'})</small>` : ''}</th>`).join('') +
+      rows.map(({ p, g }, i) => `<th class="${p.id === myPid ? 'me' : ''}" scope="col"><span class="pos">${rows[i].pos}</span>${esc(p.name)}${p.id === myPid ? '<small>(you)</small>' : g ? `<small>(${v.removed[p.id] ? 'skipped' : 'left'})</small>` : ''}</th>`).join('') +
       '</tr></thead><tbody>' +
       cats.map(([sym, k, label]) => `<tr><th scope="row"><img class="sym" src="${SYM[sym]}" alt="">${label}</th>${rows.map((_, i) => cell(i, k)).join('')}</tr>`).join('') +
       `<tr class="tot"><th scope="row">total</th>${rows.map(({ sc, g }) => `<td>${sc != null ? num(sc) : `<small>${g ? 'no score' : 'still playing'}</small>`}</td>`).join('')}</tr>` +
       `<tr class="bds"><th></th>${rows.map(({ p }) => `<td>${has(p) ? `<button class="bd" data-board="${esc(p.id)}">board</button>` : ''}</td>`).join('')}</tr>` +
-      '</tbody></table>';
+      '</tbody></table>' + tieNote;
     return;
   }
-  el.innerHTML = `<h3>Table ${v.meta.id}: final scores</h3><ol>` + rows.map(({ p, sc, g }, i) =>
-    `<li class="${p.id === myPid ? 'me' : ''}"><span class="pos">${sc != null ? i + 1 : ''}</span><span>${esc(p.name)}${p.id === myPid ? ' (you)' : ''}${g ? ` <small>(${v.removed[p.id] ? 'skipped' : 'left'})</small>` : ''}</span>
+  el.innerHTML = `<h3>Table ${v.meta.id}: final scores</h3><ol>` + rows.map(({ p, sc, g, pos }) =>
+    `<li class="${p.id === myPid ? 'me' : ''}"><span class="pos">${pos}</span><span>${esc(p.name)}${p.id === myPid ? ' (you)' : ''}${g ? ` <small>(${v.removed[p.id] ? 'skipped' : 'left'})</small>` : ''}</span>
       <span class="fs">${sc != null ? (sc < 0 ? '–' : '') + Math.abs(sc) : g ? '<small>no score</small>' : '<small>still playing</small>'}</span>
-      <span>${has(p) ? `<button class="bd" data-board="${esc(p.id)}">board</button>` : ''}</span></li>`).join('') + '</ol>';
+      <span>${has(p) ? `<button class="bd" data-board="${esc(p.id)}">board</button>` : ''}</span></li>`).join('') + '</ol>' + tieNote;
 }
 // look at another player's finished board (or your own again)
-let viewLayout = null;
-function showBoardOf(pid) {
-  const p = tbl && mpView().byId[pid];
-  if (!p || (pid === myPid && !viewLayout)) { $('viewBar').hidden = true; $('status').hidden = false; closeScreen('over'); return; }
-  if (!viewLayout) viewLayout = [...placed].map(([t, q]) => [t.userData.coord, q.type, q.rot, q.mir, q.round, q.src, q.idx]);
-  const layout = pid === myPid ? viewLayout : (p.board || []);
+let viewLayout = null, viewing = null;
+function putLayout(layout) {
   clearPending(); deselect();
   for (const t of [...placed.keys()]) unplace(t);
   for (const [c, type, rot, mir, round, src, idx] of layout) if (tileByCoord[c] && TYPES[type]) placePiece(tileByCoord[c], type, rot | 0, !!mir, round || 0, src || 'view', idx || 0, false);
-  if (pid === myPid) viewLayout = null;
-  closeScreen('over');
-  const sc0 = pid === myPid ? score().total : p.final, sc = sc0 == null ? '' : (sc0 < 0 ? '–' : '') + Math.abs(sc0);
-  $('viewWho').textContent = pid === myPid ? `your board · ${sc}` : `${p.name}'s board · ${sc}`;
-  $('viewBar').hidden = pid === myPid; $('status').hidden = pid !== myPid;
-  refresh();
 }
+function showOther(layout) {             // put someone else's board on show, keeping yours to come back to
+  if (!viewLayout) {
+    myScore = scoreNow();
+    viewLayout = [...placed].map(([t, q]) => [t.userData.coord, q.type, q.rot, q.mir, q.round, q.src, q.idx]);
+  }
+  putLayout(layout);
+}
+function restoreMine() {
+  if (viewLayout) putLayout(viewLayout);
+  viewLayout = null; myScore = null; viewing = null; lbView = null; $('viewParts').hidden = true;
+  $('viewBar').hidden = true; $('status').hidden = false; $('viewMine').textContent = 'my board';
+  refresh(); if (tbl) renderPlayers();
+}
+function showBoardOf(pid) {
+  const p = tbl && mpView().byId[pid];
+  if (pid === myPid || !p) { restoreMine(); closeScreen('over'); return; }
+  // mid-game you see the others' pieces from the rounds already finished, not the round being played
+  showOther((p.board || []).filter(e => game.over || !(e[4] >= game.round)));
+  lbView = null; $('viewParts').hidden = true;
+  closeScreen('over');
+  const sc0 = game.over ? p.final : p.score, sc = sc0 == null ? '' : (sc0 < 0 ? '–' : '') + Math.abs(sc0);
+  $('viewWho').textContent = game.over ? `${p.name}'s board · ${sc}` : `${p.name}'s board${sc !== '' && tbl.meta.live ? ' · ' + sc : ''}`;
+  $('viewMine').textContent = 'my board';
+  $('viewScores').hidden = !game.over;
+  $('viewBar').hidden = false; $('status').hidden = true;
+  viewing = pid;
+  refresh(); renderPlayers();
+}
+async function showLbBoard(r) {          // a finished board from the leaderboard
+  let board = r.board;
+  if (!board) {
+    try { board = (await api(`lb/${r.mode}/${r.at}?n=${encodeURIComponent(r.nick)}`)).board; }
+    catch (e) { $('lbNote').textContent = `Couldn't load that board: ${e.message}`; return; }
+  }
+  const open = ['start', 'over'].filter(id => $(id).classList.contains('show'));
+  showOther(board);
+  viewing = null; lbView = { open, mode: lbMode };
+  for (const id of ['lbScreen', ...open]) closeScreen(id);
+  $('viewWho').textContent = `${r.nick}'s board · ${r.score < 0 ? '–' : ''}${Math.abs(r.score)}`;
+  const q = scoreNow(), sg = n => (n < 0 ? '–' : n > 0 ? '+' : '') + Math.abs(n);    // how the points were scored
+  $('viewParts').innerHTML = [['depot', 'depots', q.depotPts], ['pipe', 'pipe', q.pipe], ['ladder', 'ladder', q.tray], ['centre', 'centre', q.centre],
+    ...(r.mode === 'advanced' ? [['plant', 'plant room', q.plant]] : []), ['open', 'open ends', -q.open]]
+    .map(([k, label, n]) => `<span class="vp${n < 0 ? ' neg' : ''}" title="${label}"><img src="${SYM[k]}" alt="${label}"><b>${sg(n)}</b><small>${label}</small></span>`).join('');
+  $('viewParts').hidden = false;
+  $('viewMine').textContent = 'back';
+  $('viewScores').hidden = true;
+  $('viewBar').hidden = false; $('status').hidden = true;
+  refresh(); if (tbl) renderPlayers();
+}
+$('lbBody').addEventListener('click', e => { const b = e.target.closest('[data-lb]'); if (b && lbRuns[+b.dataset.lb]) showLbBoard(lbRuns[+b.dataset.lb]); });
+function backToMine() { if (viewLayout) showBoardOf(myPid); }
+$('plList').addEventListener('click', e => { const b = e.target.closest('[data-board]'); if (b) showBoardOf(b.dataset.board === viewing ? myPid : b.dataset.board); });
+$('plTitle').addEventListener('click', () => { plOpen = !plOpen; renderPlayers(); });
+let plOpen = false;
 $('mpResults').addEventListener('click', e => { const b = e.target.closest('[data-board]'); if (b) showBoardOf(b.dataset.board); });
-$('viewMine').addEventListener('click', () => showBoardOf(myPid));
+$('viewMine').addEventListener('click', () => {
+  const back = lbView; restoreMine();
+  if (back) { for (const id of back.open) openScreen(id); showBoard(back.mode); }   // back to the leaderboard it came from
+});
 $('viewScores').addEventListener('click', () => openScreen('over'));
 $('loneOn').addEventListener('click', () => { loneOk = true; renderPlayers(); });
 $('loneLeave').addEventListener('click', () => { leaveTable(); tbl = null; showStart(); });
@@ -2856,13 +2989,16 @@ async function openHost() {
     const { table } = await api('tables', { pid: myPid, name: nickNow(), mode: pickMode, live: pickLive, timer: pickTimer(), max: +$('maxIn').value });
     hostTid = table.id; beatAt = Date.now();
     $('hostInfo').textContent = `Table ${table.id} · ${describe(table)}`;
-    $('hostStart').disabled = false;
     poll(hostTid, d => {
       if (!d || !$('hostScreen').classList.contains('show')) return;
       if (d.meta.status === 'playing') { startTable(d.meta); return; }
       beat(hostTid);
       const names = lobbyNames(d);
       $('hostCount').textContent = `Players (${names.length} of ${d.meta.max})`;
+      const alone = !names.some(p => p.id !== myPid);       // nobody to play against yet
+      $('hostStart').disabled = alone;
+      $('hostStart').title = alone ? 'Wait for at least one other player to join' : '';
+      $('hostWait').hidden = !alone;
       $('hostNames').innerHTML = names.map(p => `<li><span>${esc(p.name)}</span><small>${p.id === myPid ? 'host (you)' : 'ready'}</small></li>`).join('');
     }, 2000);
   } catch (e) { $('hostInfo').textContent = ''; $('hostErr').textContent = `Couldn't open a table: ${e.message}`; }
@@ -2875,7 +3011,7 @@ $('hostStart').addEventListener('click', async () => {
   if (!hostTid) return;
   $('hostStart').disabled = true;
   try { await api(`t/${hostTid}/start`, { pid: myPid }); pollFn && pollFn(); }
-  catch (e) { $('hostErr').textContent = e.message; $('hostStart').disabled = false; }
+  catch (e) { $('hostErr').textContent = e.message; }
 });
 $('hostCancel').addEventListener('click', () => {
   if (hostTid) api(`t/${hostTid}/close`, { pid: myPid }).catch(() => {});
