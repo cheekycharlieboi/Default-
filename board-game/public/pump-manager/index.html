@@ -12,25 +12,29 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--hand);font-size:17px;text-transform:lowercase}
 button,input,select{font:inherit;text-transform:inherit;color:inherit}
-button{background:#fff;border:2px solid var(--ink);border-radius:10px 12px 9px 11px;padding:6px 12px;cursor:pointer;min-height:40px}
+button{-webkit-tap-highlight-color:transparent;background:#fff;border:2px solid var(--ink);border-radius:10px 12px 9px 11px;padding:6px 12px;cursor:pointer;min-height:40px}
 button:disabled{opacity:.4;cursor:default}
 button.main{background:var(--red);border-color:var(--red);color:#fff}
 button.on{background:var(--ink);color:#fff}
 button.small{min-height:32px;padding:2px 10px;font-size:15px}
 h1,h2,h3{font-weight:400;margin:.2em 0}
 .wrap{max-width:560px;margin:0 auto;padding:8px 10px 90px}
+.vrow.focus{background:#fbefc9;border-radius:8px}
 .panel{background:var(--panel);border:2px solid var(--ink);border-radius:14px 10px 13px 11px;padding:8px 10px;margin:8px 0}
 .muted{color:var(--muted)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .grow{flex:1}
-#top{display:flex;justify-content:space-between;align-items:center;gap:4px 10px;flex-wrap:wrap}
 .who{display:inline-flex;align-items:center;gap:6px}
 .swatch{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);vertical-align:-2px}
-#pools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.pool{text-align:center;background:#fff;border:2px solid var(--ink);border-radius:12px 9px 12px 10px;padding:6px 2px}
-.pool .n{font-size:28px;line-height:1;display:flex;align-items:center;justify-content:center;gap:6px}
-.pool .d{font-size:18px}
-.pool .l{font-size:13px;color:var(--muted)}
+#head{position:sticky;top:0;z-index:4;background:var(--paper);margin:-8px -10px 0;padding:0 0 6px;border-bottom:2px solid var(--ink)}
+#who{color:#fff;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;display:flex;justify-content:space-between;align-items:center;gap:4px 10px;flex-wrap:wrap;font-size:18px}
+#who .swatch{border-color:#fff;background:#fff!important}
+#pools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px 10px 0}
+.pool{text-align:center;background:#fff;border:2px solid var(--ink);border-radius:12px 9px 12px 10px;padding:3px 2px}
+.pool .n{font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;gap:5px}
+.pool .n .d{font-size:16px}
+.pool .l{font-size:12px;color:var(--muted);line-height:1.1}
+#warn{margin:6px 10px 0;padding:4px 8px}
 .up{color:var(--ok)}.down{color:var(--bad)}.zero{color:var(--muted)}
 .rg{color:var(--ok)}.ra{color:var(--amber)}.rr{color:var(--bad)}
 .coin{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;
@@ -45,11 +49,8 @@ h1,h2,h3{font-weight:400;margin:.2em 0}
 .die.up{background:#fbe3e4;border-color:var(--red);color:var(--red)}
 .die.sel{outline:3px solid var(--accent);outline-offset:2px}
 .die.used{opacity:.4}
-.roles{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
-.role{border:2px solid var(--ink);border-radius:10px 12px 9px 11px;background:#fff;padding:4px 7px;cursor:pointer;text-align:left}
-.role.gone{opacity:.45;cursor:default}
-.role.sel{outline:3px solid var(--accent);outline-offset:2px}
-.role .rd{font-size:13px;line-height:1.15;margin-top:2px}
+.die.off{opacity:.2;cursor:default}
+
 .die svg{width:34px;height:34px}
 .die b{font-weight:400;font-size:12px;text-align:center;hyphens:manual;overflow-wrap:anywhere;line-height:1.05}
 .ctl{display:grid;grid-template-columns:84px 1fr 78px;gap:6px;align-items:center;margin:6px 0}
@@ -58,18 +59,26 @@ h1,h2,h3{font-weight:400;margin:.2em 0}
 table{border-collapse:collapse;width:100%;font-size:14px}
 td,th{padding:2px 3px;text-align:left;font-weight:400;border-bottom:1px dashed #cfc6b4;vertical-align:top}
 th{color:var(--muted)}
-#bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:2px solid var(--ink);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
-#bar .row{max-width:560px;margin:0 auto}
-#bar button{padding:10px 14px}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:5}
+#sheet{max-width:560px;margin:0 auto;background:var(--paper);border:2px solid var(--ink);border-bottom:0;border-radius:14px 14px 0 0;padding:8px 10px;max-height:58vh;overflow:auto;box-shadow:0 -6px 16px rgba(42,40,38,.25)}
+#sheet>div{display:none}
+#tabs{background:var(--paper);border-top:2px solid var(--ink);padding:5px 6px calc(5px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#tabs button{min-height:44px;padding:2px 1px;font-size:13px;line-height:1.05;border-radius:9px}
+#rolesOv{position:fixed;inset:0;background:rgba(42,40,38,.6);z-index:8;display:none;flex-direction:column;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 14px 24px;overflow:auto}
+#rolesOv h2{color:#fff;text-align:center;border-radius:12px;padding:4px 14px;border:2px solid #fff;flex:none}
+#rolesOv>*{flex:none}
+.tile{width:min(440px,94vw);min-height:92px;background:#fffdf7;border:2px solid var(--ink);border-radius:14px 11px 15px 12px;padding:8px 12px;
+  box-shadow:0 10px 22px rgba(0,0,0,.4);display:grid;grid-template-columns:1fr auto;gap:2px 10px;cursor:pointer;text-align:left}
+.tile:nth-child(odd){transform:rotate(-.6deg)}.tile:nth-child(even){transform:rotate(.5deg)}
+.tile.gone{opacity:.5;cursor:default;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.tile.sel{outline:4px solid var(--accent);outline-offset:2px}
+.tile b{font-size:21px;font-weight:400}
+.tile .rd{grid-column:1/-1;font-size:14px;line-height:1.15}
 #overlay{position:fixed;inset:0;background:rgba(42,40,38,.55);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
 #overlay .panel{max-width:440px;width:100%;text-align:center;max-height:90vh;overflow:auto}
 details summary{cursor:pointer}
 .hint{font-size:15px}
-@media (min-width:1000px){
-  .wrap{max-width:1100px;display:grid;grid-template-columns:520px 1fr;gap:0 16px;align-items:start}
-  .wrap>.full{grid-column:1/-1}
-  #bar .row{max-width:1100px}
-}
+
 </style>
 </head>
 <body>
@@ -95,32 +104,31 @@ details summary{cursor:pointer}
     <p>pumps go up one step at a time: small end suction, then with an inverter (15 credits), the 4300 (60 credits and 2 patents), the tango (120 credits and 3 patents). the pump manager needs 30 credits and 1 patent. a new pump resets your damage tokens to 100.</p>
     <p>customers pay <span class="coin">A</span> per l/s up to their contract, plus a bonus for full supply. your pump burns <span class="cube"></span> energy. with 3 or 4 players an open pipe end on the board spills like a site needing 10 l/s at 50 kPa that pays nothing: plug it or close a valve upstream. in a 2 player game open ends don't spill.</p>
     <p>running your pump far from its best flow loses <span class="tok"></span> damage tokens; at 0 you are out, and so you are if you go bankrupt. the first player to reach the credit target at the end of a round wins.</p>
-    <p>pipes join your own network, no loops. stacking a pipe on your own pipe makes a tee or a cross (not on a pipe with a valve; valves only go on straights and bends). the second pipe of a double straight or double bend joins on to the first. two players may cross at right angles; side by side only in the square in front of a customer. contracts last 8 to 14 rounds, then the site moves and the pipes in the three squares in front of it are knocked out.</p>
+    <p>pipes join your own network, no loops. stacking a pipe on your own pipe makes a tee or a cross. valves and plugs go on the join between two pipes (or on an open end): on a tee you choose which side. the second pipe of a double straight or double bend joins on to the first. two players may cross at right angles; side by side only in the square in front of a customer. contracts last 8 to 14 rounds, then the site moves and the pipes in the three squares in front of it are knocked out.</p>
     </details>
   </div>
 </div>
 
 <div id="game" class="wrap" style="display:none">
-  <div class="panel full" id="top"></div>
-  <div>
-    <div id="pools"></div>
-    <div id="warn" class="panel hint down" style="display:none;border-color:var(--bad)"></div>
-    <div class="panel" style="padding:4px"><canvas id="board"></canvas>
-      <div class="hint muted" style="padding:2px 6px">by each customer: left bar flow, right bar head. white line: what they need; red line: overload. dot: <span style="color:#e0a21b">amber</span> short, <span class="up">green</span> met, <span class="down">red</span> overloaded.</div></div>
-    <div class="panel"><div id="dice"></div><div id="action" class="hint" style="margin-top:6px;text-align:center"></div></div>
+  <div id="head"><div id="who"></div><div id="pools"></div><div id="warn" class="panel hint down" style="display:none;border-color:var(--bad)"></div></div>
+  <div class="panel" style="padding:4px"><canvas id="board"></canvas>
+    <div class="hint muted" style="padding:2px 6px">tap your pump for its curve, a valve for its slider. by each customer: left bar flow, right bar head; white line what they need, red line overload. dot: <span style="color:#e0a21b">amber</span> short, <span class="up">green</span> met, <span class="down">red</span> overloaded.</div></div>
+  <div class="panel"><div id="dice"></div><div id="action" class="hint" style="margin-top:6px;text-align:center"></div></div>
+</div>
+
+<div id="bar" style="display:none">
+  <div id="sheet" style="display:none">
+    <div id="tab1"><div id="controls"></div><canvas id="chart"></canvas><div id="duty" class="hint" style="padding:2px 6px"></div></div>
+    <div id="tab2"><div id="valves"></div></div>
+    <div id="tab3"><table id="custs"></table></div>
+    <div id="tab4"><table id="others"></table></div>
   </div>
-  <div>
-    <div class="panel" id="controls"></div>
-    <div class="panel" style="padding:4px"><canvas id="chart"></canvas><div id="duty" class="hint" style="padding:2px 6px"></div></div>
-    <div class="panel"><table id="custs"></table></div>
-    <div class="panel"><table id="others"></table></div>
+  <div id="tabs">
+    <button data-t="1">pump curve</button><button data-t="2">valves</button><button data-t="3">contracts</button><button data-t="4">players</button><button data-t="roles">roles</button><button data-t="menu">menu</button>
   </div>
 </div>
 
-<div id="bar" style="display:none"><div class="row">
-  <span class="grow"></span>
-  <button class="main" id="finishBtn">done</button>
-</div></div>
+<div id="rolesOv"></div>
 
 <div id="overlay" style="display:none"><div class="panel" id="ovl"></div></div>
 
@@ -410,7 +418,7 @@ function canPlace(p, shape, rot, x, y) {
 function placeOpts(p, shape, x, y, attach) {
   const here = cell(x, y), own = here.find(q => q.owner === p), res = [];
   if (own) {
-    if (attach || own.valve != null || here.length !== 1) return res;
+    if (attach || here.length !== 1) return res;
     const oo = opens(own), seen = new Set();
     for (let r = 0; r < ROTS[shape]; r++) {
       const u = [...new Set([...oo, ...openings(shape, r)])];
@@ -436,29 +444,49 @@ function placeOpts(p, shape, x, y, attach) {
 function teeFromSet(set) { if (set.length === 4) return 0; for (let r = 0; r < 4; r++) { const o = openings('T', r); if (set.every(d => o.includes(d))) return r; } return 0; }
 
 // ---------- hydraulics ----------
+// valves sit on the join between two pieces (or on an end); stored on one side: piece.valves[direction]
+const vkey = v => v.q.id + ':' + v.d;
+const vval = v => v.q.valves[v.d];
+function joinValve(q, x, y, d) {
+  if (q.valves && q.valves[d] != null) return { q, d };
+  const nx = x + DX[d], ny = y + DY[d];
+  if (!inB(nx, ny)) return null;
+  const r = cell(nx, ny).find(r => r.owner === q.owner && r.id !== q.id && opens(r).includes(OPP(d)) && r.valves && r.valves[OPP(d)] != null);
+  return r ? { q: r, d: OPP(d) } : null;
+}
+function valveList(p) {
+  return ownPieces(p).flatMap(o => Object.keys(o.q.valves || {}).map(d => ({ q: o.q, x: o.x, y: o.y, d: +d })));
+}
+function valveByKey(k) { const [id, d] = k.split(':').map(Number); const q = G.cells.flat().find(q => q.id === id); return q && q.valves && q.valves[d] != null ? { q, d } : null; }
 function network(p) {
   const pl = G.players[p];
   if (!pl.slot || pl.out) return null;
   const { x, y, dir } = pl.slot;
   const start = cell(x, y).find(q => q.owner === p && opens(q).includes(dir));
   if (!start) return null;
-  const seen = new Set(), byId = {};
-  const build = (pc, x, y, din) => {
+  const seen = new Set(), byV = {};
+  // an end with a valve on its join becomes a small node of its own
+  const addEnd = (node, v, cust, d) => {
+    if (!v) { if (cust != null) node.custs.push(cust); else node.leaks.push(d); return; }
+    const end = { pc: null, x: node.x, y: node.y, kids: [], custs: cust != null ? [cust] : [], leaks: cust != null ? [] : [d], vin: v };
+    byV[vkey(v)] = end; node.kids.push(end);
+  };
+  const build = (pc, x, y, din, vin) => {
     seen.add(pc.id);
-    const node = { pc, x, y, kids: [], custs: [], leaks: [] };
-    byId[pc.id] = node;
+    const node = { pc, x, y, kids: [], custs: [], leaks: [], vin };
+    if (vin) byV[vkey(vin)] = node;
     for (const d of opens(pc)) {
       if (d === din) continue;
-      const nx = x + DX[d], ny = y + DY[d];
-      if (!inB(nx, ny)) { const e = EXT.get(key(x, y, d)); if (e && e.type === 'cust') node.custs.push(e.i); continue; }   // off the edge: capped, no spill
+      const nx = x + DX[d], ny = y + DY[d], v = joinValve(pc, x, y, d);
+      if (!inB(nx, ny)) { const e = EXT.get(key(x, y, d)); if (e && e.type === 'cust') addEnd(node, v, e.i); continue; }   // off the edge: capped, no spill
       const nb = cell(nx, ny).find(q => q.owner === p && !seen.has(q.id) && opens(q).includes(OPP(d)));
-      if (nb) node.kids.push(build(nb, nx, ny, OPP(d)));
-      else if (G.np > 2 && !(pc.plugs || []).includes(d)) node.leaks.push(d);    // open end: water goes on the floor (not in a 2 player game)
+      if (nb) node.kids.push(build(nb, nx, ny, OPP(d), v));
+      else if (G.np > 2 && !(pc.plugs || []).includes(d)) addEnd(node, v, null, d);    // open end: water goes on the floor (not in a 2 player game)
     }
     return node;
   };
-  const root = build(start, x, y, dir);
-  root.byId = byId;
+  const root = build(start, x, y, dir, joinValve(start, x, y, dir));
+  root.byV = byV;
   return root;
 }
 
@@ -473,18 +501,20 @@ function interp(tab, h) {
   if (i >= NH - 1) return tab[NH - 1];
   return tab[i] + (tab[i + 1] - tab[i]) * (f - i);
 }
-function secR(pc) {
-  let r = pc.size === 'l' ? R_LARGE : R_SMALL;
-  if (pc.valve != null && pc.valve > 0) r += .15 * (1 / (pc.valve * pc.valve) - 1);
-  return r;
+// a section: the pipe (if any) plus the valve on its inlet join
+function secR(node) {
+  let r = node.pc ? (node.pc.size === 'l' ? R_LARGE : R_SMALL) : 0;
+  const v = node.vin ? vval(node.vin) : null;
+  if (v != null && v > 0) r += .15 * (1 / (v * v) - 1);
+  return Math.max(r, 1e-3);
 }
 // flow into a branch as a function of the head at its inlet, worked out as a table from the far ends back
 function tabulate(node) {
   node.kids.forEach(tabulate);
   const tab = new Float64Array(NH);
   node.tab = tab;
-  if (node.pc.valve === 0) { node.R = Infinity; return; }   // closed valve
-  const R = node.R = secR(node.pc);
+  if (node.vin && vval(node.vin) === 0) { node.R = Infinity; return; }   // closed valve
+  const R = node.R = secR(node);
   const S = h => { let s = node.leaks.length * leakFlow(h); for (const k of node.kids) s += interp(k.tab, h); for (const c of node.custs) s += custFlow(c, h); return s; };
   for (let i = 1; i < NH; i++) {
     const H = i * HSTEP; let lo = 0, hi = Math.sqrt(H / R);
@@ -499,7 +529,7 @@ function indexRun(root) {
   want(root);
   let best = null;
   const walk = (node, acc) => {
-    const R = node.pc.size === 'l' ? R_LARGE : R_SMALL, h = acc + R * node.qd * node.qd;
+    const R = !node.pc ? 0 : node.pc.size === 'l' ? R_LARGE : R_SMALL, h = acc + R * node.qd * node.qd;
     for (const c of node.custs) { const v = h + G.customers[c].head; if (!best || v > best.H) best = { H: v, c }; }
     node.kids.forEach(k => walk(k, h));
   };
@@ -577,7 +607,7 @@ const allSols = () => G.players.map((_, i) => solve(i));
 
 // ---------- smart controls ----------
 function bmsTune(p) {
-  const valves = ownPieces(p).filter(o => o.q.valve != null).map(o => o.q);
+  const valves = valveList(p);
   if (!valves.length) return;
   const others = {};
   G.players.forEach((_, j) => { if (j !== p) { const s = solve(j); for (const c in s.cust) others[c] = (others[c] || 0) + s.cust[c]; } });
@@ -586,14 +616,14 @@ function bmsTune(p) {
     const sol = solve(p);
     if (!sol.running || !sol.root) return;
     for (const v of valves) {
-      const node = sol.root.byId[v.id]; if (!node) continue;
+      const node = sol.root.byV[vkey(v)]; if (!node) continue;
       const cs = downCusts(node);
-      if (!cs.length) { v.valve = 0; continue; }
+      if (!cs.length) { v.q.valves[v.d] = 0; continue; }
       let got = 0, want = 0;
       for (const c of cs) { got += sol.cust[c] || 0; want += Math.max(.5, G.customers[c].contract - (others[c] || 0)); }
       const ratio = got / want;
-      v.valve = ratio < .01 ? Math.max(.2, v.valve * 1.5, v.valve === 0 ? 1 : 0) : Math.min(1, Math.max(.03, v.valve / Math.sqrt(ratio)));
-      v.valve = Math.min(1, v.valve);
+      const o = vval(v);
+      v.q.valves[v.d] = Math.min(1, ratio < .01 ? Math.max(.2, o * 1.5, o === 0 ? 1 : 0) : Math.min(1, Math.max(.03, o / Math.sqrt(ratio))));
     }
   }
 }
@@ -625,7 +655,7 @@ const priceIdx = r => { while (G.prices.length <= r + 1) G.prices.push(rnd(3)); 
 const active = () => G.players.map((_, i) => i).filter(i => !G.players[i].out);
 // players from seat p round the table, skipping anyone who is out
 const fromSeat = p => { const o = []; for (let k = 0; k < G.np; k++) { const i = (p + k) % G.np; if (!G.players[i].out) o.push(i); } return o; };
-const freshTurn = snap => ({ snap, chooseSnap: null, mode: null, dieUse: [], die: -1, pieces: [], tents: [], largeLeft: 0, larged: [], valveId: null, eng: null, inf: 0, cm: null, plugsLeft: 0, plugged: [] });
+const freshTurn = snap => ({ snap, chooseSnap: null, mode: null, dieUse: [], die: -1, pieces: [], tents: [], largeLeft: 0, larged: [], valveAt: null, eng: null, inf: 0, cm: null, plugsLeft: 0, plugged: [] });
 const isChooser = () => G.phase === 'act' && curIdx() === G.chooser;
 const news = (msgs, extra = '') => (extra || '') + (msgs.length ? `<div class="hint" style="text-align:left">${msgs.map(m => '• ' + m).join('<br>')}</div>` : '');
 const swatch = pl => `<span class="swatch" style="background:${pl.color}"></span>`;
@@ -642,13 +672,13 @@ function beginChoose(p, msgs = [], extra = '') {
   T = freshTurn(JSON.stringify(G));
   renderAll();
   overlay(`<h2>${swatch(cur())} ${cur().name}: choose a job role</h2>${news(msgs, extra)}
-    <p class="muted">pass the phone, then tap to start</p><button class="main" onclick="closeOverlay()">start</button>`);
+    <p class="muted">pass the phone, then tap to start</p><button class="main" onclick="closeOverlay();openRoles()">start</button>`);
 }
 function chooseRole(r) {
   if (G.phase !== 'choose' || G.over || !G.roles.includes(r) || G.taken[r] != null) return;
   const before = JSON.stringify(G), p = G.chooser, pl = cur();
   pl.credits = r1(pl.credits + G.pile[r]); G.pile[r] = 0;      // take the credits left on the role
-  G.taken[r] = p; G.role = r; G.phase = 'act';
+  G.taken[r] = p; G.role = r; G.phase = 'act'; closeRoles();
   G.order = fromSeat(p); G.actK = 0;
   if (r === 'fit' && !G.dice) G.dice = DICE.map(f => f[rnd(6)]);
   startAction(before, false);
@@ -674,11 +704,11 @@ function initAction() {
 // back to an earlier point, keeping the pump, valve and top-up settings (and the dice already rolled)
 function restoreTo(snap) {
   const p = curIdx(), pl = cur(), keep = { hz: pl.hz, motors: pl.motors, on: pl.on, topup: pl.topup }, dice = G.dice;
-  const valves = new Map(ownPieces(p).filter(o => o.q.valve != null).map(o => [o.q.id, o.q.valve]));
+  const valves = new Map(valveList(p).map(v => [vkey(v), vval(v)]));
   G = JSON.parse(snap); if (!G.dice) G.dice = dice;
   buildExt(); reown();
   Object.assign(G.players[p], keep);
-  ownPieces(p).forEach(o => { if (o.q.valve != null && valves.has(o.q.id)) o.q.valve = valves.get(o.q.id); });
+  valveList(p).forEach(v => { if (valves.has(vkey(v))) v.q.valves[v.d] = valves.get(vkey(v)); });
 }
 function startOver() {
   if (G.phase !== 'act' || G.over) return;
@@ -686,7 +716,7 @@ function startOver() {
 }
 function changeRole() {
   if (G.phase !== 'act' || G.over || !T.chooseSnap) return;
-  restoreTo(T.chooseSnap); G.phase = 'choose'; T = freshTurn(JSON.stringify(G)); renderAll();
+  restoreTo(T.chooseSnap); G.phase = 'choose'; T = freshTurn(JSON.stringify(G)); renderAll(); openRoles();
 }
 
 // pipe fitter: the shared dice; three each, all four for the chooser
@@ -706,7 +736,17 @@ function pickDie(i) {
   renderAll();
 }
 const attachFor = () => T.die >= 0 && (G.dice[T.die] === 'SS' || G.dice[T.die] === 'BB') && T.tents.length === 1 ? T.tents[0] : null;
-const valveOk = q => (q.shape === 'S' || q.shape === 'B');   // no valves on tees or crosses
+// a join of your piece that can take a valve: no valve there yet, and something on the other side (a pipe square, a customer or your pump)
+function valveJoinOk(q, x, y, d) {
+  if (joinValve(q, x, y, d)) return false;
+  const nx = x + DX[d], ny = y + DY[d];
+  if (inB(nx, ny)) return true;
+  const e = EXT.get(key(x, y, d)); return !!e && (e.type === 'cust' || e.i === q.owner);
+}
+const validJoins = (q, x, y) => opens(q).filter(d => valveJoinOk(q, x, y, d));
+const canFitValve = p => ownPieces(p).some(o => validJoins(o.q, o.x, o.y).length);
+// the join nearest to where the square was tapped (fx, fy from 0 to 1 across the square)
+const nearest = (dirs, fx, fy) => dirs.slice().sort((a, b) => Math.hypot(fx - .5 - DX[a] / 2, fy - .5 - DY[a] / 2) - Math.hypot(fx - .5 - DX[b] / 2, fy - .5 - DY[b] / 2))[0];
 function placeTent(x, y) {
   const opts = placeOpts(curIdx(), T.pieces[0], x, y, attachFor());
   if (!opts.length) return false;
@@ -723,8 +763,15 @@ function openEnds(q, x, y) {
   });
 }
 const freeEnds = (q, x, y) => openEnds(q, x, y).filter(d => !(q.plugs || []).includes(d));
-function onCell(x, y) {
-  if (!T || !T.mode || G.phase !== 'act' || G.over) return;
+function onCell(x, y, fx = .5, fy = .5) {
+  if (!T || G.over || G.phase === 'start') return;
+  // does the current action want this tap? if not, tapping one of your valves opens the valves tab
+  const pp = curIdx(), here = t => t.x === x && t.y === y;
+  const wants = G.phase === 'act' && (
+    T.mode === 'place' ? (T.pieces.length ? placeOpts(pp, T.pieces[0], x, y, attachFor()).length > 0
+      : T.tents.some(here) || (T.tents.length > 0 && placeOpts(pp, T.tents[0].shape, x, y, null).length > 0))
+    : ['valve', 'plug', 'large'].includes(T.mode));
+  if (!wants) { valveTap(x, y, fx, fy); return; }
   const p = curIdx();
   if (T.mode === 'place') {
     const ti = T.tents.findIndex(t => t.x === x && t.y === y);
@@ -757,27 +804,34 @@ function onCell(x, y) {
       pc.size = 'l'; T.largeLeft--; T.larged.push(pc.id);
     }
   } else if (T.mode === 'valve') {
-    const pc = cell(x, y).find(q => q.owner === p && q.valve == null && valveOk(q));
+    const pc = cell(x, y).find(q => q.owner === p);
     if (!pc) return;
-    if (T.valveId != null) { const old = G.cells.flat().find(q => q.id === T.valveId); if (old) old.valve = null; }   // move it
-    pc.valve = 1; T.valveId = pc.id;
+    const mine = T.valveAt && T.valveAt.id === pc.id ? [T.valveAt.d] : [];
+    const d = nearest([...validJoins(pc, x, y), ...mine], fx, fy);
+    if (d == null || mine.includes(d)) return;
+    if (T.valveAt) { const old = G.cells.flat().find(q => q.id === T.valveAt.id); if (old && old.valves) { delete old.valves[T.valveAt.d]; if (!Object.keys(old.valves).length) delete old.valves; } }   // move it
+    pc.valves = { ...(pc.valves || {}), [d]: 1 }; T.valveAt = { id: pc.id, d };
   } else if (T.mode === 'plug') {
-    const pc = cell(x, y).find(q => q.owner === p && T.plugged.some(u => u.id === q.id))
-      || cell(x, y).find(q => q.owner === p && freeEnds(q, x, y).length);
+    // the open end (or a plug put in this turn) nearest the tap
+    const pc = cell(x, y).find(q => q.owner === p);
     if (!pc) return;
-    const k = T.plugged.findIndex(u => u.id === pc.id);
-    if (k >= 0) {        // tap again: move the plug to the next open end, or take it out
-      const u = T.plugged[k], ends = freeEnds(pc, x, y), nx = ends.find(d => d > u.d);
-      pc.plugs = pc.plugs.filter(d => d !== u.d);
-      if (nx != null) { pc.plugs.push(nx); u.d = nx; }
-      else { T.plugged.splice(k, 1); T.plugsLeft++; if (!pc.plugs.length) delete pc.plugs; }
-    } else {
-      if (T.plugsLeft <= 0) return;
-      const d = freeEnds(pc, x, y)[0];
-      pc.plugs = [...(pc.plugs || []), d]; T.plugged.push({ id: pc.id, d }); T.plugsLeft--;
-    }
+    const mine = T.plugged.filter(u => u.id === pc.id).map(u => u.d);
+    const d = nearest([...freeEnds(pc, x, y), ...mine], fx, fy);
+    if (d == null) return;
+    const k = T.plugged.findIndex(u => u.id === pc.id && u.d === d);
+    if (k >= 0) { T.plugged.splice(k, 1); T.plugsLeft++; pc.plugs = pc.plugs.filter(e => e !== d); if (!pc.plugs.length) delete pc.plugs; }   // take it out again
+    else { if (T.plugsLeft <= 0) return; pc.plugs = [...(pc.plugs || []), d]; T.plugged.push({ id: pc.id, d }); T.plugsLeft--; }
   } else return;
   renderAll();
+}
+// a tap on one of your valves (when not placing anything): open the valves tab on it
+function valveTap(x, y, fx, fy) {
+  const vs = valveList(curIdx()).filter(v => v.x === x && v.y === y || (v.x + DX[v.d] === x && v.y + DY[v.d] === y));
+  if (!vs.length) return false;
+  const rel = v => v.x === x && v.y === y ? v.d : OPP(v.d);
+  const d = nearest(vs.map(rel), fx, fy), v = vs.find(v => rel(v) === d);
+  UI.focus = vkey(v); setTab(2, true);
+  return true;
 }
 // put a piece down (fresh, or stacked onto your own piece; stacking takes out its plugs)
 function doTent(t, opt) {
@@ -787,7 +841,7 @@ function doTent(t, opt) {
     t.stackOn = { id: pc.id, shape: pc.shape, rot: pc.rot, tent: !!pc.tent, plugs: pc.plugs };
     pc.shape = opt.set.length === 4 ? 'X' : 'T'; pc.rot = teeFromSet(opt.set); pc.tent = true; delete pc.plugs;
   } else {
-    const pc = { id: G.nextId++, owner: curIdx(), shape: t.shape, rot: opt.rot, size: 's', valve: null, tent: true };
+    const pc = { id: G.nextId++, owner: curIdx(), shape: t.shape, rot: opt.rot, size: 's', tent: true };
     cell(t.x, t.y).push(pc); t.id = pc.id; t.stackOn = null;
   }
 }
@@ -809,7 +863,7 @@ function engBuy(what) {
   else if (what === 'pump') { const nx = PUMPS[pl.tier + 1]; if (!nx || !pay(nx.cost, nx.pat)) return; pl.tier++; pl.life = LIFE; pl.hz = 50; pl.motors = 1; }
   else if (what === 'de') { if (pl.de || PUMPS[pl.tier].fixed || !pay(PM_COST, PM_PAT)) return; pl.de = true; }
   else if (what === 'bms') { if (pl.bms || !pay(BMS_COST)) return; pl.bms = true; }
-  else if (what === 'valve') { if (!ownPieces(curIdx()).some(o => o.q.valve == null && valveOk(o.q)) || !pay(VALVE_COST)) return; T.mode = 'valve'; }
+  else if (what === 'valve') { if (!canFitValve(curIdx()) || !pay(VALVE_COST)) return; T.mode = 'valve'; }
   else if (what === 'large') { if (!ownPieces(curIdx()).some(o => o.q.size === 's') || !pay(LARGE_COST)) return; T.mode = 'large'; T.largeLeft = 2; }
   else return;
   T.eng = what; renderAll();
@@ -834,7 +888,7 @@ function conDo(what) {
     const free = allSlots().filter(newSiteOk);
     if (!free.length) return;
     addContract(free[rnd(free.length)]); T.inf -= 2; T.cm = null;
-  } else T.cm = T.cm === what ? null : what;
+  } else T.cm = what;
   renderAll();
 }
 function conTap(s) {
@@ -863,11 +917,32 @@ function onRing(x, y) {
     if (G.placing >= G.np) { G.lead = 0; beginChoose(0); }
     else beginPlacing();
   } else if (G.phase === 'act' && G.role === 'con' && T.cm) conTap(s);
+  else if (G.players.some(p => p.slot && sameCell(p.slot, s) && p.slot.dir === s.dir)) setTab(1, true);   // a pump: its curve
 }
 
 // this player has done the role: on to the next player, the next chooser, or the end of the round
-function done() {
+// anything left undone in this action, to check before finishing
+function leftUndone() {
+  const r = G.role;
+  if (r === 'fit') {
+    if (T.pieces.length) return `your ${PIECE_NAME[T.pieces[0]]} is not placed yet.`;
+    const n = maxDice() - T.dieUse.length;
+    if (n > 0) return `you can still use ${n} more ${n > 1 ? 'dice' : 'die'}.`;
+  }
+  if (r === 'con' && T.inf > 0) return `you still have ${T.inf} influence to spend.`;
+  if (r === 'eng') {
+    if (!T.eng) return 'you have not bought a tech' + (isChooser() ? '.' : ' or produced a patent.');
+    if (T.mode === 'valve' && !T.valveAt) return 'your valve is paid for but not fitted.';
+    if (T.mode === 'large' && T.largeLeft) return `you can still make ${T.largeLeft} pipe${T.largeLeft > 1 ? 's' : ''} large.`;
+  }
+  if (r === 'qi' && T.plugsLeft && ownPieces(curIdx()).some(o => freeEnds(o.q, o.x, o.y).length)) return 'you still have a plug to put in.';
+  return '';
+}
+function done(force) {
   if (G.phase !== 'act' || G.over) return;
+  const left = force ? '' : leftUndone();
+  if (left) return overlay(`<h2>finish your go?</h2><p>${left}</p><button class="main" onclick="closeOverlay();done(true)">yes, done</button> <button onclick="closeOverlay()">keep going</button>`);
+  closeRoles(); setTab(0);
   G.cells.forEach(c => c.forEach(q => { delete q.tent; }));
   reown();
   let k = G.actK + 1;
@@ -912,7 +987,7 @@ function endRound() {
   beginChoose(G.lead, msgs, `<p class="hint">end of round ${G.round}: every network ran one shift.</p>${table}`);
 }
 function gameOver(winner, table = '', why = '') {
-  G.over = true;
+  G.over = true; closeRoles(); setTab(0);
   T = freshTurn(null);
   renderAll();
   const rank = G.players.slice().sort((a, b) => (a.out - b.out) || b.credits - a.credits || b.life - a.life);
@@ -922,7 +997,7 @@ function gameOver(winner, table = '', why = '') {
     <p><button class="main" onclick="toMenu()">back to menu</button> <button onclick="closeOverlay()">look at board</button></p>`);
 }
 function toMenu() {
-  closeOverlay(); G = null; T = null;
+  closeOverlay(); closeRoles(); setTab(0); G = null; T = null;
   $('#game').style.display = 'none'; $('#bar').style.display = 'none'; $('#setup').style.display = 'block';
   renderSetup(); scrollTo(0, 0);
 }
@@ -941,31 +1016,60 @@ function calc() {
   const sols = allSols();
   VIEW = { sols, shift: shiftFor(p, sols) };
 }
+const UI = { tab: 0, roles: false, focus: null };
 function renderAll() {
   calc();
-  renderTop(); renderPools(); renderDice(); renderAction(); renderControls(); renderTables();
-  drawBoard(); drawChart();
-  $('#finishBtn').disabled = G.over || G.phase !== 'act';
+  renderTop(); renderPools(); renderDice(); renderAction(); renderControls(); renderValves(); renderTables(); renderTabs();
+  drawBoard(); if (UI.tab === 1) drawChart();
+  if (UI.roles) renderRoles();
 }
 // recalculate after a slider moves, without rebuilding the sliders
-function refresh() { calc(); renderPools(); renderTables(); updateControlValues(); drawBoard(); drawChart(); }
+function refresh() { calc(); renderPools(); renderTables(); updateControlValues(); drawBoard(); if (UI.tab === 1) drawChart(); }
+// the tabs: pressing the open one closes it, so none can be open
+function setTab(t, open) {
+  UI.tab = open ? t : UI.tab === t ? 0 : t;
+  if (UI.tab !== 2) UI.focus = open && t === 2 ? UI.focus : null;
+  if (G && T) renderAll();
+}
+function renderTabs() {
+  $('#sheet').style.display = UI.tab ? '' : 'none';
+  for (let k = 1; k <= 4; k++) $('#tab' + k).style.display = UI.tab === k ? 'block' : 'none';
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === String(UI.tab) || (b.dataset.t === 'roles' && UI.roles)));
+  if (UI.tab === 2 && UI.focus) { const el = document.querySelector(`.vrow[data-k="${UI.focus}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  const t = b.dataset.t;
+  if (!G) return;
+  if (t === 'menu') return askMenu();
+  if (t === 'roles') return UI.roles ? closeRoles() : openRoles();
+  setTab(+t);
+});
+// the role tiles hover over the game; tap outside them to look at the board
+function openRoles() { if (!G || G.phase === 'start') return; UI.roles = true; $('#rolesOv').style.display = 'flex'; renderAll(); }
+function closeRoles() { UI.roles = false; $('#rolesOv').style.display = 'none'; if (G && T) renderTabs(); }
+$('#rolesOv').addEventListener('click', e => { if (e.target.id === 'rolesOv') closeRoles(); });
+function renderRoles() {
+  const choosing = G.phase === 'choose' && !G.over;
+  $('#rolesOv').innerHTML = `<h2 style="background:${cur().color}">${choosing ? `${swatch(cur())} ${cur().name}: choose a job role` : `roles · round ${G.round + 1}`}</h2>
+    ${G.roles.map(roleCard).join('')}
+    <button onclick="closeRoles()">${choosing ? 'look at the board first' : 'close'}</button>`;
+}
 const coinSm = '<span class="coin" style="width:16px;height:16px;font-size:10px">A</span>';
 function renderTop() {
-  const pr = PRICES[priceIdx(G.round)], nx = PRICES[priceIdx(G.round + 1)];
-  $('#top').innerHTML = `<span>round ${G.round + 1} · first to ${G.target}${coinSm}</span>
-    <span>energy: <b>${pr.name}</b> ${pr.p}${coinSm}/cube <span class="muted">(next: ${nx.name})</span></span>
-    <span class="who">${swatch(cur())}${cur().name}${G.phase === 'act' ? ' · ' + ROLES[G.role].name : ''}</span>
-    <button class="small" onclick="askMenu()">menu</button>`;
+  const pl = cur();
+  $('#who').style.background = pl.color;
+  const role = G.phase === 'act' ? ` · ${ROLES[G.role].name}${isChooser() ? ' (bonus)' : ''}` : G.phase === 'choose' ? ' · choosing a role' : '';
+  $('#who').innerHTML = `<span>${swatch(pl)} <b>${pl.name}</b>${role}</span><span style="font-size:15px">round ${G.round + 1} · first to ${G.target}</span>`;
 }
 function renderPools() {
   const pl = cur(), r = VIEW.shift, pre = G.phase === 'start';
   const cls = v => pre || Math.abs(v) < .05 ? 'zero' : (v > 0 ? 'up' : 'down');
   const fmt = v => pre ? '&nbsp;' : fmt0(v);
+  const pr = PRICES[priceIdx(G.round)], nx = PRICES[priceIdx(G.round + 1)];
   $('#pools').innerHTML = `
-    <div class="pool"><div class="n"><span class="coin">A</span>${pl.credits}</div><div class="d ${cls(r.dCredits)}">${fmt(r.dCredits)}</div><div class="l">credits</div></div>
-    <div class="pool"><div class="n"><span class="cube"></span>${pl.energy}</div><div class="d ${cls(r.dEnergy)}">${fmt(r.dEnergy)}</div><div class="l">energy</div></div>
-    <div class="pool"><div class="n"><span class="tok"></span>${pl.life}</div><div class="d ${cls(r.dLife)}">${fmt(r.dLife)}</div><div class="l">damage tokens · out at 0</div></div>
-    <div class="hint muted" style="grid-column:1/-1;text-align:center">the +/− figures: your shift at the end of this round, with your settings as they are now</div>`;
+    <div class="pool"><div class="n"><span class="coin">A</span>${pl.credits} <span class="d ${cls(r.dCredits)}">${fmt(r.dCredits)}</span></div><div class="l">credits</div></div>
+    <div class="pool"><div class="n"><span class="cube"></span>${pl.energy} <span class="d ${cls(r.dEnergy)}">${fmt(r.dEnergy)}</span></div><div class="l">energy · ${pr.name} ${pr.p}/cube (next ${nx.name})</div></div>
+    <div class="pool"><div class="n"><span class="tok"></span>${pl.life} <span class="d ${cls(r.dLife)}">${fmt(r.dLife)}</span></div><div class="l">damage · out at 0</div></div>`;
   const w = [];
   if (!pre && !G.over && !pl.out) {
     const c1 = pl.credits + r.dCredits, e1 = pl.energy + r.dEnergy;
@@ -990,19 +1094,20 @@ const PIECE_NAME = { S: 'straight', B: 'bend', T: 'tee', X: 'cross' };
 const DIE_NAME = { S: 'straight', B: 'bend', T: 'tee', SS: 'double straight', BB: 'double bend' };
 function roleCard(r) {
   const R = ROLES[r], by = G.taken[r], gone = by != null, can = G.phase === 'choose' && !G.over && !gone;
-  return `<div class="role${gone ? ' gone' : ''}${G.phase === 'act' && G.role === r ? ' sel' : ''}" ${can ? `onclick="chooseRole('${r}')"` : ''}>
-    <div class="row" style="gap:4px"><b class="grow">${R.name}</b>${G.pile[r] ? `<span class="coin" style="width:18px;height:18px;font-size:11px">A</span>${G.pile[r]}` : ''}</div>
+  return `<div class="tile${gone ? ' gone' : ''}${G.phase === 'act' && G.role === r ? ' sel' : ''}" ${can ? `onclick="chooseRole('${r}')"` : ''}>
+    <b>${R.name}</b><span>${G.pile[r] ? `<span class="coin">A</span> ${G.pile[r]}` : ''}</span>
     <div class="rd">${R.does}</div><div class="rd"><span class="up">bonus:</span> ${R.bonus}</div>
-    ${gone ? `<div class="rd">${swatch(G.players[by])} ${G.players[by].name}</div>` : ''}</div>`;
+    ${gone ? `<div class="rd">${swatch(G.players[by])} taken by ${G.players[by].name}</div>` : ''}</div>`;
 }
 function renderDice() {
   const el = $('#dice');
   if (G.phase === 'start') { el.innerHTML = ''; return; }
-  if (G.phase === 'choose') { el.innerHTML = `<div class="roles">${G.roles.map(roleCard).join('')}</div>`; return; }
+  if (G.phase === 'choose') { el.innerHTML = ''; return; }
   if (G.role === 'fit' && G.dice) {
     el.innerHTML = G.dice.map((f, i) => {
       const k = T.dieUse.findIndex(u => u.i === i);
-      return `<div class="die${k >= 0 ? (i === T.die ? ' sel' : ' used') : ''}" data-i="${i}">${dieSvg(f)}<span>${DIE_NAME[f]}</span></div>`;
+      const off = k < 0 && T.dieUse.length >= maxDice();      // out of dice: the rest grey out
+      return `<div class="die${k >= 0 ? (i === T.die ? ' sel' : ' used') : off ? ' off' : ''}" data-i="${i}">${dieSvg(f)}<span>${DIE_NAME[f]}</span></div>`;
     }).join('');
     el.querySelectorAll('.die').forEach(d => { d.onclick = () => pickDie(+d.dataset.i); });
     return;
@@ -1015,7 +1120,7 @@ function actionBody(pl, boss) {
     const left = maxDice() - T.dieUse.length;
     if (T.mode === 'place' && T.pieces.length)
       return attachFor() ? `place the second ${PIECE_NAME[T.pieces[0]]} joined on to the first.`
-        : `tap a dotted square to place the ${PIECE_NAME[T.pieces[0]]}. stacking on your own pipe makes a tee or a cross (not on a pipe with a valve). tap it again to turn it.`;
+        : `tap a dotted square to place the ${PIECE_NAME[T.pieces[0]]}. stacking on your own pipe makes a tee or a cross. tap it again to turn it.`;
     return `${T.mode === 'place' ? 'tap a piece you just placed to turn it, or another dotted square to move it. ' : ''}${left ? `choose a die (${left} more you can use).` : 'you have used all your dice.'}
       <span class="muted">tap a used die to take it back. press done when you are finished.</span>`;
   }
@@ -1028,10 +1133,10 @@ function actionBody(pl, boss) {
     if (nx) h += btn('pump', `${nx.name}: ${nx.cost}${coinSm}${nx.pat ? ` + ${nx.pat} patents` : ''}`, pl.credits >= nx.cost && pl.patents >= nx.pat);
     if (!pl.de) h += btn('de', `pump manager: ${PM_COST}${coinSm} + ${PM_PAT} patent`, !P.fixed && pl.credits >= PM_COST && pl.patents >= PM_PAT);
     if (!pl.bms) h += btn('bms', `bms panel: ${BMS_COST}${coinSm}`, pl.credits >= BMS_COST);
-    h += btn('valve', `control valve: ${VALVE_COST}${coinSm}`, pl.credits >= VALVE_COST && ownPieces(curIdx()).some(o => o.q.valve == null && valveOk(o.q)));
+    h += btn('valve', `control valve: ${VALVE_COST}${coinSm}`, pl.credits >= VALVE_COST && canFitValve(curIdx()));
     h += btn('large', `2 large pipes: ${LARGE_COST}${coinSm}`, pl.credits >= LARGE_COST && ownPieces(curIdx()).some(o => o.q.size === 's'));
     h += '</div><div class="muted">';
-    if (T.mode === 'valve') h += T.valveId == null ? 'tap one of your straights or bends to fit the valve. closed, it shuts off everything after it.' : 'valve fitted. tap another pipe to move it.';
+    if (T.mode === 'valve') h += T.valveAt == null ? 'tap near a join of your pipes (the dotted circles) to fit the valve there. closed, it shuts off everything beyond it.' : 'valve fitted. tap another join to move it. set it in the valves tab.';
     else if (T.mode === 'large') h += T.largeLeft ? `tap up to ${T.largeLeft} of your small pipes to make them large (tap again to undo).` : 'done. tap one again to undo.';
     else if (!T.eng) h += `pumps go up one step at a time; a new pump resets your damage tokens to ${LIFE}. the pump manager sets your speed (variable speed pumps only); the bms sets your valves.`;
     return h + '</div>';
@@ -1047,7 +1152,7 @@ function actionBody(pl, boss) {
     return h + '</div>';
   }
   if (r === 'qi') return `<div>repaired: +${REPAIR} damage tokens (never above ${LIFE}).</div>
-    <div>${T.plugsLeft ? `tap one of your pipes with an open end to plug it (${T.plugsLeft} plug${T.plugsLeft > 1 ? 's' : ''} left).` : 'plugged.'} <span class="muted">tap it again to move the plug to another end or take it out. a plug comes out when a pipe is built on that square or joined on to that end.</span></div>`;
+    <div>${T.plugsLeft ? `tap near an open end of your pipes (the dotted circles) to plug it (${T.plugsLeft} plug${T.plugsLeft > 1 ? 's' : ''} left).` : 'plugged.'} <span class="muted">tap a plug again to take it out. a plug comes out when a pipe is built on that square or joined on to that end.</span></div>`;
   if (r === 'acc') return `<div>+${boss ? ACC_BONUS : ACC} credits received.</div>`;
   return '';
 }
@@ -1055,13 +1160,15 @@ function renderAction() {
   const pl = cur(), boss = isChooser(); let h = '';
   if (G.over) h = 'game over.';
   else if (G.phase === 'start') h = `<b>${pl.name}</b>: tap a dotted spot on the edge for your pump.`;
-  else if (G.phase === 'choose') h = `<b>${pl.name}</b>: choose a job role. everyone does it, you first, with the bonus. <span class="muted">you can adjust your pump first. a role nobody takes this round gets ${ROLE_PILE} credits put on it for whoever takes it later.</span>`;
+  else if (G.phase === 'choose') h = `<div><b>${pl.name}</b>: choose a job role. everyone does it, you first, with the bonus.</div>
+    <div style="margin-top:6px"><button class="main" onclick="openRoles()">show the roles</button></div>
+    <div class="muted" style="margin-top:4px">a role nobody takes this round gets ${ROLE_PILE} credits put on it for whoever takes it later.</div>`;
   else {
     const R = ROLES[G.role];
     h = `<div><b>${pl.name}</b> · ${R.name} ${boss ? '<span class="up">(your pick: bonus)</span>' : `<span class="muted">(chosen by ${G.players[G.chooser].name})</span>`}</div>
       <div style="margin-top:4px">${actionBody(pl, boss)}</div>
-      <div class="muted" style="margin-top:4px">adjust your pump, then press done.</div>
-      <div class="row" style="justify-content:center;margin-top:6px"><button class="small" onclick="startOver()">start over</button>${T.chooseSnap ? '<button class="small" onclick="changeRole()">choose another role</button>' : ''}</div>`;
+      <div class="muted" style="margin-top:4px">adjust your pump in the pump curve tab, then press done.</div>
+      <div class="row" style="justify-content:center;margin-top:6px"><button class="small" onclick="startOver()">start over</button>${T.chooseSnap ? '<button class="small" onclick="changeRole()">choose another role</button>' : ''}<button class="main" onclick="done()">done</button></div>`;
   }
   $('#action').innerHTML = h;
 }
@@ -1069,7 +1176,6 @@ const valveText = v => v === 0 ? 'closed' : v >= 1 ? 'fully open' : Math.round(v
 function renderControls() {
   if (G.phase === 'start') { $('#controls').innerHTML = '<span class="muted">pump settings appear once everyone has placed their pump.</span>'; return; }
   const p = curIdx(), pl = cur(), P = PUMPS[pl.tier];
-  const valves = ownPieces(p).filter(o => o.q.valve != null);
   let h = `<div class="row"><b class="grow">${P.name}${pl.de ? ' + pump manager' : ''}${pl.bms ? ' + bms' : ''} <span class="muted">· patents ${pl.patents}</span></b>
     <button id="onBtn" class="${pl.on ? 'on' : ''}" ${pl.out ? 'disabled' : ''}>${pl.on ? 'pump on' : 'pump off'}</button></div>`;
   if (pl.out) h += `<div class="down">out of the game.</div>`;
@@ -1077,18 +1183,27 @@ function renderControls() {
   else h += `<div class="muted hint">fixed speed: always 60 hz.</div>`;
   if (P.motors > 1) h += `<div class="ctl"><span>motors</span><span class="row"><button id="m1" class="small">1</button><button id="m2" class="small">2</button></span><span></span></div>`;
   h += `<div class="ctl"><span>top-up</span><input type="range" id="topup" min="0" max="10" step="1"><span id="topv"></span></div>`;
-  if (valves.length) h += `<div class="hint muted" style="margin-top:6px">control valves: slide left to close, right for fully open${pl.bms ? ' (set by the bms)' : ''}</div>`;
-  valves.forEach(o => {
-    h += `<div class="ctl" style="margin-bottom:0"><span>valve ${sq(o.x, o.y)}</span><input type="range" class="vs" data-id="${o.q.id}" min="0" max="100" step="1" ${pl.bms ? 'disabled' : ''}><span class="vv" data-id="${o.q.id}"></span></div>
-      <div class="ctl" style="margin-top:0"><span></span><div class="ends"><span>closed</span><span>fully open</span></div><span></span></div>`;
-  });
   $('#controls').innerHTML = h;
   $('#onBtn').onclick = () => { pl.on = !pl.on; renderAll(); };
   if (!P.fixed) $('#hz').oninput = e => { pl.hz = +e.target.value; refresh(); };
   if (P.motors > 1) { $('#m1').onclick = () => { pl.motors = 1; renderAll(); }; $('#m2').onclick = () => { pl.motors = 2; renderAll(); }; }
   $('#topup').oninput = e => { pl.topup = +e.target.value; refresh(); };
+  updateControlValues();
+}
+const SIDE = ['top', 'right', 'bottom', 'left'];
+function renderValves() {
+  if (G.phase === 'start') { $('#valves').innerHTML = ''; return; }
+  const pl = cur(), vs = valveList(curIdx());
+  let h = `<div class="hint muted">control valves sit on the join between two pipes. slide left to close, right for fully open${pl.bms ? '. the bms sets them for you' : ''}.</div>`;
+  if (!vs.length) h += '<div class="muted" style="margin-top:6px">you have no valves yet. the engineer can buy one.</div>';
+  vs.forEach(v => {
+    const k = vkey(v);
+    h += `<div class="vrow${UI.focus === k ? ' focus' : ''}" data-k="${k}"><div class="ctl" style="margin-bottom:0"><span>${sq(v.x, v.y)} ${SIDE[v.d]}</span><input type="range" class="vs" data-k="${k}" min="0" max="100" step="1" ${pl.bms ? 'disabled' : ''}><span class="vv" data-k="${k}"></span></div>
+      <div class="ctl" style="margin-top:0"><span></span><div class="ends"><span>closed</span><span>fully open</span></div><span></span></div></div>`;
+  });
+  $('#valves').innerHTML = h;
   document.querySelectorAll('.vs').forEach(el => el.oninput = e => {
-    const pc = G.cells.flat().find(q => q.id === +el.dataset.id); pc.valve = +e.target.value / 100; refresh();
+    const v = valveByKey(el.dataset.k); if (v) { v.q.valves[v.d] = +e.target.value / 100; UI.focus = el.dataset.k; refresh(); }
   });
   updateControlValues();
 }
@@ -1099,9 +1214,9 @@ function updateControlValues() {
   if (P.motors > 1 && $('#m1')) { $('#m1').className = 'small' + (pl.motors === 1 ? ' on' : ''); $('#m2').className = 'small' + (pl.motors === 2 ? ' on' : ''); }
   if ($('#topup')) { $('#topup').value = pl.topup; $('#topv').textContent = '+' + pl.topup + ' (' + r1(pl.topup * PRICES[priceIdx(G.round)].p) + ')'; }
   document.querySelectorAll('.vs').forEach(el => {
-    const pc = G.cells.flat().find(q => q.id === +el.dataset.id);
-    el.value = Math.round(pc.valve * 100);
-    document.querySelector(`.vv[data-id="${el.dataset.id}"]`).textContent = valveText(pc.valve);
+    const v = valveByKey(el.dataset.k); if (!v) return;
+    el.value = Math.round(vval(v) * 100);
+    document.querySelector(`.vv[data-k="${el.dataset.k}"]`).textContent = valveText(vval(v));
   });
 }
 function rateClass(rate) {
@@ -1162,18 +1277,22 @@ function drawBoard() {
     allSlots().forEach(s => { if (newSiteOk(s)) { const c = mid(area(s)); g.beginPath(); g.arc(c.x, c.y, cs * .3, 0, 7); g.stroke(); } });
     g.setLineDash([]);
   }
-  if (T && T.mode === 'plug' && T.plugsLeft) {
-    g.strokeStyle = 'rgba(184,134,11,.9)'; g.lineWidth = 3;
-    ownPieces(p).forEach(o => { if (freeEnds(o.q, o.x, o.y).length) g.strokeRect(X(o.x) + 2, Y(o.y) + 2, cs - 4, cs - 4); });
-  }
   if (T && T.mode === 'place' && T.pieces.length) {
     g.fillStyle = 'rgba(184,134,11,.6)';
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (placeOpts(p, T.pieces[0], x, y, attachFor()).length) { g.beginPath(); g.arc(X(x) + cs / 2, Y(y) + cs / 2, cs * .12, 0, 7); g.fill(); }
   }
-  if (T && ((T.mode === 'large' && T.largeLeft) || (T.mode === 'valve' && T.valveId == null))) {
+  if (T && T.mode === 'large' && T.largeLeft) {
     g.strokeStyle = 'rgba(184,134,11,.9)'; g.lineWidth = 3;
-    ownPieces(p).forEach(o => { if (T.mode === 'large' ? o.q.size === 's' : (o.q.valve == null && valveOk(o.q))) g.strokeRect(X(o.x) + 2, Y(o.y) + 2, cs - 4, cs - 4); });
+    ownPieces(p).forEach(o => { if (o.q.size === 's') g.strokeRect(X(o.x) + 2, Y(o.y) + 2, cs - 4, cs - 4); });
   }
+  // dotted circles on the joins that can take a valve, or the open ends that can take a plug
+  const joinDots = (list) => {
+    g.strokeStyle = 'rgba(184,134,11,.95)'; g.lineWidth = 2; g.setLineDash([3, 2]);
+    list.forEach(([x, y, d]) => { g.beginPath(); g.arc(X(x) + cs / 2 + DX[d] * cs / 2, Y(y) + cs / 2 + DY[d] * cs / 2, cs * .17, 0, 7); g.stroke(); });
+    g.setLineDash([]);
+  };
+  if (T && T.mode === 'valve' && !T.valveAt) joinDots(ownPieces(p).flatMap(o => validJoins(o.q, o.x, o.y).map(d => [o.x, o.y, d])));
+  if (T && T.mode === 'plug' && T.plugsLeft) joinDots(ownPieces(p).flatMap(o => freeEnds(o.q, o.x, o.y).map(d => [o.x, o.y, d])));
   // pipes
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const arr = cell(x, y);
@@ -1189,18 +1308,20 @@ function drawBoard() {
       g.lineWidth = pc.size === 'l' ? cs * .3 : cs * .16;
       for (const d of opens(pc)) { g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + DX[d] * cs / 2, cy + DY[d] * cs / 2); g.stroke(); }
       if (pc.tent) { g.globalAlpha = 1; g.strokeStyle = '#b8860b'; g.lineWidth = 2; g.setLineDash([4, 3]); g.strokeRect(X(x) + 3, Y(y) + 3, cs - 6, cs - 6); g.setLineDash([]); }
-      if (pc.valve != null) {
-        g.globalAlpha = 1; g.fillStyle = pc.valve === 0 ? '#d9342b' : '#2a2826'; const v = cs * .17;
-        const o = opens(pc), vert = o.includes(0) && o.includes(2);
+      // valves: a bow-tie across the join, red when closed
+      for (const d in (pc.valves || {})) {
+        const vv = pc.valves[d], k = +d, ex = cx + DX[k] * cs * .5, ey = cy + DY[k] * cs * .5, v = cs * .16;
+        g.globalAlpha = 1; g.fillStyle = vv === 0 ? '#d9342b' : '#2a2826'; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
         g.beginPath();
-        if (vert) { g.moveTo(cx - v, cy - v); g.lineTo(cx + v, cy - v); g.lineTo(cx - v, cy + v); g.lineTo(cx + v, cy + v); }
-        else { g.moveTo(cx - v, cy - v); g.lineTo(cx - v, cy + v); g.lineTo(cx + v, cy - v); g.lineTo(cx + v, cy + v); }
-        g.closePath(); g.fill();
+        if (k % 2 === 0) { g.moveTo(ex - v, ey - v); g.lineTo(ex + v, ey - v); g.lineTo(ex - v, ey + v); g.lineTo(ex + v, ey + v); }
+        else { g.moveTo(ex - v, ey - v); g.lineTo(ex - v, ey + v); g.lineTo(ex + v, ey - v); g.lineTo(ex + v, ey + v); }
+        g.closePath(); g.fill(); g.stroke();
+        if (UI.focus === pc.id + ':' + d) { g.strokeStyle = '#b8860b'; g.lineWidth = 3; g.beginPath(); g.arc(ex, ey, v * 1.7, 0, 7); g.stroke(); }
       }
       g.globalAlpha = 1;
       // plugs: a cap across the end of the pipe
       (pc.plugs || []).forEach(d => {
-        const ex = cx + DX[d] * cs * .42, ey = cy + DY[d] * cs * .42, h = cs * .2;
+        const ex = cx + DX[d] * cs * .47, ey = cy + DY[d] * cs * .47, h = cs * .22;
         g.strokeStyle = '#2a2826'; g.lineWidth = cs * .1; g.lineCap = 'butt';
         g.beginPath(); g.moveTo(ex - DY[d] * h, ey - DX[d] * h); g.lineTo(ex + DY[d] * h, ey + DX[d] * h); g.stroke(); g.lineCap = 'round';
       });
@@ -1251,8 +1372,8 @@ $('#board').addEventListener('click', e => {
   if (!BOARD || !G) return;
   const r = e.currentTarget.getBoundingClientRect(), { cs, rw } = BOARD, n = G.n;
   const at = v => v < rw ? -1 : v >= rw + n * cs ? n : Math.floor((v - rw) / cs);
-  const x = at(e.clientX - r.left), y = at(e.clientY - r.top);
-  if (inB(x, y)) onCell(x, y); else onRing(x, y);
+  const px = e.clientX - r.left, py = e.clientY - r.top, x = at(px), y = at(py);
+  if (inB(x, y)) onCell(x, y, (px - rw) / cs - x, (py - rw) / cs - y); else onRing(x, y);
 });
 
 // ---------- pump curve chart ----------
@@ -1369,8 +1490,7 @@ $('#startBtn').onclick = () => {
   $('#setup').style.display = 'none'; $('#game').style.display = ''; $('#bar').style.display = '';
   beginPlacing();
 };
-$('#finishBtn').onclick = done;
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (G && T) { drawBoard(); drawChart(); } }, 150); });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (G && T) { drawBoard(); if (UI.tab === 1) drawChart(); } }, 150); });
 renderSetup();
 </script>
 </body>

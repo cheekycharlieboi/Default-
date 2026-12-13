@@ -48,6 +48,8 @@ first player to reach the credit target (100, 150 or 200, chosen at the start) a
   any contracts that have ended close.
 - While doing a role you can also adjust your pump (on/off, speed, Tango motors, valves, energy top-up). Your
   settings apply at the end of the round.
+- Pressing **Done** with something left unused (dice, influence, an unfitted valve, a plug) asks you to check
+  first.
 - You can change your mind until you press **Done**: **start over** puts your action back to where it began
   (keeping your pump settings), and the chooser can **choose another role**. (If the pipe dice have already
   been rolled this round, they stay as rolled.)
@@ -110,7 +112,7 @@ takes it back (with any dice you used after it).
 | Next pump (one step at a time, no skipping) | see section 7 |
 | Pump manager: sets your speed and Tango motors for you (variable speed pumps only) | 30 credits + 1 patent |
 | BMS panel: sets your valves for you | 25 credits |
-| Control valve on one of your straights or bends (not tees or crosses) | 5 credits |
+| Control valve on a join of your pipes (or an end), on any piece: on a tee you choose which side | 5 credits |
 | 2 large pipes: swap two of your small sections for large | 10 credits |
 
 Patents are used up when spent.
@@ -120,8 +122,11 @@ Patents are used up when spent.
 ## 5. Pipes and the board
 
 - Pipes must join your own network exactly once (no loops). Tees make branches.
-- **Stacking:** a pipe placed on your own pipe makes a tee or a cross (crosses only come from stacking). A pipe
-  with a valve can't be stacked on.
+- **Stacking:** a pipe placed on your own pipe makes a tee or a cross (crosses only come from stacking). Valves
+  stay where they are when you stack.
+- **Valves and plugs sit on joins**, not in the middle of a piece: the join between two of your pipes, between a
+  pipe and a customer or your pump, or an open end. A valve shuts off (or throttles) everything beyond its join,
+  so on a tee you choose which branch it controls. Plugs only go on open ends.
 - **Crossing:** two players' straights may cross in one square at right angles.
 - **No parallel running:** two pipes may not share a square, except in the square directly in front of a
   customer, where two players can sit side by side to both connect.
@@ -193,12 +198,25 @@ Pumps are upgraded in order; you can't skip one.
 
 ---
 
-## 9. Hydraulics
+## 9. Screen (phone)
+
+- **Top (always visible):** the current player in a full-width bar of their colour (with their role and the
+  round), and under it credits, energy and damage, each with its +/− for the round-end shift.
+- **Middle:** the board, then the action panel (dice, role options, start over, Done).
+- **Bottom tabs:** 1 pump curve (pump on/off, speed, motors, top-up and the chart), 2 valves (sliders),
+  3 contracts, 4 players, roles, menu. Tapping the open tab closes it, so none need be open.
+- Tapping your pump on the board opens tab 1; tapping one of your valves opens tab 2 on that valve.
+- **Roles:** when you choose, the role tiles hover over the game, stacked vertically. Tap outside them to look at
+  the board; the roles tab brings them back (and shows who took what during the round).
+
+---
+
+## 10. Hydraulics
 
 - Pipe loss per section: h = r × Q², r = 0.35 kPa/(l/s)² small, 0.06 large.
 - Customer: flow = contract × √((h − 0.6 H) ÷ 0.4 H), H = head needed.
 - Open end: the customer formula with a contract of 10 l/s and 50 kPa head needed.
-- Valve: 0 % is closed, 100 % fully open; extra resistance in between.
+- Valve: 0 % is closed, 100 % fully open; extra resistance in between, on the branch beyond its join.
 - The device solves the network to find the **duty point** (red dot) where the pump curve meets the system curve.
 - **System curve:** starts on the head axis at the lowest static head of the connected customers, not at 0, 0
   (with an open end, at 30 kPa).
@@ -212,7 +230,7 @@ duty point.
 
 ---
 
-## 10. Netlify fit
+## 11. Netlify fit
 
 Turn based, like Pipes & Ladders: one server function plus Netlify Blobs, devices checking every second or two.
 Only the active player's device writes; it saves each action when Done is pressed. Every device runs
@@ -220,7 +238,7 @@ the same hydraulics, so only actions travel. (Not built yet: the draft is pass-t
 
 ---
 
-## 11. Open questions
+## 12. Open questions
 
 1. Open ends now take a lot of flow (a small pump spills most of its water through one open end). Is that the
    intended strength?
