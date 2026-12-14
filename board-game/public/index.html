@@ -346,6 +346,34 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
   .die{width:47px;height:47px}
   .die img{width:40px;height:40px}
 }
+/* phone on its side: round, menu and the dice down the left; undo, restart and the special pieces down the right */
+@media(orientation:landscape) and (max-height:520px){
+  .top{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:auto;width:126px;grid-template-columns:1fr;gap:8px;justify-items:stretch}
+  .round{flex-wrap:wrap;gap:5px;padding:5px 6px;justify-content:center}
+  .round .menu{width:40px;min-width:40px;padding:0}
+  .round .ico{display:block}
+  .round .txt,.round .of{display:none}
+  .round .sl{display:inline}
+  .round small{font-size:13px}.round b{font-size:24px}.round span{font-size:16px}
+  .livebox{padding:4px 6px}.timer{padding:4px 7px}.timer b{font-size:18px}
+  #dice{grid-column:auto;grid-row:auto;display:grid;grid-template-columns:repeat(2,52px);gap:8px;justify-content:center}
+  .die{width:52px;height:52px;border-radius:11px}
+  .die img{width:44px;height:44px}
+  .top .acts{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:126px;gap:6px;justify-content:center}
+  .top .acts button{padding:0;width:52px}
+  .top .acts .ico{display:block}
+  .top .acts .txt{display:none}
+  .bottom{left:150px;right:150px;bottom:8px}
+  .status{font-size:17px;padding:5px 8px 5px 12px}
+  .specials{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 58px);right:max(8px,env(safe-area-inset-right));width:126px;flex-direction:column;gap:4px;padding:6px}
+  .specials .lbl{font-size:0;text-align:center}
+  .specials .lbl b{font-size:14px}
+  #specs{display:grid;grid-template-columns:repeat(2,50px);gap:6px}
+  .spec{width:50px;height:50px;border-radius:10px}
+  .spec img{width:42px;height:42px}
+  .livedetail{top:auto;bottom:60px;left:150px}
+  .players{top:8px;right:150px;width:190px;font-size:16px;padding:6px 8px}
+}
 @media(prefers-reduced-motion:reduce){button{transition:none}.die.rolling img{animation:none}.timer.neg.run,.players .st.neg.run{animation:none}}
 </style>
 </head>
@@ -711,6 +739,16 @@ function squareRing(color, opacity, inner = 0.38, outer = 0.46) {
 }
 const hoverRing = squareRing(0xffffff, 0.6);
 const pendRing = squareRing(0xd9a441, 0.95);
+// a yellow box round each piece placed this round, until the next round starts
+const roundMarks = new Map(tiles.map(t => {
+  const m = squareRing(0xffd000, 1, 0.455, 0.555);
+  m.material.depthTest = false; m.material.toneMapped = false; m.renderOrder = 5;
+  m.position.set(t.position.x, t.position.y + 0.05, t.position.z);
+  return [t, m];
+}));
+function updateRoundMarks() {
+  for (const [t, m] of roundMarks) { const p = placed.get(t); m.visible = !!(game && !game.over && !viewLayout && p && p.round === game.round); }
+}
 const marks = new Map(tiles.map(t => {
   const m = squareRing(0x3fae63, 0.85, 0.40, 0.45);
   m.position.set(t.position.x, t.position.y + 0.045, t.position.z);
@@ -2372,7 +2410,7 @@ function refresh() {
   if (!game) return;
   $('roundNo').textContent = game.round;
   $('roundOf').innerHTML = `<span class="of">of </span><span class="sl">/</span>${roundsOf()}`;
-  fillGaps(); updateFx(); renderDice(); renderSpecials(); renderLive(); tick();
+  fillGaps(); updateFx(); renderDice(); renderSpecials(); renderLive(); tick(); updateRoundMarks();
   $('players').hidden = !(game.mp && game.started && !game.mpLeft);
   const lock = locked(), done = !rolling && !game.over && !lock && roundDone(), last = game.round >= roundsOf();
   $('undo').disabled = game.over || lock || (!pending && !roundStack.length);
@@ -3288,7 +3326,7 @@ function resize() {
   camera.updateProjectionMatrix();
   // back the default views off far enough that the board and depots fit the width too
   const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-  const fit = Math.max(14.5, 4.9 / halfH);
+  const fit = Math.max(w > h && h < 520 ? 12 : 14.5, 4.9 / halfH);   // a phone on its side: the dice are at the sides, so come closer
   VIEWS.iso.r = VIEWS.top.r = fit;
   if (!framed) { sph.r = fit; framed = true; }
 }
