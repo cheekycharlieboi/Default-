@@ -500,7 +500,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
     <div class="closebar"><h2 id="rulesTitle">How to play</h2><button data-close="rulesScreen">Close</button></div>
     <p>Build networks of pipe and cable ladder across a 7 × 7 board, linking the depots around its edge. The standard game lasts 7 rounds; the advanced game, described further down, lasts 6, and the mega game (9 × 9) lasts 8. Press ? during a game to open this page.</p>
     <h3>The board</h3>
-    <p>Twelve depots sit just outside the edge. Pipe depots are at columns B and F and at row 4, on both sides. Ladder depots are at column D and at rows 2 and 6, on both sides. The 9 squares in the centre carry the Armstrong logo.</p>
+    <p>Twelve depots sit just outside the edge. Pipe depots are at columns B and F and at row 4, on both sides. Ladder depots are at column D and at rows 2 and 6, on both sides. The 12 squares in the centre, 4 across and 3 down, carry the Armstrong logo.</p>
     <h3>Each round</h3>
     <ul>
       <li>Six dice are rolled. Each face shows a piece (see below).</li>
@@ -541,7 +541,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
     <figure class="ex"><img data-ex="pipe" alt="Example pipe route through a four-way cross twice"><figcaption>Example: the route from the depot on the left runs through the four-way cross (4), loops round and goes back through the cross the other way (8), then on to the depot at the bottom. All four ends of the cross are used once each, so the longest pipe is 13.</figcaption></figure>
     <ul class="scoring">
       <li><img class="sym" data-sym="ladder" alt=""><span><b>Longest ladder:</b> the same for ladder: one point per piece along your longest unbroken ladder route.</span></li>
-      <li><img class="sym" data-sym="centre" alt=""><span><b>Centre:</b> one point for each of the 9 logo squares with a piece on it.</span></li>
+      <li><img class="sym" data-sym="centre" alt=""><span><b>Centre:</b> one point for each of the 12 logo squares with a piece on it.</span></li>
       <li><img class="sym" data-sym="open" alt=""><span><b>Open ends:</b> minus one point for each pipe or ladder end that does not join anything. Ends pointing off the edge of the board cost nothing: a pipe there gets a bolted blanking plate and a ladder a short locked-off end.</span></li>
     </ul>
     <p class="guide"><b>How did you do?</b> 65–74 points is a typical score. 75 or more is a good score.</p>
@@ -562,7 +562,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
       <li><img class="sym" data-sym="plant" alt=""><span><b>Smallest plant room:</b> sections joined through open (wall-free) edges form a plant room. Only your smallest plant room scores: one point per section in it.</span></li>
       <li><img class="sym" data-sym="depot" alt=""><span><b>Depots:</b> a plant room counts as a transition, so pipe, ladder and plant rooms together can link depots into one section.</span></li>
       <li><img class="sym" data-sym="pipe" alt=""><span><b>Longest pipe and ladder:</b> a plant room stops a run, but the section with the opening the run joins counts.</span></li>
-      <li><img class="sym" data-sym="centre" alt=""><span><b>Centre:</b> plant room sections on the 9 logo squares count.</span></li>
+      <li><img class="sym" data-sym="centre" alt=""><span><b>Centre:</b> plant room sections on the 12 logo squares count.</span></li>
       <li><img class="sym" data-sym="open" alt=""><span><b>Open ends:</b> a plant room's pipe or ladder connection that joins nothing loses a point, like any other open end.</span></li>
     </ul>
     <h3>Mega game</h3>
@@ -646,7 +646,9 @@ const N = (() => {
 const TILE = 1, GAP = 0.04;
 const HALF = N * TILE / 2;
 const FILES = 'ABCDEFGHI';
-const L0 = (N - 3) / 2;                     // first row and column of the 3 × 3 logo squares in the middle
+const LOGO_W = 4, LOGO_H = 3;                        // the red logo area in the middle: 4 squares wide, 3 high
+const L0 = (N - LOGO_H) / 2, C0 = Math.ceil((N - LOGO_W) / 2);   // its first row, and first column (one more square to the east)
+const LOGO_N = LOGO_W * LOGO_H;
 const MODES = ['standard', 'advanced', 'mega'];
 const ROUNDS_OF = { standard: 7, advanced: 6, mega: 8 };
 const advRules = m => m === 'advanced' || m === 'mega';   // plant rooms are in both
@@ -702,17 +704,17 @@ const board = new THREE.Group();
 scene.add(board);
 const FRAME_H = 0.45;                                   // height of the playing surface
 
-/* ---------- tiles: light grey, with the Armstrong logo across the centre 3×3 ---------- */
-const logoCanvas = document.createElement('canvas'); logoCanvas.width = logoCanvas.height = 768;
+/* ---------- tiles: light grey, with the Armstrong logo across the centre 4 × 3 ---------- */
+const logoCanvas = document.createElement('canvas'); logoCanvas.width = 256 * LOGO_W; logoCanvas.height = 256 * LOGO_H;
 const logoTex = new THREE.CanvasTexture(logoCanvas);
 logoTex.encoding = THREE.sRGBEncoding; logoTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 {
   const g = logoCanvas.getContext('2d');
   const img = new Image();
   img.onload = () => {
-    const w = 700, h = w * img.height / img.width;
+    const W = logoCanvas.width, H = logoCanvas.height, w = W - 68, h = w * img.height / img.width;
     g.imageSmoothingQuality = 'high';
-    g.drawImage(img, (768 - w) / 2, (768 - h) / 2, w, h);
+    g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
     logoTex.needsUpdate = true;
   };
   img.src = LOGO_PNG;
@@ -731,13 +733,13 @@ const grassTex = (() => {                       // procedural grass for the outs
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
   const lg = logoCanvas.getContext('2d');      // the logo squares are grass too, under the white logo
   lg.globalCompositeOperation = 'destination-over';
-  for (let i = 0; i < 9; i++) lg.drawImage(c, (i % 3) * 256, Math.floor(i / 3) * 256);
+  for (let i = 0; i < LOGO_N; i++) lg.drawImage(c, (i % LOGO_W) * 256, Math.floor(i / LOGO_W) * 256);
   lg.globalCompositeOperation = 'source-over'; logoTex.needsUpdate = true;
   return t;
 })();
 const logoMat = new THREE.MeshStandardMaterial({ map: logoTex, roughness: 0.85 });
 const tiles = [], grid = [];
-const isLogo = (r, c) => r >= L0 && r <= L0 + 2 && c >= L0 && c <= L0 + 2;
+const isLogo = (r, c) => r >= L0 && r < L0 + LOGO_H && c >= C0 && c < C0 + LOGO_W;
 for (let row = 0; row < N; row++) {
   grid.push([]);
   for (let col = 0; col < N; col++) {
@@ -745,10 +747,10 @@ for (let row = 0; row < N; row++) {
     const geo = new THREE.BoxGeometry(TILE - gap, 0.08, TILE - gap);
     let mat;
     if (logo) {
-      // top face (vertices 8–11) shows this tile's ninth of the logo; the sides take the plain red
+      // top face (vertices 8–11) shows this tile's share of the logo; the sides take the plain red
       const uv = geo.attributes.uv;
       for (let i = 0; i < uv.count; i++) {
-        if (i >= 8 && i < 12) uv.setXY(i, (col - L0 + uv.getX(i)) / 3, (row - L0 + uv.getY(i)) / 3);
+        if (i >= 8 && i < 12) uv.setXY(i, (col - C0 + uv.getX(i)) / LOGO_W, (row - L0 + uv.getY(i)) / LOGO_H);
         else uv.setXY(i, 0.004, 0.004);
       }
       mat = logoMat;
@@ -763,10 +765,11 @@ for (let row = 0; row < N; row++) {
 const tileByCoord = Object.fromEntries(tiles.map(t => [t.userData.coord, t]));
 {                                         // a red inlay in the joints round the logo squares
   const red = new THREE.MeshStandardMaterial({ color: new THREE.Color(LOGO_RED).convertSRGBToLinear(), roughness: 0.5 });
-  const w = 0.06, L = 3 + GAP + w, y = FRAME_H + 0.042;
-  for (const [x, z, sx, sz] of [[0, -1.5 - GAP / 4, L, w], [0, 1.5 + GAP / 4, L, w], [-1.5 - GAP / 4, 0, w, L], [1.5 + GAP / 4, 0, w, L]]) {
+  const w = 0.06, y = FRAME_H + 0.042, cx = -HALF + C0 + LOGO_W / 2, cz = HALF - L0 - LOGO_H / 2;   // centre of the logo area
+  const LX = LOGO_W + GAP + w, LZ = LOGO_H + GAP + w, hx = LOGO_W / 2 + GAP / 4, hz = LOGO_H / 2 + GAP / 4;
+  for (const [x, z, sx, sz] of [[0, -hz, LX, w], [0, hz, LX, w], [-hx, 0, w, LZ], [hx, 0, w, LZ]]) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.08, sz), red);
-    m.position.set(x, y, z); m.receiveShadow = true; board.add(m);
+    m.position.set(cx + x, y, cz + z); m.receiveShadow = true; board.add(m);
   }
 }
 
@@ -1815,7 +1818,7 @@ function gantry(s, fm, x0, x1, y, z) {
 }
 // mega: plant room along two opposite sides with a road between. Unit 401 (dispatch) on the north side, unit 402 (stores)
 // on the south. Each has double doors onto the road and a lifting beam inside. A pump goes from one to the other:
-// the beam puts it on a pallet truck, two men pull it across the road, and the other beam lifts it off and puts it to one side.
+// the beam puts it on a pallet truck, a man pulls it across the road, and the other beam lifts it off and puts it to one side.
 function buildTwoSided(g, mats, icon) {
   const D = 0.3, zIn = -0.5 + D, zw = zIn - WALL_T / 2, DW = 0.2, DH = 0.22;
   // the road
@@ -1852,7 +1855,7 @@ function buildTwoSided(g, mats, icon) {
   if (icon) return;
   // the pump: on the floor at one side of dispatch to begin with
   const pump = smallPump(fm), truck = palletTruck(fm);
-  const men = [makeMan(fm), makeMan(fm)];
+  const men = [makeMan(fm)];                              // one man pulls the truck
   g.add(pump, truck, ...men);
   const SIDE_X = 0.3, IN_Z = -0.5 + D / 2 - 0.02;        // (in the north room's coordinates; the south room is the same turned round)
   const roomPt = (k, x, z) => k === 0 ? V3(x, 0, z) : V3(-x, 0, -z);   // a point in room k
@@ -1860,7 +1863,7 @@ function buildTwoSided(g, mats, icon) {
   const home = () => {                     // everything waiting: pump to one side of `from`, truck just inside its door
     const p = roomPt(from, SIDE_X, IN_Z); pump.position.set(p.x, IN_Y, p.z); pump.rotation.y = 0;
     const t = roomPt(from, 0, IN_Z + 0.02); truck.position.set(t.x, IN_Y, t.z); truck.rotation.y = from === 0 ? Math.PI : 0;
-    men.forEach((m, i) => { const q = roomPt(from, (i ? 1 : -1) * 0.06, IN_Z + 0.16); m.position.set(q.x, IN_Y, q.z); m.rotation.y = from === 0 ? 0 : Math.PI; pose(m, 'stand', 0); });
+    men.forEach(m => { const q = roomPt(from, 0, IN_Z + 0.16); m.position.set(q.x, IN_Y, q.z); m.rotation.y = from === 0 ? 0 : Math.PI; pose(m, 'stand', 0); });
     for (const sd of sides) { sd.gt.set(0, 0.05); for (const l of sd.leaves) l.h.rotation.y = 0; }
   };
   home();
@@ -1884,7 +1887,7 @@ function buildTwoSided(g, mats, icon) {
         lift(0.2, A.gt, SIDE_X, 0, (x, up) => { const p = roomPt(from, x, IN_Z); pump.position.set(p.x, IN_Y + up + (x === 0 && up < 0.002 ? 0.03 : 0), p.z); });
         if (t > 3.0) { const p = roomPt(from, 0, IN_Z); pump.position.set(p.x, IN_Y + 0.03 + Math.max(0, (3.4 - t) * 0.05), p.z); }
       }
-      // 4–10: doors open, the men pull the truck across the road into the other room, doors close behind
+      // 4–10: doors open, the man pulls the truck across the road into the other room, doors close behind
       const doorsA = seg(t, 4, 4.6) - seg(t, 7.4, 8), doorsB = seg(t, 5.6, 6.2) - seg(t, 9.6, 10.2);
       A.leaves.forEach(l => { l.h.rotation.y = -l.sx * doorsA * 1.6; }); B.leaves.forEach(l => { l.h.rotation.y = -l.sx * doorsB * 1.6; });
       const z0 = (from === 0 ? -1 : 1) * Math.abs(IN_Z + 0.02), z1 = -z0, k = seg(t, 4.6, 9.4);
@@ -1892,7 +1895,7 @@ function buildTwoSided(g, mats, icon) {
         const tz = lerp(z0, z1, k);
         truck.position.set(0, IN_Y, tz); truck.rotation.y = from === 0 ? Math.PI : 0;
         if (t < 11) pump.position.set(0, IN_Y + 0.03, tz);
-        men.forEach((m, i) => { m.position.set((i ? 1 : -1) * 0.05, IN_Y, tz + dir * 0.16); m.rotation.y = dir > 0 ? 0 : Math.PI; pose(m, k > 0 && k < 1 ? 'walk' : 'stand', t); });
+        men.forEach(m => { m.position.set(0, IN_Y, tz + dir * 0.17); m.rotation.y = dir > 0 ? 0 : Math.PI; pose(m, k > 0 && k < 1 ? 'walk' : 'stand', t); m.userData.arms[1].rotation.x = 0.7; });   // one hand back on the handle
       }
       // 10–14: beam B lifts it off and puts it to one side of its room
       if (t >= 10) lift(10.2, B.gt, 0, SIDE_X, (x, up) => { const p = roomPt(1 - from, x, IN_Z); pump.position.set(p.x, IN_Y + 0.03 + up, p.z); });
@@ -1923,6 +1926,7 @@ function buildFourSided(g, mats, icon) {
   g.userData.setStage(0);
   g.userData.scene = {
     kind: 'four-sided', len: 8,
+    ready: () => !!(stage && stage.peek),              // only once all four sides are joined and it is finished
     run(t) { if (stage && stage.peek) stage.peek(peekWin(t, 0, 8)); },
     done() { if (stage && stage.peek) stage.peek(0); },
     tick(dt, T) { if (stage) stage.tick(T); },
@@ -1943,11 +1947,11 @@ function heras(g, fm) {                    // temporary fencing round the square
   }
 }
 const COLS8 = [[-0.4, -0.4], [0, -0.4], [0.4, -0.4], [0.4, 0], [0.4, 0.4], [0, 0.4], [-0.4, 0.4], [-0.4, 0]];
-function steelFrame(g, fm, top, floors) {  // the eight columns up to `top`, and edge beams and a slab at each floor in `floors`
+function steelFrame(g, fm, top, floors, full) {  // the eight columns up to `top`, and edge beams and a slab at each floor in `floors` (the one at `full` edge to edge)
   for (const [x, z] of COLS8) box(g, 0.03, top - FLOOR0, 0.03, x, (FLOOR0 + top) / 2, z, fm.blue);
   for (const y of floors) {
     for (let i = 0; i < 4; i++) { const s = new THREE.Group(); s.rotation.y = i * Math.PI / 2; g.add(s); box(s, 0.83, 0.025, 0.025, 0, y - 0.0125, -0.4, fm.blue); }
-    const slab = box(g, 0.84, 0.03, 0.84, 0, y + 0.015, 0, fm.pale); slab.receiveShadow = true;
+    const sw = y === full ? 1 : 0.84, slab = box(g, sw, 0.03, sw, 0, y + 0.015, 0, fm.pale); slab.receiveShadow = true;
   }
 }
 // a tower crane in one corner: the jib turns between the pick-up point and the place to put the steel
@@ -1980,8 +1984,8 @@ function towerCrane(g, fm, height) {
   return { c, slew, setHook, load, top: FLOOR0 + height + 0.035 };
 }
 // a cherry picker below the place the steel goes, a man in its basket guiding it in
-function cherryPicker(g, fm, x, z, h) {
-  const p = new THREE.Group(); p.position.set(x, FLOOR0, z); g.add(p);
+function cherryPicker(g, fm, x, z, h, y0 = FLOOR0) {
+  const p = new THREE.Group(); p.position.set(x, y0, z); g.add(p);
   box(p, 0.09, 0.03, 0.14, 0, 0.03, 0, fm.orange);
   for (const [wx, wz] of [[-0.05, -0.05], [0.05, -0.05], [-0.05, 0.05], [0.05, 0.05]]) { const w = new M(new THREE.CylinderGeometry(0.017, 0.017, 0.014, 10).rotateZ(Math.PI / 2), fm.dark); w.position.set(wx, 0.017, wz); p.add(w); }
   bar(p, V3(0, 0.045, 0.04), V3(0, h - 0.03, -0.03), 0.012, fm.orange);
@@ -2043,7 +2047,9 @@ const screenTex = [
 ];
 function buildStage(n, mats) {
   const grp = new THREE.Group(), fm = figMats(), ticks = [];
-  const F1 = IN_Y + ST_H, F2 = ROOF + ROOF_T, TOP3 = F2 + ST_H;      // first floor, second floor, the new roof
+  // first floor, second floor, the new roof. The second floor slab is level with the plant room roofs around and
+  // reaches the edges of the square, so the roofs joined to it run straight on into it with no gap
+  const F1 = IN_Y + ST_H, F2 = ROOF + ROOF_T - 0.03, TOP3 = F2 + 0.03 + ST_H;
   const ground = (color, tex) => { const m = box(grp, 0.98, 0.012, 0.98, 0, FLOOR0 + 0.006, 0, new MSM({ color: lin(color), roughness: 1, map: tex || null })); m.receiveShadow = true; return m; };
   if (n === 0) {
     // a ground level construction site: dirt, a hole being dug by a mini digger, a dumper taking the spoil away
@@ -2089,12 +2095,14 @@ function buildStage(n, mats) {
   if (!fin) heras(grp, fm);
   // the frame so far, and where the crane puts the next steel
   const top = n === 1 ? F1 : n === 2 ? F2 : TOP3, floors = n === 1 ? [] : n === 2 ? [F1] : [F1, F2];
-  steelFrame(grp, fm, top, fin ? [F1, F2] : floors);
+  steelFrame(grp, fm, top, fin ? [F1, F2] : floors, F2);
   if (!fin) {
     const placeY = n === 1 ? F1 : n === 2 ? F2 : TOP3;
     const cr = towerCrane(grp, fm, TOP3 + 0.25 - FLOOR0);
     const pick = { a: -Math.PI * 0.75, r: 0.55, y: FLOOR0 + 0.03 }, drop = { a: -Math.PI * 0.5, r: 0.36, y: placeY + 0.02 };
-    const cp = cherryPicker(grp, fm, -0.05, 0.12, placeY - FLOOR0 - 0.12);
+    // stage 2 works from the ground; after that the cherry picker stands on the top floor so far (first, then second)
+    const cpY = n === 1 ? FLOOR0 : (n === 2 ? F1 : F2) + 0.03;
+    const cp = n === 1 ? cherryPicker(grp, fm, -0.05, 0.12, placeY - cpY - 0.12) : cherryPicker(grp, fm, 0.18, -0.02, placeY - cpY - 0.08, cpY);
     ticks.push(T => {
       const c = T % 10, up = cr.top - 0.04;
       // hook down to the steel, lift, turn, lower into place, wait, and back for the next
@@ -2159,7 +2167,7 @@ function buildStage(n, mats) {
   const scr = new M(new THREE.PlaneGeometry(0.32, 0.19), new THREE.MeshBasicMaterial({ map: screenTex[0] })); scr.position.set(0, CY + 0.16, -0.405); grp.add(scr);
   box(grp, 0.34, 0.21, 0.01, 0, CY + 0.16, -0.412, fm.dark);
   const pres = makeMan(fm); pres.position.set(0.22, CY, -0.3); pres.rotation.y = -0.5; grp.add(pres);
-  const peek = k => { for (const m of [wallM, roofM, glass]) { m.transparent = true; m.opacity = (m === glass ? 0.75 : 1) * (1 - 0.85 * k); m.depthWrite = k < 0.5; } };
+  const peek = k => { for (const m of [wallM, roofM, glass]) { m.transparent = true; m.opacity = (m === glass ? 0.75 : 1) * (1 - (m === roofM ? 0.9 : 0.7) * k); m.depthWrite = k < 0.5; } };
   return { grp, peek, tick: T => {
     eaters.forEach((m, i) => { pose(m, 'stand', T, 1); m.userData.arms[1].rotation.x = -1.3 + Math.max(0, Math.sin(T * 2.2 + i * 2)) * 0.9; });
     sitters.forEach(m => pose(m, 'stand', T, 1));
@@ -3101,7 +3109,7 @@ function showSummary() {
   const rest = [
     ['Longest pipe', plural(s.pipe, 'piece'), s.pipe, 'pipe'],
     ['Longest ladder', plural(s.tray, 'piece'), s.tray, 'ladder'],
-    ['Centre squares filled', `${s.centre} of 9`, s.centre, 'centre'],
+    ['Centre squares filled', `${s.centre} of ${LOGO_N}`, s.centre, 'centre'],
     ...(game.mode === 'advanced' ? [['Smallest plant room', s.rooms ? `${plural(s.plant, 'section')}, of ${plural(s.rooms, 'room')}` : 'no plant rooms', s.plant, 'plant']] : []),
     ...(game.mode === 'mega' ? [
       ['Two smallest plant rooms', s.rooms ? `${plural(s.sizes[0], 'section')} × 2${s.rooms > 1 ? ` + ${plural(s.sizes[1], 'section')}` : ''}, of ${plural(s.rooms, 'room')}` : 'no plant rooms', s.plant, 'plant'],
@@ -3941,7 +3949,7 @@ function stepScenes(dt) {
     return;
   }
   if ((scenes.wait -= dt) > 0) return;
-  const list = [...placed].filter(([, p]) => builtOf(p).scene);
+  const list = [...placed].filter(([, p]) => { const sc = builtOf(p).scene; return sc && (!sc.ready || sc.ready()); });
   if (!list.length) { scenes.wait = 1; return; }
   const pick = list.filter(([, p]) => builtOf(p).scene.kind !== scenes.last);
   const [tile, p] = (pick.length ? pick : list)[Math.floor(Math.random() * (pick.length || list.length))];
@@ -3988,7 +3996,7 @@ function frameLoop(now) {
   requestAnimationFrame(frameLoop);
 }
 
-if (/[?&]debug\b/.test(location.search)) window.__pl = { placed, tileByCoord, canPlace, resolveWild, plantRooms, get game() { return game; }, N };   // for tests
+if (/[?&]debug\b/.test(location.search)) window.__pl = { placed, tileByCoord, canPlace, resolveWild, plantRooms, scenes, builtOf, get game() { return game; }, N };   // for tests
 /* ---------- start ---------- */
 if (restore()) refresh(); else newGame('', false, pickMode);
 if (game.mp && game.started && !game.mpLeft) poll(game.mp, onGameData, 2000);   // pick a table game back up after a reload
