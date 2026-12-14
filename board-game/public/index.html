@@ -38,6 +38,7 @@ button:hover:not(:disabled){background:var(--red-hi)}
 button:active:not(:disabled){transform:translateY(1px)}
 button:focus-visible{outline:2px dashed var(--accent);outline-offset:3px}
 button:disabled{opacity:.38;cursor:default}
+#start input:disabled{opacity:.45;cursor:default}
 button.primary::before{border-width:3px}
 
 .top{position:fixed;top:12px;left:12px;right:12px;z-index:3;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;pointer-events:none}
@@ -500,7 +501,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
     <div class="closebar"><h2 id="rulesTitle">How to play</h2><button data-close="rulesScreen">Close</button></div>
     <p>Build networks of pipe and cable ladder across a 7 × 7 board, linking the depots around its edge. The standard game lasts 7 rounds; the advanced game, described further down, lasts 6, and the mega game (9 × 9) lasts 8. Press ? during a game to open this page.</p>
     <h3>The board</h3>
-    <p>Twelve depots sit just outside the edge. Pipe depots are at columns B and F and at row 4, on both sides. Ladder depots are at column D and at rows 2 and 6, on both sides. The 12 squares in the centre, 4 across and 3 down, carry the Armstrong logo.</p>
+    <p>Twelve depots sit just outside the edge. Pipe depots are at columns B and F and at row 4, on both sides. Ladder depots are at column D and at rows 2 and 6, on both sides. The 9 squares in the centre carry the Armstrong logo (on the mega board, 15 squares: 5 across and 3 down).</p>
     <h3>Each round</h3>
     <ul>
       <li>Six dice are rolled. Each face shows a piece (see below).</li>
@@ -519,7 +520,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
       <li>In the cross, the ladder passes over the pipe without touching it, so they stay separate.</li>
     </ul>
     <h3>Special pieces</h3>
-    <p>Six special pieces sit along the bottom of the screen. Each can be played once per game. You may play at most 3 in the whole game and at most 1 per round, in addition to the dice. Used specials are crossed out.</p>
+    <p>Six special pieces sit along the bottom of the screen. Each can be played once per game. You may play at most 3 in the whole game (4 in the mega game) and at most 1 per round, in addition to the dice. Used specials are crossed out.</p>
     <div class="gal" data-gal="spec"></div>
     <h3>Scoring</h3>
     <ul class="scoring">
@@ -541,7 +542,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
     <figure class="ex"><img data-ex="pipe" alt="Example pipe route through a four-way cross twice"><figcaption>Example: the route from the depot on the left runs through the four-way cross (4), loops round and goes back through the cross the other way (8), then on to the depot at the bottom. All four ends of the cross are used once each, so the longest pipe is 13.</figcaption></figure>
     <ul class="scoring">
       <li><img class="sym" data-sym="ladder" alt=""><span><b>Longest ladder:</b> the same for ladder: one point per piece along your longest unbroken ladder route.</span></li>
-      <li><img class="sym" data-sym="centre" alt=""><span><b>Centre:</b> one point for each of the 12 logo squares with a piece on it.</span></li>
+      <li><img class="sym" data-sym="centre" alt=""><span><b>Centre:</b> one point for each of the 9 logo squares with a piece on it (15 on the mega board).</span></li>
       <li><img class="sym" data-sym="open" alt=""><span><b>Open ends:</b> minus one point for each pipe or ladder end that does not join anything. Ends pointing off the edge of the board cost nothing: a pipe there gets a bolted blanking plate and a ladder a short locked-off end.</span></li>
     </ul>
     <p class="guide"><b>How did you do?</b> 65–74 points is a typical score. 75 or more is a good score.</p>
@@ -562,7 +563,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
       <li><img class="sym" data-sym="plant" alt=""><span><b>Smallest plant room:</b> sections joined through open (wall-free) edges form a plant room. Only your smallest plant room scores: one point per section in it.</span></li>
       <li><img class="sym" data-sym="depot" alt=""><span><b>Depots:</b> a plant room counts as a transition, so pipe, ladder and plant rooms together can link depots into one section.</span></li>
       <li><img class="sym" data-sym="pipe" alt=""><span><b>Longest pipe and ladder:</b> a plant room stops a run, but the section with the opening the run joins counts.</span></li>
-      <li><img class="sym" data-sym="centre" alt=""><span><b>Centre:</b> plant room sections on the 12 logo squares count.</span></li>
+      <li><img class="sym" data-sym="centre" alt=""><span><b>Centre:</b> plant room sections on the logo squares count.</span></li>
       <li><img class="sym" data-sym="open" alt=""><span><b>Open ends:</b> a plant room's pipe or ladder connection that joins nothing loses a point, like any other open end.</span></li>
     </ul>
     <h3>Mega game</h3>
@@ -580,8 +581,13 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
     <ul class="scoring">
       <li><img class="sym" data-sym="plant" alt=""><span><b>Two smallest plant rooms:</b> your smallest plant room scores 2 points per section, and your second smallest 1 point per section.</span></li>
       <li><img class="sym" data-sym="four" alt=""><span><b>Four-sided plant rooms:</b> each scores 1 point for every side joined to another plant room section, and loses 2 points for every side that isn't. It still counts as a plant room section and as a centre square.</span></li>
-      <li><img class="sym" data-sym="depot" alt=""><span><b>Depots:</b> with 16 depots a section can link up to 16: 13 score 50, 14 score 55, 15 score 60 and 16 score 65.</span></li>
+      <li><img class="sym" data-sym="depot" alt=""><span><b>Depots:</b> the mega board has 16 depots, so a section can link up to 16. Up to 12 they score as in the table above; beyond that:</span></li>
     </ul>
+    <table class="dp" aria-label="Mega depot scoring">
+      <tr><th>depots</th><th>points</th><th>depots</th><th>points</th></tr>
+      <tr><td>13</td><td>50</td><td>15</td><td>60</td></tr>
+      <tr><td>14</td><td>55</td><td>16</td><td>66</td></tr>
+    </table>
     <h3>Round timer</h3>
     <p>Set the timer on the opening screen (90 seconds unless you change it), or switch it off to play without a clock. Your clock gets that much time at the start of every round, and anything you don't use carries over. It stops when you finish the round. If it runs out it goes red, flashes and counts below zero, but you can keep playing.</p>
     <h3>Multiplayer</h3>
@@ -646,8 +652,8 @@ const N = (() => {
 const TILE = 1, GAP = 0.04;
 const HALF = N * TILE / 2;
 const FILES = 'ABCDEFGHI';
-const LOGO_W = 4, LOGO_H = 3;                        // the red logo area in the middle: 4 squares wide, 3 high
-const L0 = (N - LOGO_H) / 2, C0 = Math.ceil((N - LOGO_W) / 2);   // its first row, and first column (one more square to the east)
+const LOGO_W = N === 9 ? 5 : 3, LOGO_H = 3;           // the red logo area in the middle: 3 × 3, or 5 wide and 3 high on the mega board
+const L0 = (N - LOGO_H) / 2, C0 = (N - LOGO_W) / 2;  // its first row and first column
 const LOGO_N = LOGO_W * LOGO_H;
 const MODES = ['standard', 'advanced', 'mega'];
 const ROUNDS_OF = { standard: 7, advanced: 6, mega: 8 };
@@ -704,7 +710,7 @@ const board = new THREE.Group();
 scene.add(board);
 const FRAME_H = 0.45;                                   // height of the playing surface
 
-/* ---------- tiles: light grey, with the Armstrong logo across the centre 4 × 3 ---------- */
+/* ---------- tiles: light grey, with the Armstrong logo across the centre (3 × 3, mega 5 × 3) ---------- */
 const logoCanvas = document.createElement('canvas'); logoCanvas.width = 256 * LOGO_W; logoCanvas.height = 256 * LOGO_H;
 const logoTex = new THREE.CanvasTexture(logoCanvas);
 logoTex.encoding = THREE.sRGBEncoding; logoTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -2152,7 +2158,7 @@ function buildStage(n, mats) {
     }
   };
   storeyWalls(F1 + 0.03); storeyWalls(F2 + 0.03);
-  box(grp, 0.9, ROOF_T, 0.9, 0, TOP3 + 0.03 + ROOF_T / 2, 0, roofM);
+  box(grp, 0.9, ROOF_T, 0.9, 0, TOP3 + ROOF_T / 2, 0, roofM);          // straight on top of the second storey's walls
   const eaters = canteen(grp, fm, F1 + 0.03, true);
   // conference room: a half-round table, four people round it, one presenting at a big screen
   const CY = F2 + 0.03;
@@ -2574,7 +2580,7 @@ const placed = new Map();          // tile -> { type, rot, mir, conn, obj, mats,
 let game = null;                   // { round, faces[6], used[6], spec[6] (round used or null), over, nick, mode, started, saved, run, rank }
 let roundStack = [];               // tiles placed this round, in order (undoable)
 let sel = null, pending = null, targets = new Set(), rolling = false;
-const SPEC_LIMIT = 3;
+const specLimit = () => game && game.mode === 'mega' ? 4 : 3;   // special pieces a game: 4 in the mega game
 const isPlantDie = i => advRules(game.mode) && (i === 4 || i === 5);     // advanced and mega: dice 5 and 6 are plant room dice
 const isMegaDie = i => game.mode === 'mega' && i === 6;                   // mega: die 7 is the mega die
 const isOptDie = i => isPlantDie(i) || isMegaDie(i);                        // these dice are optional
@@ -2654,7 +2660,7 @@ const roundDone = () => game.faces.every((_, i) => isOptDie(i) || game.used[i] |
 const specUsed = () => game.spec.filter(r => r != null).length;
 function specState(i) {
   if (game.spec[i] != null) return 'used';
-  if (specUsed() >= SPEC_LIMIT) return 'limit';
+  if (specUsed() >= specLimit()) return 'limit';
   if (game.spec.includes(game.round)) return 'round';
   if (!targetsFor(SPECIALS[i]).size) return 'nofit';
   return 'ok';
@@ -2768,7 +2774,7 @@ function renderDice() {
       <img src="${ICONS[f]}" alt=""></button>`;
   }).join('');
 }
-const SPEC_NOTE = { used: 'already used', limit: '3 already used this game', round: 'one already used this round', nofit: 'no space to place it', off: 'not available now' };
+const SPEC_NOTE = { used: 'already used', get limit() { return specLimit() + ' already used this game'; }, round: 'one already used this round', nofit: 'no space to place it', off: 'not available now' };
 function renderSpecials() {
   specsEl.innerHTML = SPECIALS.map((t, i) => {
     const st = game.over || rolling || locked() ? (game.spec[i] != null ? 'used' : 'off') : specState(i);
@@ -2776,7 +2782,7 @@ function renderSpecials() {
     return `<button class="spec${st === 'used' ? ' used' : ''}${on ? ' sel' : ''}" data-spec="${i}" ${st === 'ok' ? '' : 'disabled'}
       aria-pressed="${on}" title="${TYPES[t].name}${why}" aria-label="Special piece: ${TYPES[t].name}${why}"><img src="${ICONS[t]}" alt=""></button>`;
   }).join('');
-  $('specCount').textContent = `${specUsed()} of ${SPEC_LIMIT} used`;
+  $('specCount').textContent = `${specUsed()} of ${specLimit()} used`;
 }
 diceEl.addEventListener('click', e => {
   const b = e.target.closest('[data-die]'); if (b && !b.disabled) select('die', +b.dataset.die);
@@ -2976,7 +2982,7 @@ function refresh() {
 /* ---------- scoring ----------
    A piece's connections fall into groups that are joined inside it: the cross keeps its pipe (E–W)
    and its tray (N–S) apart; every other piece, transitions included, is one group. */
-const DEPOT_POINTS = [0, 0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 45, 50, 55, 60, 65];
+const DEPOT_POINTS = [0, 0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 45, 50, 55, 60, 66];   // 13 and up only on the mega board
 function groupsOf(p) {
   const canon = p.type === 'cross' ? [['N', 'S'], ['E', 'W']] : TYPES[p.type].groups || [Object.keys(TYPES[p.type].conn)];
   return canon.map(g => Object.keys(orient(Object.fromEntries(g.map(d => [d, 1])), p.rot, p.mir)));
@@ -3739,8 +3745,19 @@ function fillRules() {                    // pictures for the rules, made the fi
 }
 function closeScreen(id) { $(id).classList.remove('show'); }
 const anyScreen = () => !!document.querySelector('.screen.show, #over.show');
+const gameOn = () => !!(game && game.started && !game.over && !game.mpLeft);
+// while a game is in progress the opening screen only lets you continue it, cancel it, or switch live scoring
+// (in a multiplayer game live scoring is the table's setting, so that stays as the host chose)
+function lockStart() {
+  const on = gameOn();
+  for (const id of ['nick', 'modeStd', 'modeAdv', 'modeMega', 'timerSw', 'timerIn', 'soloBtn']) $(id).disabled = on;
+  $('hostBtn').disabled = $('joinBtn').disabled = on || !netUp;
+  $('liveSw').disabled = on && !!game.mp;
+  if (on) { pickLive = !!game.live; showPicks(); }
+}
 function showStart() {
-  $('resumeRow').hidden = !(game && game.started && !game.over && !game.mpLeft);
+  $('resumeRow').hidden = !gameOn();
+  lockStart();
   openScreen('start');
 }
 {                                         // the start banner: the Armstrong word and line, the game's name under it, the logo mark to the right
@@ -3770,7 +3787,13 @@ showPicks();
 $('modeStd').addEventListener('click', () => { pickMode = 'standard'; showPicks(); });
 $('modeAdv').addEventListener('click', () => { pickMode = 'advanced'; showPicks(); });
 $('modeMega').addEventListener('click', () => { pickMode = 'mega'; showPicks(); });
-$('liveSw').addEventListener('click', () => { pickLive = !pickLive; showPicks(); });
+$('liveSw').addEventListener('click', () => {
+  pickLive = !pickLive; showPicks();
+  if (gameOn() && !game.mp) {                   // mid game: turn the score in the top bar on or off for this game
+    game.live = pickLive; save(); renderLive();
+    try { localStorage.setItem('board7x7-live', pickLive ? '1' : '0'); } catch (_) {}
+  }
+});
 let timerOn = true;
 try { const t = +localStorage.getItem('board7x7-timer'); if (t) $('timerIn').value = t; timerOn = localStorage.getItem('board7x7-timeron') !== '0'; } catch (_) {}
 const timerSecs = () => Math.min(600, Math.max(10, Math.round(+$('timerIn').value) || 90));
@@ -3811,7 +3834,8 @@ $('soloBtn').addEventListener('click', () => {
 });
 $('hostBtn').addEventListener('click', () => { if (readyToGo() && ensureBoard(pickMode, { act: 'host' })) openHost(); });
 $('joinBtn').addEventListener('click', () => { if (readyToGo()) openJoin(); });
-netOk().then(ok => { $('hostBtn').disabled = $('joinBtn').disabled = !ok; $('mpNote').hidden = ok; });
+let netUp = false;
+netOk().then(ok => { netUp = ok; $('mpNote').hidden = ok; lockStart(); });
 $('help').addEventListener('click', () => openScreen('rulesScreen'));
 $('liveBox').addEventListener('click', () => { const d = $('liveDetail'); d.hidden = !d.hidden; $('liveBox').setAttribute('aria-expanded', !d.hidden); });
 document.querySelectorAll('[data-lbmode]').forEach(b => b.addEventListener('click', () => showBoard(b.dataset.lbmode)));
