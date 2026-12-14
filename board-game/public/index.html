@@ -52,6 +52,8 @@ button.primary::before{border-width:3px}
 .die:hover:not(:disabled){background:#fff8e6}
 .die.plant{background:var(--red)}
 .die.plant:hover:not(:disabled){background:var(--red-hi)}
+.die.mega{background:#f2c418}
+.die.mega:hover:not(:disabled){background:#ffd84a}
 .die.sel{background:#ffe9a8;transform:translateY(-3px) rotate(-2deg)}
 .die.sel::before{border-width:3px;border-color:var(--accent)}
 .die.used{opacity:.3;filter:grayscale(1)}
@@ -125,6 +127,9 @@ button.primary::before{border-width:3px}
 .err{color:var(--bad);font-size:17px;margin:6px 0 0}
 .err:empty{display:none}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg.three{grid-template-columns:1fr 1fr 1fr}
+.seg.three button{padding:0 4px}
+.seg.three small{font-size:13px;line-height:1.1;text-align:center}
 .seg button{background:#fff;color:var(--ink);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-height:58px}
 .seg button[aria-pressed=true],.seg button[aria-selected=true]{background:var(--red);color:#fff}
 .seg button[aria-pressed=true]::before,.seg button[aria-selected=true]::before{border-width:3px}
@@ -440,9 +445,10 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
     <div class="logo" role="img" aria-label="Armstrong: pipes and ladders"><div class="lw"><canvas id="logoWord"></canvas><span class="ttl">pipes &amp; ladders</span></div><canvas id="logoIcon"></canvas></div>
     <div class="field"><label for="nick">Nickname</label><span class="inbox"><input id="nick" maxlength="16" autocomplete="nickname" placeholder="Your name on the leaderboard"></span><p class="err" id="nickErr"></p></div>
     <div class="field"><span class="lab">Game</span>
-      <div class="seg" role="group" aria-label="Game type">
+      <div class="seg three" role="group" aria-label="Game type">
         <button id="modeStd" aria-pressed="true">Standard<small>7 rounds, pipes and ladders</small></button>
         <button id="modeAdv" aria-pressed="false">Advanced<small>6 rounds, plus plant rooms</small></button>
+        <button id="modeMega" aria-pressed="false">Mega<small>8 rounds, 9 × 9, mega die</small></button>
       </div>
     </div>
     <div class="toggles">
@@ -492,7 +498,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
 <div id="rulesScreen" class="screen" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
   <div class="sheet wide rules">
     <div class="closebar"><h2 id="rulesTitle">How to play</h2><button data-close="rulesScreen">Close</button></div>
-    <p>Build networks of pipe and cable ladder across a 7 × 7 board, linking the depots around its edge. The standard game lasts 7 rounds; the advanced game, described further down, lasts 6. Press ? during a game to open this page.</p>
+    <p>Build networks of pipe and cable ladder across a 7 × 7 board, linking the depots around its edge. The standard game lasts 7 rounds; the advanced game, described further down, lasts 6, and the mega game (9 × 9) lasts 8. Press ? during a game to open this page.</p>
     <h3>The board</h3>
     <p>Twelve depots sit just outside the edge. Pipe depots are at columns B and F and at row 4, on both sides. Ladder depots are at column D and at rows 2 and 6, on both sides. The 9 squares in the centre carry the Armstrong logo.</p>
     <h3>Each round</h3>
@@ -559,6 +565,23 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
       <li><img class="sym" data-sym="centre" alt=""><span><b>Centre:</b> plant room sections on the 9 logo squares count.</span></li>
       <li><img class="sym" data-sym="open" alt=""><span><b>Open ends:</b> a plant room's pipe or ladder connection that joins nothing loses a point, like any other open end.</span></li>
     </ul>
+    <h3>Mega game</h3>
+    <p>The mega game uses the advanced rules on a bigger 9 × 9 board with 16 depots, over 8 rounds (the same number of dice for each square of board as the advanced game).</p>
+    <ul>
+      <li><b>Dice:</b> the four normal dice and two plant room dice of the advanced game, plus the yellow <b>mega die</b>. Like the plant room dice, the mega die is optional. It has three pieces, each on two faces:</li>
+    </ul>
+    <div class="gal" data-gal="mega"></div>
+    <ul>
+      <li><b>Two-sided plant room:</b> plant room on two opposite sides with a road between them. Each side is a section of its own and joins the plant room on its side, so the two sides can be in different plant rooms. Placed like any plant room section.</li>
+      <li><b>Double bend:</b> two bends on one square, one joining two sides at right angles and the other joining the other two sides. Each bend turns into pipe or ladder to match the first thing it is joined to (until then it keeps changing between the two). A bend is not a transition, so it can't go where it would join a pipe at one end and a ladder at the other. The two bends are separate: both pipe, both ladder, or one of each. Like the normal dice, it must join up to something when placed.</li>
+      <li><b>Four-sided plant room:</b> a plant room section open on all four sides. It is built in stages as other plant room sections join it, until it is a three-storey building.</li>
+    </ul>
+    <h3>Mega scoring</h3>
+    <ul class="scoring">
+      <li><img class="sym" data-sym="plant" alt=""><span><b>Two smallest plant rooms:</b> your smallest plant room scores 2 points per section, and your second smallest 1 point per section.</span></li>
+      <li><img class="sym" data-sym="four" alt=""><span><b>Four-sided plant rooms:</b> each scores 1 point for every side joined to another plant room section, and loses 2 points for every side that isn't. It still counts as a plant room section and as a centre square.</span></li>
+      <li><img class="sym" data-sym="depot" alt=""><span><b>Depots:</b> with 16 depots a section can link up to 16: 13 score 50, 14 score 55, 15 score 60 and 16 score 65.</span></li>
+    </ul>
     <h3>Round timer</h3>
     <p>Set the timer on the opening screen (90 seconds unless you change it), or switch it off to play without a clock. Your clock gets that much time at the start of every round, and anything you don't use carries over. It stops when you finish the round. If it runs out it goes red, flashes and counts below zero, but you can keep playing.</p>
     <h3>Multiplayer</h3>
@@ -589,9 +612,10 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
 <div id="lbScreen" class="screen" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
   <div class="sheet wide lb">
     <div class="closebar"><h2 id="lbTitle">Leaderboard</h2><button data-close="lbScreen">Close</button></div>
-    <div class="seg tabs" role="tablist" aria-label="Game type">
+    <div class="seg tabs three" role="tablist" aria-label="Game type">
       <button role="tab" data-lbmode="standard" aria-selected="true">Standard</button>
       <button role="tab" data-lbmode="advanced" aria-selected="false">Advanced</button>
+      <button role="tab" data-lbmode="mega" aria-selected="false">Mega</button>
     </div>
     <p id="lbNote">Loading scores…</p>
     <table><thead><tr><th class="n">#</th><th>Nickname</th><th class="n">Score</th><th>Date</th><th class="bd"><span class="vh">Board</span></th></tr></thead><tbody id="lbBody"></tbody></table>
@@ -609,9 +633,25 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
 </script>
 <script>
 {
-const N = 7, TILE = 1, GAP = 0.04, ROUNDS = 7;
+// the board is built once when the page loads: 9 × 9 for the mega game, 7 × 7 otherwise. Switching between them
+// reloads the page (see ensureBoard), remembering what to do next.
+const N = (() => {
+  try {
+    const f = sessionStorage.getItem('pl-n'); if (f) return +f === 9 ? 9 : 7;
+    const s = JSON.parse(localStorage.getItem('board7x7-game-v2'));
+    if (s && s.started && !s.over && !s.mpLeft) return s.mode === 'mega' ? 9 : 7;
+    return localStorage.getItem('board7x7-mode') === 'mega' ? 9 : 7;
+  } catch (_) { return 7; }
+})();
+const TILE = 1, GAP = 0.04;
 const HALF = N * TILE / 2;
-const FILES = 'ABCDEFG';
+const FILES = 'ABCDEFGHI';
+const L0 = (N - 3) / 2;                     // first row and column of the 3 × 3 logo squares in the middle
+const MODES = ['standard', 'advanced', 'mega'];
+const ROUNDS_OF = { standard: 7, advanced: 6, mega: 8 };
+const advRules = m => m === 'advanced' || m === 'mega';   // plant rooms are in both
+const cleanMode = m => MODES.includes(m) ? m : 'standard';
+const MODE_NAME = { standard: 'Standard', advanced: 'Advanced', mega: 'Mega' };
 const LOGO_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANoAAAArCAMAAAApDWZVAAAABlBMVEX////+/v46op6MAAAAAXRSTlMAQObYZgAAAipJREFUaN7t19tywyAMRVH0/z/dy4wbJO2DZNdJak95qmMMLCQuHePaxai8e1Anybo/Xq0Iww1sknB52yfgpraFzNnC5iJ2G/djrrI9pA1Lbl7p8+0RWrb4aQWPlkhzTS5pj+cFDZvznWYaTkyVci2a6EI8lbScGb6JSBMnVpcWPzaj0bhnHleHZtBFzIn8awr5q2iuckXjBdmi2Vk0tbqO0VxroEWaQcWDtJj2PZpTpIUzoDWYvNygHEmmmRnS0qxgatS0qU2mxfhhhpiuB1Fp0abTo6ZhLvmumrSRm+R6nHAd2thBsxBoS0PYTbPn03ySiLUWadnGtDT0Hg1kw7xK0HI7GA6nETQ7hWZ6SI8T/3c039xiBPmWCDSKSpuWO3gCbZ4/+qKm8dt56l5HGzVNXLyI5lKUabmDYzSYS4BVNL65AG0UNNxOerTZh/c1nOYGDXf0Jc36NH0b+akoaRQ1isqChneMvAExbXV050iHO2JBm6fV8mCWNGvR8OCEA2E/bfZN76NMnT+xO3/VayQk7VNNmroeG9C2HohmmKN4QwnR7dEwVaBTUxM/RYWG/xba+uRcxTTJxNCnDyta86/c+YoGtqFofMTGXFzSVOacSxP/R6h3XK9Bs/l9tSgyaCANzgGxM4q7mfo6yA7SbDct7V9qt/TV5NNqnvq0q5Z/2hXLP+2KxVa279d2tdKxFfC/Whpx267rFy7CdgOZJNxAJhC3kMm19lU+AJBOD9cQd+/jAAAAAElFTkSuQmCC';
 const LOGO_RED = '#bf1925';
 const stage = document.getElementById('stage');
@@ -697,7 +737,7 @@ const grassTex = (() => {                       // procedural grass for the outs
 })();
 const logoMat = new THREE.MeshStandardMaterial({ map: logoTex, roughness: 0.85 });
 const tiles = [], grid = [];
-const isLogo = (r, c) => r >= 2 && r <= 4 && c >= 2 && c <= 4;
+const isLogo = (r, c) => r >= L0 && r <= L0 + 2 && c >= L0 && c <= L0 + 2;
 for (let row = 0; row < N; row++) {
   grid.push([]);
   for (let col = 0; col < N; col++) {
@@ -708,7 +748,7 @@ for (let row = 0; row < N; row++) {
       // top face (vertices 8–11) shows this tile's ninth of the logo; the sides take the plain red
       const uv = geo.attributes.uv;
       for (let i = 0; i < uv.count; i++) {
-        if (i >= 8 && i < 12) uv.setXY(i, (col - 2 + uv.getX(i)) / 3, (row - 2 + uv.getY(i)) / 3);
+        if (i >= 8 && i < 12) uv.setXY(i, (col - L0 + uv.getX(i)) / 3, (row - L0 + uv.getY(i)) / 3);
         else uv.setXY(i, 0.004, 0.004);
       }
       mat = logoMat;
@@ -791,6 +831,14 @@ Object.assign(TYPES, {
   'pr-diag-conn':   { name: 'Diagonal plant room, pipe and ladder', conn: { N: 'P', E: 'T' }, plant: true, walls: ['N', 'E'], diag: true },
   'pr-roof':        { name: 'Filled-in plant room',              conn: {},                 plant: true, walls: [] },
 });
+// mega game: a seventh, optional die
+Object.assign(TYPES, {
+  'mega-2plant': { name: 'Two-sided plant room',  conn: {}, plant: true, walls: ['E', 'W'], parts: [['N'], ['S']] },   // two rooms, a road between
+  // two bends that each turn into pipe or ladder to match whatever joins them first (? until then)
+  'mega-2bend':  { name: 'Double bend',           conn: { N: '?', E: '?', S: '?', W: '?' }, groups: [['N', 'E'], ['S', 'W']], wild: true },
+  'mega-4plant': { name: 'Four-sided plant room', conn: {}, plant: true, walls: [], four: true },
+});
+const MEGA_DIE = ['mega-2plant', 'mega-2bend', 'mega-4plant', 'mega-2plant', 'mega-2bend', 'mega-4plant'];
 const PLANT_DIE = ['pr-wall', 'pr-wall-pipe', 'pr-wall-ladder', 'pr-3wall', 'pr-diag', 'pr-diag-conn'];
 // advanced: four normal dice; six pieces 3 times each, the two transitions and the cross twice each
 const DICE_ADV = [
@@ -1694,6 +1742,8 @@ function diagConn(g, mats) {
 }
 function buildPlant(type, mats, icon) {
   const g = new THREE.Group(), T = TYPES[type];
+  if (type === 'mega-2plant') { buildTwoSided(g, mats, icon); return g; }
+  if (type === 'mega-4plant') { buildFourSided(g, mats, icon); return g; }
   if (type === 'pr-roof') { buildFill(g, mats, icon); return g; }
   if (T.strip) {                              // quarter strip of building; a pipe or ladder leaves through its wall across the grass
     buildStrips(g, mats, T.sides || ['N'], T.strip, icon, { shutter: type === 'pr-wall', ladder: type === 'pr-3wall', panel: type === 'pr-wall-ladder', pump: type === 'pr-wall-pipe' });
@@ -1711,6 +1761,421 @@ function buildPlant(type, mats, icon) {
   }
   if (type === 'pr-diag-conn') diagConn(g, mats);
   return g;
+}
+/* ---------- mega game pieces ---------- */
+// a straight bar between two points (cables, lattice, rails)
+function bar(g, a, b, r, mat, seg = 6) {
+  const len = a.distanceTo(b), m = new M(new THREE.CylinderGeometry(r, r, len, seg), mat);
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); g.add(m); return m;
+}
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+// a red pump on a little base, about 0.1 long, sitting on y 0, axis along x
+function smallPump(fm) {
+  const p = new THREE.Group();
+  box(p, 0.11, 0.02, 0.06, 0, 0.01, 0, fm.dark);
+  const vol = new M(new THREE.CylinderGeometry(0.03, 0.03, 0.035, 16), fm.red); vol.rotation.z = Math.PI / 2; vol.position.set(0.03, 0.05, 0); p.add(vol);
+  const mot = new M(new THREE.CylinderGeometry(0.024, 0.024, 0.06, 14), fm.red); mot.rotation.z = Math.PI / 2; mot.position.set(-0.025, 0.048, 0); p.add(mot);
+  box(p, 0.03, 0.018, 0.03, -0.025, 0.08, 0, fm.pale);
+  p.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return p;
+}
+// a hand pallet truck: forks along +z from the handle end, origin at the middle of the forks on the floor
+function palletTruck(fm) {
+  const t = new THREE.Group();
+  for (const x of [-0.025, 0.025]) box(t, 0.02, 0.012, 0.13, x, 0.012, 0, fm.red);
+  box(t, 0.07, 0.035, 0.02, 0, 0.022, -0.07, fm.red);                      // the pump unit at the handle end
+  const handle = new THREE.Group(); handle.position.set(0, 0.035, -0.075); t.add(handle);
+  bar(handle, V3(0, 0, 0), V3(0, 0.08, -0.06), 0.005, fm.dark);
+  bar(handle, V3(-0.025, 0.08, -0.06), V3(0.025, 0.08, -0.06), 0.005, fm.dark);
+  for (const x of [-0.025, 0.025]) { const w = new M(new THREE.CylinderGeometry(0.009, 0.009, 0.012, 10).rotateZ(Math.PI / 2), fm.dark); w.position.set(x, 0.009, 0.055); t.add(w); }
+  const load = new THREE.Group(); load.position.y = 0.018; t.add(load);
+  const pal = makePallet(fm); pal.children.slice(-1)[0].visible = false; load.add(pal);   // a bare pallet: the pump rides on it
+  t.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  t.userData = { load };
+  return t;
+}
+// a lifting beam across a room: a steel beam along x, a trolley that runs along it with a flashing light, and a hook on a cable
+function gantry(s, fm, x0, x1, y, z) {
+  box(s, x1 - x0, 0.022, 0.022, (x0 + x1) / 2, y, z, fm.truck);
+  for (const x of [x0, x1]) box(s, 0.02, y - IN_Y, 0.02, x, (IN_Y + y) / 2, z, fm.truck);
+  const trol = new THREE.Group(); trol.position.set(0, y - 0.022, z); s.add(trol);
+  box(trol, 0.05, 0.022, 0.04, 0, 0, 0, fm.dark);
+  const lamp = new M(new THREE.SphereGeometry(0.009, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff9a1a })); lamp.position.set(0, -0.016, 0.022); trol.add(lamp);
+  const cable = new M(new THREE.CylinderGeometry(0.002, 0.002, 1, 4), fm.dark); trol.add(cable);
+  const hook = new THREE.Group(); trol.add(hook);
+  box(hook, 0.02, 0.012, 0.012, 0, 0, 0, fm.steel);
+  const hk = new M(new THREE.TorusGeometry(0.008, 0.0025, 5, 10, Math.PI * 1.4), fm.steel); hk.position.y = -0.012; hook.add(hk);
+  const set = (x, drop) => {               // trolley at x, hook `drop` below it
+    trol.position.x = x; hook.position.y = -0.012 - drop;
+    cable.scale.y = drop + 0.004; cable.position.y = -0.006 - drop / 2;
+  };
+  set(0, 0.05);
+  return { trol, hook, set, lamp };
+}
+// mega: plant room along two opposite sides with a road between. Unit 401 (dispatch) on the north side, unit 402 (stores)
+// on the south. Each has double doors onto the road and a lifting beam inside. A pump goes from one to the other:
+// the beam puts it on a pallet truck, two men pull it across the road, and the other beam lifts it off and puts it to one side.
+function buildTwoSided(g, mats, icon) {
+  const D = 0.3, zIn = -0.5 + D, zw = zIn - WALL_T / 2, DW = 0.2, DH = 0.22;
+  // the road
+  const road = new M(new THREE.PlaneGeometry(1, 2 * (0.5 - D) + 0.002), new MSM({ roughness: 0.95, map: canvasTex(256, 102, (c, w, h) => {
+    c.fillStyle = '#45484b'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},0.08)`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    c.fillStyle = '#f2f2ee'; for (let x = 6; x < w; x += 36) c.fillRect(x, h / 2 - 2, 20, 4);
+  }) }));
+  road.rotation.x = -Math.PI / 2; road.position.y = FLOOR0 + 0.004; road.receiveShadow = true; g.add(road);
+  const fm = figMats(), sides = [];
+  for (const [side, unit, inside] of [['N', 'Unit 401', 'Dispatch'], ['S', 'Unit 402', 'Stores']]) {
+    const s = new THREE.Group(); s.rotation.y = DIR_ANGLE[side]; g.add(s);
+    const floor = new M(new THREE.BoxGeometry(0.99, FLOOR_T, D - 0.01), mats[5]);
+    floor.position.set(0, FLOOR0 + FLOOR_T / 2, -0.5 + D / 2); floor.receiveShadow = true; s.add(floor);
+    wallRun(s, mats, -0.5, 0.5, zw, [{ x: 0, w: DW, h: DH }]);
+    for (const sx of [-1, 1]) box(s, WALL_T, WALL_H, D - WALL_T, sx * (0.5 - WALL_T / 2), IN_Y + WALL_H / 2, -0.5 + (D - WALL_T) / 2, mats[3]);
+    if (icon) continue;
+    box(s, 1, ROOF_T, D, 0, ROOF + ROOF_T / 2, -0.5 + D / 2, mats[4]);
+    parapet(s, mats, -0.5, 0.5, zw);
+    for (const sx of [-1, 1]) { const r = new THREE.Group(); r.rotation.y = Math.PI / 2; r.position.x = sx * (0.5 - WALL_T / 2); s.add(r); parapet(r, mats, -zIn + WALL_T, 0.5, 0); }
+    railing(s, mats, -0.46, 0.46, zw);
+    // double doors, hinged at the sides of the opening, on the road side of the wall
+    const leaves = [-1, 1].map(sx => {
+      const h = new THREE.Group(); h.position.set(sx * DW / 2, IN_Y, zw + WALL_T / 2); s.add(h);
+      box(h, DW / 2, DH, 0.012, -sx * DW / 4, DH / 2, 0.006, fm.door);
+      box(h, 0.006, 0.03, 0.006, -sx * (DW / 2 - 0.02), DH / 2, 0.016, fm.steel);
+      return { h, sx };
+    });
+    sign(s, unit, 0, IN_Y + DH + 0.07, zw + WALL_T / 2 + 0.003, 0, 0.05);
+    sign(s, inside, -0.25, IN_Y + 0.33, zw - WALL_T / 2 - 0.003, Math.PI, 0.045, true);
+    const gt = gantry(s, fm, -0.42, 0.42, IN_Y + 0.42, -0.5 + D / 2 - 0.02);
+    sides.push({ s, leaves, gt });
+  }
+  if (icon) return;
+  // the pump: on the floor at one side of dispatch to begin with
+  const pump = smallPump(fm), truck = palletTruck(fm);
+  const men = [makeMan(fm), makeMan(fm)];
+  g.add(pump, truck, ...men);
+  const SIDE_X = 0.3, IN_Z = -0.5 + D / 2 - 0.02;        // (in the north room's coordinates; the south room is the same turned round)
+  const roomPt = (k, x, z) => k === 0 ? V3(x, 0, z) : V3(-x, 0, -z);   // a point in room k
+  let from = 0;
+  const home = () => {                     // everything waiting: pump to one side of `from`, truck just inside its door
+    const p = roomPt(from, SIDE_X, IN_Z); pump.position.set(p.x, IN_Y, p.z); pump.rotation.y = 0;
+    const t = roomPt(from, 0, IN_Z + 0.02); truck.position.set(t.x, IN_Y, t.z); truck.rotation.y = from === 0 ? Math.PI : 0;
+    men.forEach((m, i) => { const q = roomPt(from, (i ? 1 : -1) * 0.06, IN_Z + 0.16); m.position.set(q.x, IN_Y, q.z); m.rotation.y = from === 0 ? 0 : Math.PI; pose(m, 'stand', 0); });
+    for (const sd of sides) { sd.gt.set(0, 0.05); for (const l of sd.leaves) l.h.rotation.y = 0; }
+  };
+  home();
+  const peek = peeker(g, mats);
+  const L = 16;
+  g.userData.scene = {
+    kind: 'two-sided', len: L,
+    run(t) {
+      peek(peekWin(t, 0, L));
+      const A = sides[from], B = sides[1 - from], dir = from === 0 ? 1 : -1;   // dir: +z from north to south
+      const hookTop = 0.05, hookLow = IN_Y + 0.42 - 0.022 - 0.012 - (IN_Y + 0.12);   // drop to pick a pump off the floor
+      // 0–4: beam A lifts the pump onto the truck
+      const lift = (t0, gt, x0, x1, carry) => {
+        const k1 = seg(t, t0, t0 + 0.8), k2 = seg(t, t0 + 0.8, t0 + 1.4), k3 = seg(t, t0 + 1.4, t0 + 2.6), k4 = seg(t, t0 + 2.6, t0 + 3.2), k5 = seg(t, t0 + 3.2, t0 + 3.8);
+        const x = k3 < 1 ? lerp(x0, x1, k3) : x1, drop = k1 < 1 ? lerp(hookTop, hookLow, k1) : k2 < 1 ? lerp(hookLow, hookTop, k2) : k4 < 1 ? lerp(hookTop, hookLow, k4) : lerp(hookLow, hookTop, k5);
+        if (k1 > 0 || t >= t0) gt.set(k1 < 1 ? x0 : x, drop);
+        if (k2 > 0 && k4 < 1) carry(x, hookLow - drop);   // hanging on the hook while it moves
+        return k5;
+      };
+      if (t < 4.2) {
+        lift(0.2, A.gt, SIDE_X, 0, (x, up) => { const p = roomPt(from, x, IN_Z); pump.position.set(p.x, IN_Y + up + (x === 0 && up < 0.002 ? 0.03 : 0), p.z); });
+        if (t > 3.0) { const p = roomPt(from, 0, IN_Z); pump.position.set(p.x, IN_Y + 0.03 + Math.max(0, (3.4 - t) * 0.05), p.z); }
+      }
+      // 4–10: doors open, the men pull the truck across the road into the other room, doors close behind
+      const doorsA = seg(t, 4, 4.6) - seg(t, 7.4, 8), doorsB = seg(t, 5.6, 6.2) - seg(t, 9.6, 10.2);
+      A.leaves.forEach(l => { l.h.rotation.y = -l.sx * doorsA * 1.6; }); B.leaves.forEach(l => { l.h.rotation.y = -l.sx * doorsB * 1.6; });
+      const z0 = (from === 0 ? -1 : 1) * Math.abs(IN_Z + 0.02), z1 = -z0, k = seg(t, 4.6, 9.4);
+      if (t >= 4.6) {
+        const tz = lerp(z0, z1, k);
+        truck.position.set(0, IN_Y, tz); truck.rotation.y = from === 0 ? Math.PI : 0;
+        if (t < 11) pump.position.set(0, IN_Y + 0.03, tz);
+        men.forEach((m, i) => { m.position.set((i ? 1 : -1) * 0.05, IN_Y, tz + dir * 0.16); m.rotation.y = dir > 0 ? 0 : Math.PI; pose(m, k > 0 && k < 1 ? 'walk' : 'stand', t); });
+      }
+      // 10–14: beam B lifts it off and puts it to one side of its room
+      if (t >= 10) lift(10.2, B.gt, 0, SIDE_X, (x, up) => { const p = roomPt(1 - from, x, IN_Z); pump.position.set(p.x, IN_Y + 0.03 + up, p.z); });
+      if (t >= 13.4) { const p = roomPt(1 - from, SIDE_X, IN_Z); pump.position.set(p.x, IN_Y + Math.max(0, 0.03 - (t - 13.4) * 0.1), p.z); }
+    },
+    done() { peek(0); from = 1 - from; home(); },
+    tick(dt, T, active) { for (const sd of sides) sd.gt.lamp.material.color.setHex(Math.floor(T * 2.5) % 2 ? 0xff9a1a : 0x5a3006); },
+  };
+}
+
+// mega: a plant room section open on all four sides. It is built in five stages, one more for every side joined to
+// another plant room section, ending as a three-storey building: two storeys up to the usual roof and one above it.
+const ST_H = (ROOF - IN_Y) / 2;          // one storey
+function buildFourSided(g, mats, icon) {
+  if (icon) {                              // dice picture: a flat roof with four open sides marked
+    box(g, 1, ROOF_T, 1, 0, ROOF + ROOF_T / 2, 0, mats[4]);
+    const y = new MSM({ color: lin(0xf2c418), roughness: 0.6 });
+    for (let i = 0; i < 4; i++) { const s = new THREE.Group(); s.rotation.y = i * Math.PI / 2; g.add(s); box(s, 0.5, 0.02, 0.08, 0, ROOF_TOP + 0.01, -0.4, y); box(s, 0.08, 0.02, 0.2, 0, ROOF_TOP + 0.01, -0.22, y); }
+    return;
+  }
+  let cur = -1, stage = null;
+  g.userData.setStage = n => {
+    n = Math.max(0, Math.min(4, n)); if (n === cur) return;
+    if (stage) { g.remove(stage.grp); disposeObj(stage.grp); }
+    cur = n; stage = buildStage(n, mats); g.add(stage.grp);
+    stage.grp.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  };
+  g.userData.setStage(0);
+  g.userData.scene = {
+    kind: 'four-sided', len: 8,
+    run(t) { if (stage && stage.peek) stage.peek(peekWin(t, 0, 8)); },
+    done() { if (stage && stage.peek) stage.peek(0); },
+    tick(dt, T) { if (stage) stage.tick(T); },
+  };
+}
+function heras(g, fm) {                    // temporary fencing round the square, with keep out signs
+  const mesh = new MSM({ map: canvasTex(64, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#c9ced2'; c.lineWidth = 2; for (let i = 0; i <= w; i += 8) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke(); c.beginPath(); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); } }),
+    transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4 });
+  mesh.map.wrapS = mesh.map.wrapT = THREE.RepeatWrapping; mesh.map.repeat.set(6, 1);
+  const H = 0.17, R = 0.47;
+  for (let i = 0; i < 4; i++) {
+    const s = new THREE.Group(); s.rotation.y = i * Math.PI / 2; g.add(s);
+    const pnl = new M(new THREE.PlaneGeometry(2 * R, H), mesh); pnl.position.set(0, FLOOR0 + 0.02 + H / 2, -R); s.add(pnl);
+    for (const y of [FLOOR0 + 0.02, FLOOR0 + 0.02 + H]) box(s, 2 * R, 0.006, 0.006, 0, y, -R, fm.steel);
+    for (const x of [-R, -R / 2, 0, R / 2]) { box(s, 0.008, H, 0.008, x, FLOOR0 + 0.02 + H / 2, -R, fm.steel); box(s, 0.05, 0.02, 0.025, x, FLOOR0 + 0.01, -R, fm.dark); }
+    sign(s, 'KEEP OUT', 0.22, FLOOR0 + 0.11, -R + 0.006, 0, 0.04);
+    sign(s, 'KEEP OUT', 0.22, FLOOR0 + 0.11, -R - 0.006, Math.PI, 0.04);
+  }
+}
+const COLS8 = [[-0.4, -0.4], [0, -0.4], [0.4, -0.4], [0.4, 0], [0.4, 0.4], [0, 0.4], [-0.4, 0.4], [-0.4, 0]];
+function steelFrame(g, fm, top, floors) {  // the eight columns up to `top`, and edge beams and a slab at each floor in `floors`
+  for (const [x, z] of COLS8) box(g, 0.03, top - FLOOR0, 0.03, x, (FLOOR0 + top) / 2, z, fm.blue);
+  for (const y of floors) {
+    for (let i = 0; i < 4; i++) { const s = new THREE.Group(); s.rotation.y = i * Math.PI / 2; g.add(s); box(s, 0.83, 0.025, 0.025, 0, y - 0.0125, -0.4, fm.blue); }
+    const slab = box(g, 0.84, 0.03, 0.84, 0, y + 0.015, 0, fm.pale); slab.receiveShadow = true;
+  }
+}
+// a tower crane in one corner: the jib turns between the pick-up point and the place to put the steel
+function towerCrane(g, fm, height) {
+  const c = new THREE.Group(); c.position.set(0.36, FLOOR0, 0.36); g.add(c);
+  box(c, 0.1, 0.02, 0.1, 0, 0.01, 0, fm.pale);
+  const mast = new THREE.Group(); c.add(mast);
+  for (const [x, z] of [[-0.02, -0.02], [0.02, -0.02], [0.02, 0.02], [-0.02, 0.02]]) box(mast, 0.008, height, 0.008, x, height / 2, z, fm.truck);
+  for (let y = 0.06; y < height; y += 0.08) for (let i = 0; i < 4; i++) {
+    const s = new THREE.Group(); s.rotation.y = i * Math.PI / 2; s.position.y = y; mast.add(s);
+    bar(s, V3(-0.02, -0.04, -0.02), V3(0.02, 0.04, -0.02), 0.003, fm.truck, 4);
+  }
+  const slew = new THREE.Group(); slew.position.y = height; c.add(slew);
+  box(slew, 0.05, 0.04, 0.05, 0, 0.02, 0, fm.truck);
+  box(slew, 0.035, 0.035, 0.04, 0.035, 0.0, 0.03, fm.glass);                      // cab
+  box(slew, 0.75, 0.022, 0.03, -0.33, 0.05, 0, fm.truck);                        // jib (towards –x)
+  box(slew, 0.22, 0.02, 0.03, 0.13, 0.05, 0, fm.truck);                          // counter jib
+  box(slew, 0.06, 0.05, 0.04, 0.2, 0.03, 0, fm.pale);                            // counterweight
+  bar(slew, V3(0, 0.12, 0), V3(-0.6, 0.06, 0), 0.003, fm.dark, 4); bar(slew, V3(0, 0.12, 0), V3(0.2, 0.06, 0), 0.003, fm.dark, 4);
+  box(slew, 0.015, 0.08, 0.015, 0, 0.09, 0, fm.truck);
+  const trol = new THREE.Group(); trol.position.set(-0.4, 0.035, 0); slew.add(trol);
+  box(trol, 0.04, 0.012, 0.034, 0, 0, 0, fm.dark);
+  const cable = new M(new THREE.CylinderGeometry(0.002, 0.002, 1, 4), fm.dark); trol.add(cable);
+  const hook = new THREE.Group(); trol.add(hook);
+  box(hook, 0.016, 0.016, 0.016, 0, 0, 0, fm.red);
+  const load = new THREE.Group(); load.position.y = -0.03; hook.add(load);
+  box(load, 0.34, 0.022, 0.022, 0, 0, 0, fm.blue);                                // a steel beam on two slings
+  bar(load, V3(-0.12, 0.011, 0), V3(0, 0.03, 0), 0.0015, fm.dark, 3); bar(load, V3(0.12, 0.011, 0), V3(0, 0.03, 0), 0.0015, fm.dark, 3);
+  const setHook = (r, drop) => { trol.position.x = -r; hook.position.y = -drop; cable.scale.y = drop; cable.position.y = -drop / 2; };
+  return { c, slew, setHook, load, top: FLOOR0 + height + 0.035 };
+}
+// a cherry picker below the place the steel goes, a man in its basket guiding it in
+function cherryPicker(g, fm, x, z, h) {
+  const p = new THREE.Group(); p.position.set(x, FLOOR0, z); g.add(p);
+  box(p, 0.09, 0.03, 0.14, 0, 0.03, 0, fm.orange);
+  for (const [wx, wz] of [[-0.05, -0.05], [0.05, -0.05], [-0.05, 0.05], [0.05, 0.05]]) { const w = new M(new THREE.CylinderGeometry(0.017, 0.017, 0.014, 10).rotateZ(Math.PI / 2), fm.dark); w.position.set(wx, 0.017, wz); p.add(w); }
+  bar(p, V3(0, 0.045, 0.04), V3(0, h - 0.03, -0.03), 0.012, fm.orange);
+  const bk = new THREE.Group(); bk.position.set(0, h - 0.03, -0.06); p.add(bk);
+  box(bk, 0.08, 0.008, 0.07, 0, 0, 0, fm.dark);
+  for (const [w, d, bx, bz] of [[0.08, 0.004, 0, -0.035], [0.08, 0.004, 0, 0.035], [0.004, 0.07, -0.04, 0], [0.004, 0.07, 0.04, 0]]) box(bk, w, 0.05, d, bx, 0.03, bz, fm.orange);
+  const man = makeMan(fm); man.scale.setScalar(0.8); bk.add(man);
+  return { man };
+}
+function makeSkip(g, fm, x, z) {
+  const s = new THREE.Group(); s.position.set(x, FLOOR0, z); g.add(s);
+  const sh = new THREE.Shape([[-0.07, 0], [0.07, 0], [0.1, 0.07], [-0.1, 0.07]].map(([a, b]) => new THREE.Vector2(a, b)));
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: false }); geo.translate(0, 0, -0.04);
+  s.add(new M(geo, fm.truck));
+  box(s, 0.18, 0.004, 0.07, 0, 0.068, 0, new MSM({ color: lin(0x6b5a44), roughness: 1 }));    // rubbish inside
+  return s;
+}
+function benchWelder(g, fm, x, y, z, facing) {   // a man welding at a bench, with sparks
+  box(g, 0.12, 0.008, 0.06, x, y + 0.07, z, fm.steel);
+  for (const dx of [-0.05, 0.05]) box(g, 0.008, 0.07, 0.05, x + dx, y + 0.035, z, fm.dark);
+  const man = makeMan(fm, true); man.position.set(x, y, z - 0.08 * Math.cos(facing)); man.rotation.y = facing; g.add(man);
+  const spark = new M(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshBasicMaterial({ color: 0xbfe8ff })); spark.position.set(x, y + 0.085, z); g.add(spark);
+  return { man, spark };
+}
+function carrier(g, fm, y, path) {              // a man walking up and down with a steel on his shoulder
+  const man = makeMan(fm); g.add(man);
+  const st = box(man.userData.rig, 0.012, 0.012, 0.16, 0.035, 0.165, 0.02, fm.blue);
+  return { man, step(T) {
+    const k = (Math.sin(T * 0.9) + 1) / 2, [x0, z0, x1, z1] = path;
+    man.position.set(lerp(x0, x1, k), y, lerp(z0, z1, k)); man.rotation.y = Math.atan2(x1 - x0, z1 - z0) + (Math.cos(T * 0.9) < 0 ? Math.PI : 0);
+    pose(man, 'walk', T); man.userData.arms[1].rotation.x = -2.6;
+  } };
+}
+function canteen(g, fm, y, withPeople) {         // three tables with chairs both sides
+  const men = [];
+  for (const tz of [-0.22, 0, 0.22]) {
+    box(g, 0.3, 0.008, 0.08, -0.05, y + 0.07, tz, fm.wood);
+    for (const dx of [-0.13, 0.13]) box(g, 0.01, 0.07, 0.06, -0.05 + dx, y + 0.035, tz, fm.dark);
+    for (const cz of [-1, 1]) for (const cx of [-0.15, -0.05, 0.05]) { box(g, 0.04, 0.006, 0.035, cx, y + 0.045, tz + cz * 0.065, fm.red); box(g, 0.04, 0.045, 0.006, cx, y + 0.07, tz + cz * 0.085, fm.red); }
+  }
+  if (withPeople) for (const [x, z, ry] of [[-0.15, -0.285, 0], [0.05, -0.155, Math.PI]]) {
+    const m = makeMan(fm); m.position.set(x, y + 0.05, z); m.rotation.y = ry; g.add(m); men.push(m);
+    const plate = new M(new THREE.CylinderGeometry(0.018, 0.018, 0.004, 14), fm.pale); plate.position.set(x, y + 0.077, z + (ry ? -0.045 : 0.045)); g.add(plate);
+  }
+  return men;
+}
+const screenTex = [
+  canvasTex(160, 96, (c, w, h) => {      // a pump
+    c.fillStyle = '#f6f8fb'; c.fillRect(0, 0, w, h); c.fillStyle = '#c41e28';
+    c.beginPath(); c.arc(60, 54, 24, 0, 7); c.fill(); c.fillRect(84, 42, 50, 24); c.fillStyle = '#2a2826'; c.fillRect(28, 78, 110, 8);
+    c.font = 'bold 14px Arial'; c.fillText('ARMSTRONG', 40, 20);
+  }),
+  canvasTex(160, 96, (c, w, h) => {      // a schematic
+    c.fillStyle = '#0f2a4a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#9fd3f0'; c.lineWidth = 3;
+    c.strokeRect(20, 20, 40, 30); c.strokeRect(100, 46, 40, 30);
+    c.beginPath(); c.moveTo(60, 35); c.lineTo(120, 35); c.lineTo(120, 46); c.moveTo(40, 50); c.lineTo(40, 80); c.lineTo(100, 80); c.stroke();
+    c.beginPath(); c.arc(80, 35, 7, 0, 7); c.stroke();
+  }),
+];
+function buildStage(n, mats) {
+  const grp = new THREE.Group(), fm = figMats(), ticks = [];
+  const F1 = IN_Y + ST_H, F2 = ROOF + ROOF_T, TOP3 = F2 + ST_H;      // first floor, second floor, the new roof
+  const ground = (color, tex) => { const m = box(grp, 0.98, 0.012, 0.98, 0, FLOOR0 + 0.006, 0, new MSM({ color: lin(color), roughness: 1, map: tex || null })); m.receiveShadow = true; return m; };
+  if (n === 0) {
+    // a ground level construction site: dirt, a hole being dug by a mini digger, a dumper taking the spoil away
+    ground(0x8a5f3a, canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#8a5f3a'; c.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '60,35,15' : '190,150,100'},0.25)`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); } }));
+    const hole = box(grp, 0.4, 0.004, 0.26, -0.1, FLOOR0 + 0.014, -0.12, new MSM({ color: lin(0x3a2412), roughness: 1 }));
+    for (const [w, d, x, z] of [[0.4, 0.012, -0.1, -0.25], [0.4, 0.012, -0.1, 0.01], [0.012, 0.26, -0.3, -0.12], [0.012, 0.26, 0.1, -0.12]]) box(grp, w, 0.02, d, x, FLOOR0 + 0.02, z, new MSM({ color: lin(0x5a3a1e), roughness: 1 }));
+    const mound = new M(new THREE.SphereGeometry(0.09, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new MSM({ color: lin(0x6e4a2a), roughness: 1 })); mound.scale.y = 0.6; mound.position.set(0.25, FLOOR0 + 0.012, -0.3); grp.add(mound);
+    heras(grp, fm);
+    // the mini digger
+    const dg = new THREE.Group(); dg.position.set(-0.1, FLOOR0 + 0.012, 0.12); grp.add(dg);
+    for (const x of [-0.035, 0.035]) box(dg, 0.022, 0.022, 0.1, x, 0.011, 0, fm.dark);
+    const house = new THREE.Group(); house.position.y = 0.022; dg.add(house);
+    box(house, 0.07, 0.035, 0.07, 0, 0.018, 0.005, fm.truck); box(house, 0.04, 0.045, 0.035, 0.012, 0.055, 0.01, fm.glass);
+    const driver = makeMan(fm); driver.scale.setScalar(0.5); driver.position.set(0.012, 0.03, 0.01); driver.rotation.y = Math.PI; house.add(driver);
+    const boom = new THREE.Group(); boom.position.set(-0.015, 0.03, -0.035); house.add(boom);
+    box(boom, 0.016, 0.016, 0.12, 0, 0, -0.06, fm.truck);
+    const stick = new THREE.Group(); stick.position.z = -0.12; boom.add(stick);
+    box(stick, 0.012, 0.08, 0.012, 0, -0.04, 0, fm.truck);
+    const bucket = new THREE.Group(); bucket.position.y = -0.08; stick.add(bucket);
+    box(bucket, 0.03, 0.022, 0.024, 0, -0.008, -0.008, fm.dark);
+    // the dumper
+    const dp = new THREE.Group(); grp.add(dp);
+    box(dp, 0.06, 0.025, 0.1, 0, 0.03, 0, fm.truck);
+    for (const [x, z] of [[-0.035, -0.03], [0.035, -0.03], [-0.035, 0.035], [0.035, 0.035]]) { const w = new M(new THREE.CylinderGeometry(0.018, 0.018, 0.014, 10).rotateZ(Math.PI / 2), fm.dark); w.position.set(x, 0.018, z); dp.add(w); }
+    const skipG = new THREE.Group(); skipG.position.set(0, 0.045, -0.03); dp.add(skipG);
+    box(skipG, 0.06, 0.035, 0.05, 0, 0.0175, -0.005, fm.orange);
+    const ddr = makeMan(fm); ddr.scale.setScalar(0.55); ddr.position.set(0, 0.04, 0.03); dp.add(ddr);
+    ticks.push(T => {
+      const c = T % 6;                                          // dig, lift, swing to the dumper, empty, swing back
+      house.rotation.y = c < 2 ? 0 : c < 3 ? seg(c, 2, 3) * Math.PI / 2 : c < 4 ? Math.PI / 2 : (1 - seg(c, 4, 5)) * Math.PI / 2;
+      boom.rotation.x = c < 1 ? -0.5 + seg(c, 0, 1) * 0.3 : c < 2 ? -0.2 + seg(c, 1, 2) * 0.6 : 0.4 - seg(c, 4, 5) * 0.9;
+      stick.rotation.x = c < 1 ? -0.2 + seg(c, 0, 1) * 0.8 : 0.6 - seg(c, 3, 3.6) * 0.5;
+      bucket.rotation.x = c < 1 ? seg(c, 0, 1) * 1.2 : c < 3.2 ? 1.2 : 1.2 - seg(c, 3.2, 3.6) * 1.8;
+      // the dumper waits beside the digger, then drives off to the gate and back
+      const d = T % 12, k = d < 6 ? 0 : d < 8.5 ? seg(d, 6, 8.5) : 1 - seg(d, 9.5, 12);
+      dp.position.set(-0.1 + 0.0 + lerp(-0.16, 0.25, k), FLOOR0 + 0.012, 0.3 - 0.06 * k); dp.rotation.y = Math.PI / 2;
+      skipG.rotation.x = d > 8.5 && d < 9.5 ? -Math.sin((d - 8.5) * Math.PI) * 0.9 : 0;
+    });
+    return { grp, tick: T => ticks.forEach(f => f(T)) };
+  }
+  ground(0xb9bcbd);                         // concrete
+  const fin = n === 4;
+  if (!fin) heras(grp, fm);
+  // the frame so far, and where the crane puts the next steel
+  const top = n === 1 ? F1 : n === 2 ? F2 : TOP3, floors = n === 1 ? [] : n === 2 ? [F1] : [F1, F2];
+  steelFrame(grp, fm, top, fin ? [F1, F2] : floors);
+  if (!fin) {
+    const placeY = n === 1 ? F1 : n === 2 ? F2 : TOP3;
+    const cr = towerCrane(grp, fm, TOP3 + 0.25 - FLOOR0);
+    const pick = { a: -Math.PI * 0.75, r: 0.55, y: FLOOR0 + 0.03 }, drop = { a: -Math.PI * 0.5, r: 0.36, y: placeY + 0.02 };
+    const cp = cherryPicker(grp, fm, -0.05, 0.12, placeY - FLOOR0 - 0.12);
+    ticks.push(T => {
+      const c = T % 10, up = cr.top - 0.04;
+      // hook down to the steel, lift, turn, lower into place, wait, and back for the next
+      const a = c < 2.5 ? pick.a : c < 4.5 ? lerp(pick.a, drop.a, seg(c, 2.5, 4.5)) : c < 7.5 ? drop.a : lerp(drop.a, pick.a, seg(c, 7.5, 9.5));
+      const r = c < 2.5 ? pick.r : c < 4.5 ? lerp(pick.r, drop.r, seg(c, 2.5, 4.5)) : c < 7.5 ? drop.r : lerp(drop.r, pick.r, seg(c, 7.5, 9.5));
+      const y = c < 1 ? lerp(up - 0.1, pick.y + 0.03, seg(c, 0, 1)) : c < 2.5 ? lerp(pick.y + 0.03, up - 0.1, seg(c, 1.2, 2.5)) : c < 4.5 ? up - 0.1
+        : c < 6 ? lerp(up - 0.1, drop.y + 0.03, seg(c, 4.5, 6)) : c < 7.5 ? drop.y + 0.03 : lerp(drop.y + 0.03, up - 0.1, seg(c, 7, 7.5));
+      cr.slew.rotation.y = a; cr.setHook(r, Math.max(0.02, up - y));
+      cr.load.visible = !(c > 7 && c < 9.9);
+      pose(cp.man, 'wave', T); cp.man.rotation.y = Math.PI + Math.sin(T * 0.7) * 0.3;
+    });
+  }
+  if (n >= 2 && !fin) {
+    const sk = makeSkip(grp, fm, 0.2, -0.22);
+    const thrower = makeMan(fm); thrower.position.set(0.2, FLOOR0 + 0.012, -0.06); thrower.rotation.y = Math.PI; grp.add(thrower);
+    const junk = box(grp, 0.025, 0.02, 0.025, 0, 0, 0, fm.wood);
+    ticks.push(T => {
+      const c = T % 2.4, k = seg(c, 0.6, 1.2);
+      pose(thrower, 'stand', T); thrower.userData.arms[0].rotation.x = thrower.userData.arms[1].rotation.x = -0.3 - 2.2 * (c < 0.6 ? seg(c, 0, 0.6) : 1 - k);
+      junk.visible = c < 1.6;
+      junk.position.set(0.2, FLOOR0 + 0.18 + Math.sin(k * Math.PI) * 0.08 - (c > 1.2 ? (c - 1.2) * 0.2 : 0), lerp(-0.08, -0.22, k));
+    });
+  }
+  if (n === 2) {
+    const w = benchWelder(grp, fm, -0.2, F1 + 0.03, -0.15, 0);
+    const cy = carrier(grp, fm, F1 + 0.03, [-0.25, 0.2, 0.2, 0.2]);
+    ticks.push(T => { pose(w.man, 'weld', T); w.spark.visible = Math.sin(T * 37) > -0.2; w.spark.scale.setScalar(0.6 + Math.random() * 0.8); cy.step(T); });
+  }
+  if (n === 3) {
+    canteen(grp, fm, F1 + 0.03, false);
+    const w = benchWelder(grp, fm, -0.2, F2 + 0.03, -0.15, 0);
+    const cy = carrier(grp, fm, F2 + 0.03, [-0.25, 0.22, 0.22, 0.22]);
+    ticks.push(T => { pose(w.man, 'weld', T); w.spark.visible = Math.sin(T * 37) > -0.2; w.spark.scale.setScalar(0.6 + Math.random() * 0.8); cy.step(T); });
+  }
+  if (!fin) return { grp, tick: T => ticks.forEach(f => f(T)) };
+  // finished: open ground floor full of pumps and boxes, a canteen, and a conference room under a new roof
+  for (const [x, z, r] of [[-0.25, -0.25, 0], [0.05, -0.25, 0.3], [-0.25, 0.05, -0.2], [0.25, 0.25, 0]]) { const p = smallPump(fm); p.position.set(x, FLOOR0 + 0.012, z); p.rotation.y = r; p.scale.setScalar(1.4); grp.add(p); }
+  for (const [x, z] of [[0.25, -0.05], [0.05, 0.25], [-0.25, 0.27], [0.27, 0.05]]) { const b = makePallet(fm); b.position.set(x, FLOOR0 + 0.012, z); grp.add(b); }
+  const wallM = new MSM({ color: lin(0x9ea3a1), roughness: 0.85 }), roofM = new MSM({ color: lin(0x80868a), roughness: 0.7 }), glass = fm.glass.clone();
+  const storeyWalls = (y0) => {
+    for (let i = 0; i < 4; i++) {
+      const s = new THREE.Group(); s.rotation.y = i * Math.PI / 2; grp.add(s);
+      box(s, 0.86, 0.07, 0.03, 0, y0 + 0.035, -0.43, wallM);                     // below the windows
+      box(s, 0.86, 0.05, 0.03, 0, y0 + ST_H - 0.025, -0.43, wallM);              // above
+      box(s, 0.84, ST_H - 0.12, 0.008, 0, y0 + 0.07 + (ST_H - 0.12) / 2, -0.43, glass);
+      for (const x of [-0.21, 0, 0.21]) box(s, 0.014, ST_H - 0.12, 0.02, x, y0 + 0.07 + (ST_H - 0.12) / 2, -0.43, wallM);
+    }
+  };
+  storeyWalls(F1 + 0.03); storeyWalls(F2 + 0.03);
+  box(grp, 0.9, ROOF_T, 0.9, 0, TOP3 + 0.03 + ROOF_T / 2, 0, roofM);
+  const eaters = canteen(grp, fm, F1 + 0.03, true);
+  // conference room: a half-round table, four people round it, one presenting at a big screen
+  const CY = F2 + 0.03;
+  const tbl = new M(new THREE.CylinderGeometry(0.2, 0.2, 0.01, 24, 1, false, Math.PI / 2, Math.PI), fm.wood); tbl.position.set(0, CY + 0.07, 0.05); grp.add(tbl);
+  box(grp, 0.03, 0.065, 0.03, 0, CY + 0.033, 0.12, fm.dark);
+  const sitters = [];
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 2 + (i + 0.5) / 4 * Math.PI, x = Math.sin(a) * 0.26, z = 0.05 + Math.cos(a) * 0.26;
+    box(grp, 0.045, 0.006, 0.045, x, CY + 0.045, z, fm.blue);
+    const m = makeMan(fm); m.position.set(x, CY + 0.05, z); m.rotation.y = Math.atan2(-x, -0.3 - z); grp.add(m); sitters.push(m);
+  }
+  const scr = new M(new THREE.PlaneGeometry(0.32, 0.19), new THREE.MeshBasicMaterial({ map: screenTex[0] })); scr.position.set(0, CY + 0.16, -0.405); grp.add(scr);
+  box(grp, 0.34, 0.21, 0.01, 0, CY + 0.16, -0.412, fm.dark);
+  const pres = makeMan(fm); pres.position.set(0.22, CY, -0.3); pres.rotation.y = -0.5; grp.add(pres);
+  const peek = k => { for (const m of [wallM, roofM, glass]) { m.transparent = true; m.opacity = (m === glass ? 0.75 : 1) * (1 - 0.85 * k); m.depthWrite = k < 0.5; } };
+  return { grp, peek, tick: T => {
+    eaters.forEach((m, i) => { pose(m, 'stand', T, 1); m.userData.arms[1].rotation.x = -1.3 + Math.max(0, Math.sin(T * 2.2 + i * 2)) * 0.9; });
+    sitters.forEach(m => pose(m, 'stand', T, 1));
+    pose(pres, 'wave', T * 0.4);
+    scr.material.map = screenTex[Math.floor(T / 3) % 2];
+  } };
+}
+// how many sides of a four-sided section are joined to another plant room section: that is how far it has been built
+function fourJoined(t) {
+  let n = 0;
+  for (const d of DIRS) {
+    const { row, col } = t.userData, [dr, dc] = STEP[d], r = row + dr, c = col + dc;
+    const q = r >= 0 && r < N && c >= 0 && c < N ? placed.get(grid[r][c]) : null;
+    if (q && q.plant && partsOf(q).some(g => g.includes(OPP[d]))) n++;
+  }
+  return n;
 }
 const unmirror = obj => obj.traverse(o => { if (o.userData.unmirror) o.scale.x = obj.userData.flip.scale.x; });
 
@@ -1739,6 +2204,16 @@ function buildType(type, mats, icon) {
       break;
     }
     case 'cross': pipeArm(g, 'E', mats); pipeArm(g, 'W', mats); trayHump(g, mats); break;
+    case 'mega-2bend': {                                  // both looks of each bend; the one shown follows what it joins
+      const looks = [0, Math.PI].map((a, i) => {
+        const h = new THREE.Group(); h.rotation.y = a; g.add(h);
+        const pipe = new THREE.Group(), tray = new THREE.Group(); h.add(pipe, tray);
+        pipeBend(pipe, mats); trayBend(tray, mats);
+        if (icon) (i ? pipe : tray).visible = false;          // the dice picture: one pipe bend, one ladder bend
+        return { pipe, tray };
+      });
+      g.userData.looks = looks; break;
+    }
   }
   return g;
 }
@@ -1750,7 +2225,7 @@ function makePiece(type, rot, mir) {
   const roof = null;
   obj.traverse(o => { if (o.isMesh) o.castShadow = true; });
   obj.rotation.y = -rot * Math.PI / 2;
-  obj.userData = { flip, roof, plant: !!T.plant, target: obj.rotation.y, phase: Math.random() * 6.28, drop: 0 };
+  obj.userData = { flip, roof, plant: !!T.plant, target: obj.rotation.y, phase: Math.random() * 6.28, drop: 0, looks: flip.children[0].userData.looks || null };
   unmirror(obj);
   return { obj, mats };
 }
@@ -1761,9 +2236,10 @@ const PIECE_Y = FRAME_H + 0.08 + 0.24;
 
 /* ---------- depots: 12 half-length stubs just outside the board edge ---------- */
 const depots = new Map();          // "row,col,dir" -> { kind }
+const ODD = Array.from({ length: (N - 1) / 2 }, (_, i) => 2 * i + 1);     // 1, 3, 5 (and 7 on the mega board)
 const DEPOT_SPEC = [
-  ...[[1, 'P'], [3, 'T'], [5, 'P']].flatMap(([c, k]) => [[6, c, 'N', k], [0, c, 'S', k]]),   // columns B, D, F
-  ...[[1, 'T'], [3, 'P'], [5, 'T']].flatMap(([r, k]) => [[r, 0, 'W', k], [r, 6, 'E', k]]),   // rows 2, 4, 6
+  ...ODD.map((c, i) => [c, i % 2 ? 'T' : 'P']).flatMap(([c, k]) => [[N - 1, c, 'N', k], [0, c, 'S', k]]),   // columns B, D, F (H)
+  ...ODD.map((r, i) => [r, i % 2 ? 'P' : 'T']).flatMap(([r, k]) => [[r, 0, 'W', k], [r, N - 1, 'E', k]]),   // rows 2, 4, 6 (8)
 ];
 const arrowMat = new MSM({ color: lin(LOGO_RED), roughness: 0.55 });
 const arrowGeo = (() => {                // flat arrow pointing north (–z), 0.9 long
@@ -1818,6 +2294,7 @@ const fx = { water: dotCloud(WATER_PER * WATER_MAX, 0.11, false), spark: dotClou
 function openEnds() {
   const out = [], on = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
   for (const [t, p] of placed) for (const [d, k] of Object.entries(p.conn)) {
+    if (k === '?') continue;                // a double bend that hasn't joined anything yet
     const { row, col } = t.userData, [dr, dc] = STEP[d], r = row + dr, c = col + dc;
     if (!on(r, c)) continue;                // off the board: a depot, or capped off
     const q = placed.get(grid[r][c]); if (q && q.conn[OPP[d]] === k) continue;
@@ -1957,6 +2434,7 @@ function makeSymbols() {                   // one small picture per scoring cate
   SYM.ladder = snap(pair('tray-straight'), 96);
   { const g = new THREE.Group(); g.add(new M(new THREE.BoxGeometry(1, 0.1, 1), new MSM({ color: lin(LOGO_RED), roughness: 0.6 }))); SYM.centre = snap(g, 96); }
   SYM.plant = snap(buildType('pr-diag', mats()), 96);
+  SYM.four = snap(buildType('mega-4plant', mats(), true), 96);
   {
     const g = new THREE.Group(), m = mats(); pipeArm(g, 'N', m);
     const water = new MSM({ color: lin(0x2a8cff), roughness: 0.2, transparent: true, opacity: 0.9 });
@@ -1972,13 +2450,14 @@ makeSymbols();
 
 /* ---------- CAD-style camera controller ---------- */
 const target = new THREE.Vector3(0, FRAME_H, 0);
-const sph = { theta: Math.PI / 4, phi: 0.95, r: 14.5 };
+const R0 = 14.5 * N / 7;                  // default distance: further out for the bigger board
+const sph = { theta: Math.PI / 4, phi: 0.95, r: R0 };
 const vel = { theta: 0, phi: 0 };
 const LIMITS = { rMin: 1.5, rMax: 40, phiMin: 0.001, phiMax: Math.PI / 2 - 0.02 };
 let anim = null, framed = false;
 const VIEWS = {
-  iso:   { theta: Math.PI / 4, phi: 0.95, r: 14.5 },
-  top:   { theta: 0, phi: 0.001, r: 14.5 },
+  iso:   { theta: Math.PI / 4, phi: 0.95, r: R0 },
+  top:   { theta: 0, phi: 0.001, r: R0 },
 };
 function applyCamera() {
   sph.phi = Math.min(LIMITS.phiMax, Math.max(LIMITS.phiMin, sph.phi));
@@ -2088,8 +2567,10 @@ let game = null;                   // { round, faces[6], used[6], spec[6] (round
 let roundStack = [];               // tiles placed this round, in order (undoable)
 let sel = null, pending = null, targets = new Set(), rolling = false;
 const SPEC_LIMIT = 3;
-const isPlantDie = i => game.mode === 'advanced' && i >= 4;     // advanced: dice 5 and 6 are plant room dice
-const roundsOf = () => game.rounds || 7;
+const isPlantDie = i => advRules(game.mode) && (i === 4 || i === 5);     // advanced and mega: dice 5 and 6 are plant room dice
+const isMegaDie = i => game.mode === 'mega' && i === 6;                   // mega: die 7 is the mega die
+const isOptDie = i => isPlantDie(i) || isMegaDie(i);                        // these dice are optional
+const roundsOf = () => game.rounds || ROUNDS_OF[game.mode] || 7;
 const dirSet = (list, rot, mir) => Object.keys(orient(Object.fromEntries((list || []).map(d => [d, 1])), rot, mir));
 function setBoardLook() {                      // every game is played on grass
   for (const t of tiles) {
@@ -2113,15 +2594,46 @@ function fits(tile, conn) {
   let links = 0;
   for (const d of DIRS) {
     const mine = conn[d] || null, theirs = across(tile, d);
-    if (mine && theirs) { if (mine !== theirs) return false; links++; }
+    if (mine && theirs) { if (mine !== theirs && mine !== '?' && theirs !== '?') return false; links++; }
   }
   return links > 0;                // must join a depot or a piece already placed
+}
+/* the double bend's two bends start as '?' and take the kind of the first pipe or ladder (or depot) joined to them;
+   a bend is not a transition, so it can't join a pipe at one end and a ladder at the other. Worked out afresh
+   from the board every time a piece goes on or comes off. Returns false if some bend would join both kinds. */
+function resolveWild() {
+  const wild = [...placed].filter(([, p]) => p.wild);
+  if (!wild.length) return true;
+  const kind = new Map();                                  // "coord#group" -> 'P' | 'T'
+  for (const [t, p] of wild) for (const d of Object.keys(p.conn)) p.conn[d] = '?';
+  let ok = true, changed = true;
+  while (changed) {
+    changed = false;
+    for (const [t, p] of wild) p.groups.forEach((g, i) => {
+      const k0 = `${t.userData.coord}#${i}`, seen = new Set();
+      for (const d of g) { const k = across(t, d); if (k === 'P' || k === 'T') seen.add(k); }
+      if (seen.size > 1) ok = false;
+      const k = seen.size === 1 ? [...seen][0] : null;
+      if (k && kind.get(k0) !== k) { kind.set(k0, k); for (const d of g) p.conn[d] = k; changed = true; }
+    });
+    if (!ok) break;
+  }
+  return ok;
+}
+// would this piece, put here, leave every bend with one kind? (tried for real, then taken off again)
+function wildOk(tile, type, rot, mir) {
+  const T0 = TYPES[type], conn = orient(T0.conn, rot, mir);
+  if (!T0.wild && !DIRS.some(d => conn[d] && across(tile, d) === '?')) return true;
+  placed.set(tile, { type, rot, mir, conn, wild: !!T0.wild, groups: T0.groups ? T0.groups.map(g => dirSet(g, rot, mir)) : null, sim: true });
+  const ok = resolveWild();
+  placed.delete(tile); resolveWild();
+  return ok;
 }
 const ORIENTS = [0, 1, 2, 3].flatMap(rot => [[rot, false], [rot, true]]);
 // plant room sections may go on any empty square, any way round; other pieces must join up
 function canPlace(tile, type, rot, mir) {
   if (placed.has(tile)) return false;
-  return !!TYPES[type].plant || fits(tile, orient(TYPES[type].conn, rot, mir));
+  return !!TYPES[type].plant || (fits(tile, orient(TYPES[type].conn, rot, mir)) && wildOk(tile, type, rot, mir));
 }
 function firstFit(tile, type, prefer) {
   const list = prefer ? [prefer, ...ORIENTS] : ORIENTS;
@@ -2130,7 +2642,7 @@ function firstFit(tile, type, prefer) {
 }
 const targetsFor = type => new Set(tiles.filter(t => !placed.has(t) && firstFit(t, type)));
 const noFit = i => !game.used[i] && targetsFor(game.faces[i]).size === 0;
-const roundDone = () => game.faces.every((_, i) => isPlantDie(i) || game.used[i] || noFit(i));   // plant dice are optional
+const roundDone = () => game.faces.every((_, i) => isOptDie(i) || game.used[i] || noFit(i));   // plant and mega dice are optional
 const specUsed = () => game.spec.filter(r => r != null).length;
 function specState(i) {
   if (game.spec[i] != null) return 'used';
@@ -2149,6 +2661,7 @@ function placePiece(tile, type, rot, mir, round, src, idx, drop) {
   board.add(obj);
   const { row, col } = tile.userData, wdir = d => Object.keys(orient({ [d]: 1 }, rot, mir))[0];
   for (const [d, k] of Object.entries(TYPES[type].conn)) {      // ends off the board with no depot get finished off
+    if (k === '?') continue;
     const wd = wdir(d), [dr, dc] = STEP[wd], r = row + dr, c = col + dc;
     if ((r < 0 || r >= N || c < 0 || c >= N) && !depots.has(`${row},${col},${wd}`)) blankEnd(obj.userData.flip, d, k, mats);
   }
@@ -2156,11 +2669,15 @@ function placePiece(tile, type, rot, mir, round, src, idx, drop) {
   const flanges = [];
   obj.traverse(o => { if (o.userData.flange) flanges.push({ fl: o.userData.flange, wd: wdir(o.userData.flange.dir) }); });
   placed.set(tile, { type, rot, mir, conn: orient(TYPES[type].conn, rot, mir), obj, mats, round, src, idx, flanges,
-    plant: !!TYPES[type].plant, walls: dirSet(TYPES[type].walls, rot, mir) });
+    plant: !!TYPES[type].plant, walls: dirSet(TYPES[type].walls, rot, mir),
+    wild: !!TYPES[type].wild, groups: TYPES[type].groups ? TYPES[type].groups.map(g => dirSet(g, rot, mir)) : null,
+    parts: TYPES[type].parts ? TYPES[type].parts.map(g => dirSet(g, rot, mir)) : null });
+  resolveWild();
 }
 function unplace(tile) {
   const p = placed.get(tile); if (!p) return;
   board.remove(p.obj); disposeObj(p.obj); placed.delete(tile);
+  resolveWild();
 }
 function release(tile) {                 // take a piece placed this round back off the board
   const p = placed.get(tile);
@@ -2206,12 +2723,13 @@ function save() {
 function restore() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch (_) {}
-  if (!s || !Array.isArray(s.faces) || s.faces.length !== 6 || !s.faces.every(f => TYPES[f]) ||
+  const nd = s && s.mode === 'mega' ? 7 : 6;
+  if (!s || (s.mode === 'mega') !== (N === 9) || !Array.isArray(s.faces) || s.faces.length !== nd || !s.faces.every(f => TYPES[f]) ||
       !Array.isArray(s.used) || !Array.isArray(s.spec) || s.spec.length !== 6 || !Array.isArray(s.placed) ||
       !(s.round >= 1 && s.round <= (s.rounds || 7))) return false;
-  const mode = s.mode === 'advanced' ? 'advanced' : 'standard';
+  const mode = cleanMode(s.mode);
   game = { round: s.round, faces: s.faces, used: s.used.map(Boolean), spec: s.spec.map(r => r == null ? null : +r),
-    over: !!s.over, nick: String(s.nick || '').slice(0, 16), mode, rounds: mode === 'advanced' ? 6 : 7, live: !!s.live,
+    over: !!s.over, nick: String(s.nick || '').slice(0, 16), mode, rounds: ROUNDS_OF[mode], live: !!s.live,
     started: !!s.started, saved: !!s.saved, run: s.run || null, rank: s.rank,
     timer: +s.timer === 0 ? 0 : Math.min(600, Math.max(10, +s.timer || 90)), tLeft: +s.tLeft || 0, tAt: s.tAt == null ? null : +s.tAt,
     mp: /^[A-Z2-9]{4}$/.test(s.mp) ? s.mp : null, seed: typeof s.seed === 'string' ? s.seed : null,
@@ -2234,9 +2752,9 @@ function renderDice() {
   diceEl.innerHTML = game.faces.map((f, i) => {
     const used = game.used[i], nf = !used && !game.over && !rolling && !locked() && noFit(i);
     const on = sel && sel.kind === 'die' && sel.i === i;
-    const plant = isPlantDie(i);
-    const cls = ['die', plant && 'plant', used && 'used', nf && 'nofit', on && 'sel', rolling && 'rolling'].filter(Boolean).join(' ');
-    const label = `${plant ? 'Plant room die (optional)' : 'Die ' + (i + 1)}: ${TYPES[f].name}`;
+    const plant = isPlantDie(i), mega = isMegaDie(i);
+    const cls = ['die', plant && 'plant', mega && 'mega', used && 'used', nf && 'nofit', on && 'sel', rolling && 'rolling'].filter(Boolean).join(' ');
+    const label = `${plant ? 'Plant room die (optional)' : mega ? 'Mega die (optional)' : 'Die ' + (i + 1)}: ${TYPES[f].name}`;
     return `<button class="${cls}" data-die="${i}" ${used || nf || game.over || rolling || locked() ? 'disabled' : ''} aria-pressed="${on}"
       aria-label="${label}${used ? ', placed' : nf ? ', no space to place' : ''}" title="${label}">
       <img src="${ICONS[f]}" alt=""></button>`;
@@ -2258,7 +2776,7 @@ diceEl.addEventListener('click', e => {
 specsEl.addEventListener('click', e => {
   const b = e.target.closest('[data-spec]'); if (b && !b.disabled) select('spec', +b.dataset.spec);
 });
-function diceSet() { return game.mode === 'advanced' ? [...DICE_ADV, PLANT_DIE, PLANT_DIE] : DICE; }
+function diceSet() { return game.mode === 'mega' ? [...DICE_ADV, PLANT_DIE, PLANT_DIE, MEGA_DIE] : game.mode === 'advanced' ? [...DICE_ADV, PLANT_DIE, PLANT_DIE] : DICE; }
 // the same string always gives the same numbers: multiplayer tables roll identical dice from the table's seed
 function seeded(str) {
   let h = 1779033703 ^ str.length;
@@ -2268,7 +2786,7 @@ function seeded(str) {
 function roll() {
   const rnd = game.seed ? seeded(`${game.seed}:${game.round}`) : Math.random;
   const final = diceSet().map(d => d[Math.floor(rnd() * 6)]);
-  game.used = [false, false, false, false, false, false];
+  game.used = diceSet().map(() => false);
   if (!game.mp) { game.tLeft = soloLeft() + game.timer; game.tAt = Date.now() + (reduceMotion ? 0 : 700); }   // top up the clock
   if (reduceMotion) { game.faces = final; save(); refresh(); return; }
   rolling = true; let n = 0;
@@ -2365,11 +2883,16 @@ function nextRound() {
   roll();
 }
 function newGame(nick, started, mode = 'standard', live = false, opts = {}) {
+  mode = cleanMode(mode);
+  if ((mode === 'mega') !== (N === 9)) {
+    if (started) return;                  // (ensureBoard reloads the page before a game on the other board starts)
+    mode = N === 9 ? 'mega' : mode === 'mega' ? 'advanced' : mode;    // the idle game behind the start screen fits this board
+  }
   clearPending();
   viewLayout = null; myScore = null; viewing = null; lbView = null; $('viewParts').hidden = true; $('viewBar').hidden = true; $('status').hidden = false;
   for (const t of [...placed.keys()]) unplace(t);
   game = { round: 1, faces: [], used: [], spec: [null, null, null, null, null, null], over: false,
-    nick: nick || '', mode, rounds: mode === 'advanced' ? 6 : 7, live: !!live,
+    nick: nick || '', mode, rounds: ROUNDS_OF[mode], live: !!live,
     started: !!started, saved: false, run: null, rank: undefined,
     timer: opts.timer != null ? opts.timer : 90, tLeft: 0, tAt: null, mp: opts.mp || null, seed: opts.seed || null,
     readyRound: 0, removed: false, mpLeft: false };
@@ -2428,10 +2951,10 @@ function refresh() {
     : `That way round it doesn't join up. Rotate or mirror it.`;
   else if (sel) msg = plantSel ? `Place the ${what()} on any empty square.` : `Place the ${what()} on a green square.`;
   else if (done) {
-    const left = game.faces.filter((_, i) => !isPlantDie(i) && !game.used[i]).length;
-    const plantLeft = game.faces.some((_, i) => isPlantDie(i) && !game.used[i] && !noFit(i));
+    const left = game.faces.filter((_, i) => !isOptDie(i) && !game.used[i]).length;
+    const plantLeft = game.faces.some((_, i) => isOptDie(i) && !game.used[i] && !noFit(i));
     msg = `Round ${game.round} complete` + (left ? `: ${left} ${left > 1 ? 'dice have' : 'die has'} nowhere to go.` : '.') +
-      (plantLeft ? ' Plant room dice are optional.' : '') + (game.mp ? ' Press Ready when you are happy.' : '');
+      (plantLeft ? (game.mode === 'mega' ? ' Plant room and mega dice are optional.' : ' Plant room dice are optional.') : '') + (game.mp ? ' Press Ready when you are happy.' : '');
   } else msg = placed.size ? 'Pick a die or a special piece. Join it to a depot or your network.' : 'Pick a die. Your first piece must start at a depot.';
   $('msg').textContent = msg;
   placeEl.classList.toggle('show', !!pending);
@@ -2445,9 +2968,9 @@ function refresh() {
 /* ---------- scoring ----------
    A piece's connections fall into groups that are joined inside it: the cross keeps its pipe (E–W)
    and its tray (N–S) apart; every other piece, transitions included, is one group. */
-const DEPOT_POINTS = [0, 0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 45];
+const DEPOT_POINTS = [0, 0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 45, 50, 55, 60, 65];
 function groupsOf(p) {
-  const canon = p.type === 'cross' ? [['N', 'S'], ['E', 'W']] : [Object.keys(TYPES[p.type].conn)];
+  const canon = p.type === 'cross' ? [['N', 'S'], ['E', 'W']] : TYPES[p.type].groups || [Object.keys(TYPES[p.type].conn)];
   return canon.map(g => Object.keys(orient(Object.fromEntries(g.map(d => [d, 1])), p.rot, p.mir)));
 }
 // the neighbouring piece joined to edge `d` of tile t, if the connection really meets a matching one
@@ -2457,32 +2980,53 @@ function joined(t, d) {
   const q = placed.get(grid[r][c]);
   return q && q.conn[OPP[d]] === p.conn[d] ? grid[r][c] : null;
 }
-// plant rooms: plant room sections joined through edges where neither side has a wall
+// plant rooms: plant room sections joined through edges where neither side has a wall. A section is one room part,
+// open on its unwalled sides; the mega game's two-sided section is two parts, one each side of its road.
+const partsOf = p => p.parts || [DIRS.filter(d => !p.walls.includes(d))];
 function plantRooms() {
-  const roomOf = new Map(), rooms = [];
+  const roomOf = new Map(), rooms = [], partRoom = new Map(), key = (t, i) => t.userData.coord + '#' + i;
   for (const [t, p] of placed) {
-    if (!p.plant || roomOf.has(t)) continue;
-    const room = [], stack = [t]; roomOf.set(t, rooms.length);
-    while (stack.length) {
-      const u = stack.pop(), pu = placed.get(u); room.push(u);
-      for (const d of DIRS) {
-        if (pu.walls.includes(d)) continue;
-        const { row, col } = u.userData, [dr, dc] = STEP[d], r = row + dr, c = col + dc;
-        if (r < 0 || r >= N || c < 0 || c >= N) continue;
-        const v = grid[r][c], pv = placed.get(v);
-        if (pv && pv.plant && !pv.walls.includes(OPP[d]) && !roomOf.has(v)) { roomOf.set(v, rooms.length); stack.push(v); }
+    if (!p.plant) continue;
+    partsOf(p).forEach((_, i0) => {
+      if (partRoom.has(key(t, i0))) return;
+      const room = [], stack = [[t, i0]]; partRoom.set(key(t, i0), rooms.length);
+      while (stack.length) {
+        const [u, iu] = stack.pop(), pu = placed.get(u); room.push([u, iu]);
+        if (!roomOf.has(u)) roomOf.set(u, rooms.length);
+        for (const d of partsOf(pu)[iu]) {
+          const { row, col } = u.userData, [dr, dc] = STEP[d], r = row + dr, c = col + dc;
+          if (r < 0 || r >= N || c < 0 || c >= N) continue;
+          const v = grid[r][c], pv = placed.get(v);
+          if (!pv || !pv.plant) continue;
+          const iv = partsOf(pv).findIndex(g => g.includes(OPP[d]));
+          if (iv >= 0 && !partRoom.has(key(v, iv))) { partRoom.set(key(v, iv), rooms.length); stack.push([v, iv]); }
+        }
       }
-    }
-    rooms.push(room);
+      rooms.push(room);
+    });
   }
   return { roomOf, rooms };
+}
+// mega: a four-sided section scores 1 for each side joined to another plant room section, and loses 2 for each side that isn't
+function fourSided() {
+  let pts = 0, n = 0;
+  for (const [t, p] of placed) {
+    if (p.type !== 'mega-4plant') continue;
+    n++;
+    for (const d of DIRS) {
+      const { row, col } = t.userData, [dr, dc] = STEP[d], r = row + dr, c = col + dc;
+      const q = r >= 0 && r < N && c >= 0 && c < N ? placed.get(grid[r][c]) : null;
+      pts += q && q.plant && partsOf(q).some(g => g.includes(OPP[d])) ? 1 : -2;
+    }
+  }
+  return { pts, n };
 }
 function score() {
   if (viewLayout && myScore) return myScore;   // another player's board is on show: keep counting your own
   return scoreNow();
 }
 let myScore = null;
-function scoreNow() {
+function scoreNow(mode = game ? game.mode : 'standard') {
   const { roomOf, rooms } = plantRooms();
   // a whole plant room acts as one transition: everything connected to it is one section
   const nodeOf = (t, d) => placed.get(t).plant ? `room ${roomOf.get(t)}`
@@ -2541,9 +3085,12 @@ function scoreNow() {
   }
   const pipe = longest('P'), tray = longest('T');
   const centre = tiles.filter(t => isLogo(t.userData.row, t.userData.col) && placed.has(t)).length;
-  const plant = rooms.length ? Math.min(...rooms.map(r => r.length)) : 0;     // only the smallest plant room scores
-  return { sections, lone, depotPts, pipe, tray, centre, plant, rooms: rooms.length, open,
-    total: depotPts + pipe + tray + centre + plant - open };
+  const sizes = rooms.map(r => r.length).sort((a, b) => a - b);
+  // advanced: only the smallest plant room scores, 1 a section. Mega: the smallest 2 a section, the next smallest 1 a section
+  const plant = mode === 'mega' ? 2 * (sizes[0] || 0) + (sizes[1] || 0) : sizes[0] || 0;
+  const fs = mode === 'mega' ? fourSided() : { pts: 0, n: 0 };
+  return { sections, lone, depotPts, pipe, tray, centre, plant, sizes, rooms: rooms.length, open, four: fs.pts, fourN: fs.n,
+    total: depotPts + pipe + tray + centre + plant + fs.pts - open };
 }
 function showSummary() {
   const s = score();
@@ -2556,6 +3103,9 @@ function showSummary() {
     ['Longest ladder', plural(s.tray, 'piece'), s.tray, 'ladder'],
     ['Centre squares filled', `${s.centre} of 9`, s.centre, 'centre'],
     ...(game.mode === 'advanced' ? [['Smallest plant room', s.rooms ? `${plural(s.plant, 'section')}, of ${plural(s.rooms, 'room')}` : 'no plant rooms', s.plant, 'plant']] : []),
+    ...(game.mode === 'mega' ? [
+      ['Two smallest plant rooms', s.rooms ? `${plural(s.sizes[0], 'section')} × 2${s.rooms > 1 ? ` + ${plural(s.sizes[1], 'section')}` : ''}, of ${plural(s.rooms, 'room')}` : 'no plant rooms', s.plant, 'plant'],
+      ['Four-sided plant rooms', s.fourN ? `${plural(s.fourN, 'section')}: +1 a side joined, –2 a side not` : 'none placed', s.four, 'four']] : []),
     ['Open ends', `${s.open} unconnected`, -s.open, 'open'],
   ];
   const line = ([k, note, v, sym]) => `<dt class="hs"><img class="sym" src="${SYM[sym]}" alt=""><span>${k}<small>${note}</small></span></dt><dd class="${v < 0 ? 'neg' : ''}">${v > 0 ? '+' : v < 0 ? '–' : ''}${Math.abs(v)}</dd>`;
@@ -2592,7 +3142,8 @@ function renderLive() {
   const s = score(), sign = v => (v < 0 ? '–' : v > 0 ? '+' : '') + Math.abs(v);
   $('liveScore').textContent = (s.total < 0 ? '–' : '') + Math.abs(s.total);
   const rows = [['Connected depots', s.depotPts], ['Longest pipe', s.pipe], ['Longest ladder', s.tray], ['Centre squares', s.centre],
-    ...(game.mode === 'advanced' ? [['Smallest plant room', s.plant]] : []), ['Open ends', -s.open]];
+    ...(game.mode === 'advanced' ? [['Smallest plant room', s.plant]] : []),
+    ...(game.mode === 'mega' ? [['Plant rooms', s.plant], ['Four-sided', s.four]] : []), ['Open ends', -s.open]];
   $('liveDetail').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${sign(v)}</dd>`).join('');
 }
 
@@ -2613,12 +3164,12 @@ function getDb() {
   return dbConn;
 }
 const cleanRun = r => r && typeof r.nick === 'string' && Number.isFinite(r.score) && typeof r.date === 'string'
-  ? { nick: r.nick.slice(0, 16), score: Math.round(r.score), date: r.date.slice(0, 10), mode: r.mode === 'advanced' ? 'advanced' : 'standard', at: +r.at || 0,
+  ? { nick: r.nick.slice(0, 16), score: Math.round(r.score), date: r.date.slice(0, 10), mode: cleanMode(r.mode), at: +r.at || 0,
       ...(Array.isArray(r.board) && r.board.length <= 49 ? { board: r.board.filter(e => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string') } : {}),
       ...(r.b ? { b: 1 } : {}) }
   : null;
 const top20 = runs => runs.sort((a, b) => b.score - a.score || a.at - b.at).slice(0, 20);
-const keepTop = runs => ['standard', 'advanced'].flatMap(m => top20(runs.filter(r => r.mode === m)));   // best 20 of each game
+const keepTop = runs => MODES.flatMap(m => top20(runs.filter(r => r.mode === m)));   // best 20 of each game
 function localRuns() {
   try { return (JSON.parse(localStorage.getItem(LB_LOCAL)) || []).map(cleanRun).filter(Boolean); } catch (_) { return []; }
 }
@@ -2687,7 +3238,7 @@ async function showBoard(mode) {
   if (req !== lbReq) return;                              // a newer tab click is on its way
   const shared = all.shared, runs = top20(all.runs.filter(r => r.mode === lbMode));
   lbRuns = runs;
-  const mine = game && game.run, label = lbMode === 'advanced' ? 'advanced' : 'standard';
+  const mine = game && game.run, label = cleanMode(lbMode);
   $('lbNote').textContent = shared ? `The 20 highest ${label} scores from everyone who plays this game.` : `The 20 highest ${label} scores played on this device.`;
   $('lbBody').innerHTML = runs.length ? runs.map((r, i) =>
     `<tr class="${mine && r.at === mine.at && r.nick === mine.nick ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nick">${esc(r.nick)}</td>
@@ -2747,7 +3298,7 @@ function mpView() {
   const roster = (meta.roster || []).map(id => byId[id]).filter(Boolean);
   const gone = p => removed[p.id] || p.left || null;                 // { at, round }
   const activeIn = (p, r) => { const g = gone(p); return !g || g.round >= r; };
-  const rounds = meta.mode === 'advanced' ? 6 : 7, start = [0, meta.startedAt + GRACE];
+  const rounds = ROUNDS_OF[cleanMode(meta.mode)], start = [0, meta.startedAt + GRACE];
   let R = 1, finished = false;
   for (let r = 1; r <= rounds; r++) {
     R = r;
@@ -2895,7 +3446,7 @@ function renderPlayers() {
     b.textContent = voted ? 'Waiting for the others to agree' : `${why} (${outs.map(x => x.name).join(', ')})`;
   }
 }
-const myParts = (s = score()) => ({ depots: s.depotPts, pipe: s.pipe, tray: s.tray, centre: s.centre, plant: s.plant, open: s.open });
+const myParts = (s = score()) => ({ depots: s.depotPts, pipe: s.pipe, tray: s.tray, centre: s.centre, plant: s.plant, open: s.open, four: s.four || 0 });
 function renderResults() {
   const el = $('mpResults');
   el.hidden = !(game && game.mp && tbl);
@@ -2920,7 +3471,7 @@ function renderResults() {
     const mine = game.over && !game.removed ? myParts() : null;
     const parts = rows.map(({ p }) => p.id === myPid ? mine : p.parts || null);
     const cats = [['depot', 'depots', 'depots'], ['pipe', 'pipe', 'pipe'], ['ladder', 'tray', 'ladder'], ['centre', 'centre', 'centre'],
-      ...(v.meta.mode === 'advanced' ? [['plant', 'plant', 'plant room']] : []), ['open', 'open', 'open ends']];
+      ...(advRules(v.meta.mode) ? [['plant', 'plant', 'plant room']] : []), ...(v.meta.mode === 'mega' ? [['four', 'four', 'four-sided']] : []), ['open', 'open', 'open ends']];
     const cell = (i, k) => { const q = parts[i]; if (!q) return '<td class="na">·</td>'; const n = k === 'open' ? -q[k] : q[k]; return `<td class="${n < 0 ? 'neg' : ''}">${num(n)}</td>`; };
     el.innerHTML = `<h3>Table ${v.meta.id}: final scores</h3><table class="mpt"><thead><tr><th></th>` +
       rows.map(({ p, g }, i) => `<th class="${p.id === myPid ? 'me' : ''}" scope="col"><span class="pos">${rows[i].pos}</span>${esc(p.name)}${p.id === myPid ? '<small>(you)</small>' : g ? `<small>(${v.removed[p.id] ? 'skipped' : 'left'})</small>` : ''}</th>`).join('') +
@@ -2972,6 +3523,7 @@ function showBoardOf(pid) {
   refresh(); renderPlayers();
 }
 async function showLbBoard(r) {          // a finished board from the leaderboard
+  if (!ensureBoard(r.mode, { act: 'lb', r: { nick: r.nick, score: r.score, mode: r.mode, at: r.at, date: r.date } })) return;
   let board = r.board;
   if (!board) {
     try { board = (await api(`lb/${r.mode}/${r.at}?n=${encodeURIComponent(r.nick)}`)).board; }
@@ -2982,9 +3534,9 @@ async function showLbBoard(r) {          // a finished board from the leaderboar
   viewing = null; lbView = { open, mode: lbMode };
   for (const id of ['lbScreen', ...open]) closeScreen(id);
   $('viewWho').textContent = `${r.nick}'s board · ${r.score < 0 ? '–' : ''}${Math.abs(r.score)}`;
-  const q = scoreNow(), sg = n => (n < 0 ? '–' : n > 0 ? '+' : '') + Math.abs(n);    // how the points were scored
+  const q = scoreNow(cleanMode(r.mode)), sg = n => (n < 0 ? '–' : n > 0 ? '+' : '') + Math.abs(n);    // how the points were scored
   $('viewParts').innerHTML = [['depot', 'depots', q.depotPts], ['pipe', 'pipe', q.pipe], ['ladder', 'ladder', q.tray], ['centre', 'centre', q.centre],
-    ...(r.mode === 'advanced' ? [['plant', 'plant room', q.plant]] : []), ['open', 'open ends', -q.open]]
+    ...(advRules(r.mode) ? [['plant', 'plant room', q.plant]] : []), ...(r.mode === 'mega' ? [['four', 'four-sided', q.four]] : []), ['open', 'open ends', -q.open]]
     .map(([k, label, n]) => `<span class="vp${n < 0 ? ' neg' : ''}" title="${label}"><img src="${SYM[k]}" alt="${label}"><b>${sg(n)}</b><small>${label}</small></span>`).join('');
   $('viewParts').hidden = false;
   $('viewMine').textContent = 'back';
@@ -3015,6 +3567,7 @@ $('skipBtn').addEventListener('click', () => {
 });
 
 function startTable(meta) {              // the host pressed Start: everyone at the table begins
+  if (!ensureBoard(meta.mode, { act: 'table', meta })) return;
   stopPoll(); stopList();
   ['start', 'hostScreen', 'joinScreen'].forEach(closeScreen);
   tbl = null; asked.clear(); leftSeen.clear(); leftNote.length = 0; leftReady = false; loneOk = false;
@@ -3058,7 +3611,7 @@ async function openHost() {
   } catch (e) { $('hostInfo').textContent = ''; $('hostErr').textContent = `Couldn't open a table: ${e.message}`; }
 }
 function describe(t) {
-  return `${t.mode === 'advanced' ? 'Advanced' : 'Standard'} · live scoring ${t.live ? 'on' : 'off'} · ${t.timer ? t.timer + ' s a round' : 'no timer'}`;
+  return `${MODE_NAME[cleanMode(t.mode)]} · live scoring ${t.live ? 'on' : 'off'} · ${t.timer ? t.timer + ' s a round' : 'no timer'}`;
 }
 $('maxIn').addEventListener('change', () => { if (hostTid) api(`t/${hostTid}/settings`, { pid: myPid, max: +$('maxIn').value }).catch(() => {}); });
 $('hostStart').addEventListener('click', async () => {
@@ -3111,6 +3664,8 @@ $('tableList').addEventListener('click', e => {
 });
 $('jdReady').addEventListener('click', async () => {
   if (!joinPick) return;
+  const tm = tablesSeen.find(x => x.id === joinPick);
+  if (tm && !ensureBoard(tm.mode, { act: 'join', tid: joinPick, t: tm })) return;
   $('jdReady').disabled = true; $('joinErr').textContent = '';
   try {
     await api(`t/${joinPick}/join`, { pid: myPid, name: nickNow() });
@@ -3156,7 +3711,7 @@ function fillRules() {                    // pictures for the rules, made the fi
   for (const img of document.querySelectorAll('#rulesScreen img[data-sym]')) img.src = SYM[img.dataset.sym];
   for (const img of document.querySelectorAll('#rulesScreen img[data-ex]')) img.src = EXAMPLES[img.dataset.ex];
   const gals = { dice: ['pipe-straight', 'pipe-bend', 'pipe-tee', 'tray-straight', 'tray-bend', 'tray-tee', 'trans-straight', 'trans-angle', 'cross'],
-    spec: SPECIALS, plant: PLANT_DIE, fill: ['pr-roof'] };
+    spec: SPECIALS, plant: PLANT_DIE, fill: ['pr-roof'], mega: ['mega-2plant', 'mega-2bend', 'mega-4plant'] };
   const todo = [];
   for (const el of document.querySelectorAll('#rulesScreen [data-gal]')) {
     el.innerHTML = gals[el.dataset.gal].map(t => {
@@ -3197,14 +3752,16 @@ try { $('nick').value = localStorage.getItem(NICK_KEY) || ''; } catch (_) {}
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 $('nick').addEventListener('keydown', e => { if (e.key === 'Enter') $('soloBtn').click(); });
 let pickMode = 'standard', pickLive = false;
-try { pickMode = localStorage.getItem('board7x7-mode') === 'advanced' ? 'advanced' : 'standard'; pickLive = localStorage.getItem('board7x7-live') === '1'; } catch (_) {}
+try { pickMode = cleanMode(localStorage.getItem('board7x7-mode')); pickLive = localStorage.getItem('board7x7-live') === '1'; } catch (_) {}
 function showPicks() {
   $('modeStd').setAttribute('aria-pressed', pickMode === 'standard'); $('modeAdv').setAttribute('aria-pressed', pickMode === 'advanced');
+  $('modeMega').setAttribute('aria-pressed', pickMode === 'mega');
   $('liveSw').setAttribute('aria-checked', pickLive); $('liveState').textContent = pickLive ? 'On' : 'Off';
 }
 showPicks();
 $('modeStd').addEventListener('click', () => { pickMode = 'standard'; showPicks(); });
 $('modeAdv').addEventListener('click', () => { pickMode = 'advanced'; showPicks(); });
+$('modeMega').addEventListener('click', () => { pickMode = 'mega'; showPicks(); });
 $('liveSw').addEventListener('click', () => { pickLive = !pickLive; showPicks(); });
 let timerOn = true;
 try { const t = +localStorage.getItem('board7x7-timer'); if (t) $('timerIn').value = t; timerOn = localStorage.getItem('board7x7-timeron') !== '0'; } catch (_) {}
@@ -3228,13 +3785,23 @@ function readyToGo() {                   // check the nickname, remember the cho
   } catch (_) {}
   return true;
 }
+// a game on the other size of board: reload the page with that board, then carry on with `then`
+function ensureBoard(mode, then) {
+  const want = mode === 'mega' ? 9 : 7;
+  if (want === N) return true;
+  try { sessionStorage.setItem('pl-n', want); sessionStorage.setItem('pl-then', JSON.stringify(then || {})); } catch (_) {}
+  $('loading') ? 0 : document.body.insertAdjacentHTML('beforeend', '<div id="loading" style="z-index:20;background:var(--paper)">Setting up the board…</div>');
+  location.reload();
+  return false;
+}
 $('soloBtn').addEventListener('click', () => {
   if (!readyToGo()) return;
+  if (!ensureBoard(pickMode, { act: 'solo' })) return;
   closeScreen('start');
   newGame(nickNow(), true, pickMode, pickLive, { timer: pickTimer() });
   flyTo(VIEWS.iso);
 });
-$('hostBtn').addEventListener('click', () => { if (readyToGo()) openHost(); });
+$('hostBtn').addEventListener('click', () => { if (readyToGo() && ensureBoard(pickMode, { act: 'host' })) openHost(); });
 $('joinBtn').addEventListener('click', () => { if (readyToGo()) openJoin(); });
 netOk().then(ok => { $('hostBtn').disabled = $('joinBtn').disabled = !ok; $('mpNote').hidden = ok; });
 $('help').addEventListener('click', () => openScreen('rulesScreen'));
@@ -3326,7 +3893,7 @@ function resize() {
   camera.updateProjectionMatrix();
   // back the default views off far enough that the board and depots fit the width too
   const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-  const fit = Math.max(w > h && h < 520 ? 12 : 14.5, 4.9 / halfH);   // a phone on its side: the dice are at the sides, so come closer
+  const fit = Math.max((w > h && h < 520 ? 12 : 14.5) * N / 7, (HALF + 1.4) / halfH);   // a phone on its side: the dice are at the sides, so come closer
   VIEWS.iso.r = VIEWS.top.r = fit;
   if (!framed) { sph.r = fit; framed = true; }
 }
@@ -3335,6 +3902,17 @@ const ro = new ResizeObserver(resize); ro.observe(stage); resize();
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const proj = new THREE.Vector3();
 let prev = performance.now();
+// the double bend: each bend shows the kind it has become; one still waiting changes back and forth between the two
+function wildLooks(obj, kinds, now) {
+  obj.userData.looks.forEach((L, i) => {
+    const k = kinds[i];
+    if (k === 'P' || k === 'T') { L.pipe.visible = k === 'P'; L.tray.visible = k === 'T'; L.pipe.scale.setScalar(1); L.tray.scale.setScalar(1); return; }
+    const ph = (now / 1400 + i * 0.5) % 1, pipeOn = ph < 0.5, f = Math.abs(Math.sin(ph * Math.PI * 2));   // shrink, swap, grow
+    L.pipe.visible = pipeOn; L.tray.visible = !pipeOn;
+    const sc = reduceMotion ? 1 : 0.35 + 0.65 * Math.min(1, f * 1.6);
+    L.pipe.scale.set(1, sc, 1); L.tray.scale.set(1, sc, 1);
+  });
+}
 function animatePiece(obj, now) {
   const u = obj.userData;
   u.drop *= 0.86;
@@ -3385,10 +3963,18 @@ function frameLoop(now) {
   }
   if (!anim && !mode && !reduceMotion && $('start').classList.contains('show')) sph.theta += dt * 0.00012;
   applyCamera();
-  for (const p of placed.values()) animatePiece(p.obj, now);
+  for (const [t, p] of placed) {
+    animatePiece(p.obj, now);
+    if (p.wild) wildLooks(p.obj, p.groups.map(g => p.conn[g[0]]), now);
+    else if (p.type === 'mega-4plant') { const u = builtOf(p); if (u.setStage) u.setStage(fourJoined(t)); }   // built up as plant rooms join it
+  }
   stepFx(dt / 1000); stepScenes(dt / 1000);
   if (pending) {
     animatePiece(pending.obj, now);
+    if (pending.obj.userData.looks) wildLooks(pending.obj, TYPES[pending.type].groups.map(g0 => {       // what it would join, there
+      const g = dirSet(g0, pending.rot, pending.mir), ks = new Set(g.map(d => across(pending.tile, d)).filter(k => k === 'P' || k === 'T'));
+      return ks.size === 1 ? [...ks][0] : '?';
+    }), now);
     // keep the placement controls just below the piece on screen
     proj.set(pending.tile.position.x, PIECE_Y, pending.tile.position.z).applyMatrix4(board.matrixWorld).project(camera);
     const w = innerWidth, h = innerHeight, pw = placeEl.offsetWidth, ph = placeEl.offsetHeight;
@@ -3402,10 +3988,25 @@ function frameLoop(now) {
   requestAnimationFrame(frameLoop);
 }
 
+if (/[?&]debug\b/.test(location.search)) window.__pl = { placed, tileByCoord, canPlace, resolveWild, plantRooms, get game() { return game; }, N };   // for tests
 /* ---------- start ---------- */
 if (restore()) refresh(); else newGame('', false, pickMode);
 if (game.mp && game.started && !game.mpLeft) poll(game.mp, onGameData, 2000);   // pick a table game back up after a reload
 showStart();
+{                                         // just reloaded for the other size of board: carry on where we were
+  let then = null;
+  try { then = JSON.parse(sessionStorage.getItem('pl-then')); sessionStorage.removeItem('pl-then'); sessionStorage.removeItem('pl-n'); } catch (_) {}
+  if (then) closeScreen('picker');        // the picker was passed already, before the reload
+  if (then && then.act === 'solo') $('soloBtn').click();
+  else if (then && then.act === 'host') { if (readyToGo()) openHost(); }
+  else if (then && then.act === 'join') {
+    openJoin(); joinPick = then.tid; seated = false;
+    if (then.t && !tablesSeen.some(x => x.id === then.tid)) tablesSeen.push(then.t);
+    $('joinList').hidden = true; $('joinDetail').hidden = false; showPick(); $('jdReady').click();
+  }
+  else if (then && then.act === 'table') startTable(then.meta);
+  else if (then && then.act === 'lb') { lbMode = cleanMode(then.r.mode); showLbBoard(then.r); }
+}
 requestAnimationFrame(frameLoop);
 }
 }
