@@ -11,8 +11,9 @@ to tune by playing.
 (in their own colour) out to customers around the edge. Each round, every player in turn chooses a **job role**
 (pipe fitter, engineer, contract manager, quality inspector, accountant); everyone performs that role, and the
 player who chose it gets a bonus. When every player has chosen, every network runs for one shift: customers pay
-credits for their flow, pumps burn energy, and a pump run far from its best flow loses damage tokens. **How the
-game ends is still to be decided** (for now: last player standing, or the most credits after 60 rounds).
+credits for their flow, pumps burn energy, and a pump run far from its best flow loses damage tokens. The game
+ends after **15 rounds** (or when only one player is left in); leftover energy, the longest route and two bonuses
+are turned into credits, and the most credits wins.
 
 ---
 
@@ -22,14 +23,20 @@ game ends is still to be decided** (for now: last player standing, or the most c
 
   | Players | Board | Customers |
   |---|---|---|
-  | 2 | 9 × 9 | 5 |
-  | 3 | 11 × 11 | 7 |
-  | 4 | 13 × 13 | 9 |
+  | 2 | 7 × 7 | 5 |
+  | 3 | 9 × 9 | 7 |
+  | 4 | 11 × 11 | 9 |
 
 - Customers start in small groups (one space apart inside a group), with the groups spread round the edge, so
   there is room for every pump.
-- **Finishing: to be decided.** The credit target has been removed. For now the game ends when only one player
-  is left in (they win), or after 60 rounds as a safety stop (the most credits wins).
+- **The end:** the game ends after **15 rounds** (the header shows "round n/15"), or earlier when only one player
+  is left in (they win). After round 15, for each player still in:
+  - leftover **energy** becomes credits, 1 per energy, rounded down to one decimal place;
+  - their **longest route**, the most squares in a row through their own pipes, scores **1 credit per square**;
+  - the longest route of all gets a **bonus of 10 credits**;
+  - the most **patents** left unspent gets a **bonus of 10 credits** (patents are worth nothing else);
+  - a bonus is shared equally on a tie.
+  The most credits wins (a tie shares the win). The result shows the breakdown.
 - **Pumps start off.** The first time a player's pipes reach a customer, their pump is started for them and
   they are told: "you have made your first connection so your pump has been started".
 - Each player chooses a spot on the edge for their pump. There must be **at least three spaces** round the
@@ -151,6 +158,10 @@ Techs are shown as pictures with their price underneath. Everyone buys at the sa
 - **Bend on a bend:** a bend placed on the bend at the end of your pipe makes a tee, so the pipe can carry on in
   a straight line. The new side can be either of the bend's two free sides: tap it again to switch. (A bend
   always adds exactly one side, so it can't make a cross.)
+- **Valves on a customer connection:** a valve can also go where your pipe crosses the edge of the board into a
+  customer: tap just off the edge, by the customer. Tapping there later opens that valve's slider.
+- **No valve taps while placing pipes:** while you are placing pieces from the pipe dice, a tap that doesn't
+  place or turn a piece does nothing (it no longer opens the valves tab by accident).
 - **Double dice:** the first piece can be turned by tapping it, like any other piece (this takes the second
   piece back off, to be placed again).
 - **Valves and plugs sit on joins**, not in the middle of a piece: the join between two of your pipes, between a
@@ -187,7 +198,7 @@ of its head needed (its static part) it takes nothing.
   you supply the most.
 - Two players on one customer are paid in proportion to their share.
 - Rates are shown red / amber / green (worst to best) in the contracts table.
-- **Duration:** every contract (including those at the start) lasts **8 to 14 rounds**.
+- **Duration:** every contract (including those at the start) lasts **3 to 7 rounds**.
 - **When a contract ends:** the customer closes. If there are more sites than at the start, it closes for good. In the three squares in front of the old site (the square in
   front and one either side along the edge) small pipes are destroyed with their valves, and large pipes are
   knocked down to small (keeping their valves). This can cut networks. Otherwise the customer reopens anywhere else on the
@@ -237,6 +248,10 @@ Pumps are upgraded in order; you can't skip one.
 - **Middle:** the board, then the action panel (dice, role options, start over, Done).
 - **Bottom tabs:** pump curve (pump on/off, speed, motors and the chart), valves (sliders), market,
   contracts, players (with who has finished their go), roles. Tapping the open tab closes it, so none need be open.
+- **Contracts tab:** the customers you supply come first, with a total row (l/s they need, l/s you deliver and
+  what they pay), then the other customers.
+- **Engineer:** the market opens on its own when your engineer go starts (buying a valve or large pipes closes it
+  so you can tap the board).
 - Tapping your pump on the board opens tab 1; tapping one of your valves opens tab 2 on that valve.
 - **Roles:** when you choose, the role tiles hover over the game, stacked vertically. Tap outside them to look at
   the board; the roles tab brings them back (and shows who took what during the round).
@@ -293,6 +308,6 @@ Live on the same site as Pipes & Ladders (**board-game-7x7.netlify.app**), at `/
 
 1. Open ends now take a lot of flow (a small pump spills most of its water through one open end). Is that the
    intended strength?
-2. How should the game end? (The credit target was removed.)
+2. End of game: are 1 credit per route square and 10-credit bonuses for longest route and most patents right?
 3. Are 3 credits on the unused role, 15 repair, and 8/10 for the accountant about right?
 4. Large pipes are now an engineer tech (2 for 10 credits): keep them there?

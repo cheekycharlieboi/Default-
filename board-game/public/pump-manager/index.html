@@ -204,8 +204,9 @@ details summary{cursor:pointer}
     <p><b>pipe fitter</b>: the four pipe dice are rolled; everyone places up to three (bonus: all four). <b>engineer</b>: buy one tech from the market or produce a patent (bonus: a patent, then a tech). each purchase drops that tech's price by 20%. <b>contract manager</b>: 2 influence (bonus 3) to renew a contract (+2 rounds, 1), negotiate (+10% rate, 1), win a new contract at a random spot (2) or at your spot (3). <b>quality inspector</b> (3+ players): repair 15 damage tokens and plug one open pipe end (bonus: a second plug). <b>accountant</b> (4 players): +8 credits (bonus +10).</p>
     <p>pumps go up one step at a time: small end suction, then with an inverter (15 credits), the 4300 (60 credits and 2 patents), the tango (120 credits and 3 patents). the pump manager needs 30 credits and 1 patent. a new pump resets your damage tokens to 100.</p>
     <p>you can change your pump, top-up and valves at any time; the credits, energy and damage changes happen at the end of the round. customers pay <span class="coin">A</span> per l/s up to their contract, plus a bonus for full supply. your pump burns <span class="cube"></span> energy. with 3 or 4 players an open pipe end on the board spills like a site needing 10 l/s at 50 kPa that pays nothing: plug it or close a valve upstream. in a 2 player game open ends don't spill.</p>
-    <p>running your pump far from its best flow loses <span class="tok"></span> damage tokens; at 0 you are out, and so you are if you go bankrupt. the last player standing wins. (how else the game ends is still to be decided.)</p>
-    <p>pipes join your own network, no loops. stacking a pipe on your own pipe makes a tee or a cross: a bend on the bend at the end of your pipe makes a tee, so the pipe can carry straight on; tap it again to point the tee the other way. valves and plugs go on the join between two pipes (or on an open end): on a tee you choose which side. the second pipe of a double straight or double bend joins on to the first. two players may cross at right angles; side by side only in the square in front of a customer. contracts last 8 to 14 rounds, then the site moves and the pipes in the three squares in front of it are knocked out.</p>
+    <p>running your pump far from its best flow loses <span class="tok"></span> damage tokens; at 0 you are out, and so you are if you go bankrupt. the last player standing wins.</p>
+    <p><b>the end:</b> the game ends after 15 rounds. remaining energy turns into credits (1 per energy, to one decimal place); your longest route (the most squares in a row through your own pipes) scores 1 credit per square; the longest route of all scores a bonus of 10 credits, and the most patents left unspent a bonus of 10 credits (shared on a tie). patents are worth nothing else. most credits wins.</p>
+    <p>pipes join your own network, no loops. stacking a pipe on your own pipe makes a tee or a cross: a bend on the bend at the end of your pipe makes a tee, so the pipe can carry straight on; tap it again to point the tee the other way. valves and plugs go on the join between two pipes (or on an open end; a valve can also go where your pipe meets a customer, tap just off the edge): on a tee you choose which side. the second pipe of a double straight or double bend joins on to the first. two players may cross at right angles; side by side only in the square in front of a customer. contracts last 3 to 7 rounds, then the site moves and the pipes in the three squares in front of it are knocked out.</p>
     <p>your pump starts off. the first time your pipes reach a customer, your pump is started for you.</p>
     <p>on the board: tap your pump for its curve, a valve for its slider. by each customer: left bar flow, right bar head; white line what they need, red line overload. dot: <span style="color:#e0a21b">amber</span> short, <span class="up">green</span> met, <span class="down">red</span> overloaded.</p>
     </div>
@@ -275,8 +276,9 @@ const ROLES = {
 };
 const ROLE_ORDER = ['fit', 'eng', 'con', 'qi', 'acc'];
 const GAP = 4;            // ring steps between a pump and a customer: 3 empty spaces between them
-const SETUP = { 2: { n: 9, cust: 5 }, 3: { n: 11, cust: 7 }, 4: { n: 13, cust: 9 } };
-const MAX_ROUNDS = 60;    // safety stop until the finishing rule is decided
+const SETUP = { 2: { n: 7, cust: 5 }, 3: { n: 9, cust: 7 }, 4: { n: 11, cust: 9 } };
+const MAX_ROUNDS = 15;    // the game ends after this many rounds
+const ROUTE_PT = 1, ROUTE_BONUS = 10, PATENT_BONUS = 10;   // end of game: credits per square of your longest route, and the two bonuses
 const CUST_NAMES = ['unit 401', 'hospital', 'data centre', 'school', 'hotel', 'office tower', 'factory', 'leisure centre', 'university', 'airport', 'mall', 'stadium', 'lab', 'brewery', 'library', 'cinema', 'pool', 'depot', 'hall', 'clinic'];
 const r1 = v => Math.round(v * 10) / 10;
 const fmt0 = v => (Math.abs(v) < .05 ? '0' : (v > 0 ? '+' : '−') + Math.abs(r1(v)));
@@ -361,7 +363,7 @@ function newContract(slot, round, first) {
     contract: Math.min(24, Math.round((3 + rnd(6)) * grow)),
     head: 90 + 10 * rnd(11),             // kPa at the inlet for exactly the contract flow
     rate: r1((.8 + Math.random() * .8) * (1 + .5 * prog)),
-    left: 8 + rnd(7), fresh: !first,     // 8 to 14 rounds
+    left: 3 + rnd(5), fresh: !first,     // 3 to 7 rounds
   };
 }
 function allSlots() { const out = []; for (let s = 0; s < 4; s++) for (let i = 0; i < G.n; i++) out.push(slotCell(s, i, G.n)); return out; }
@@ -836,6 +838,11 @@ function onRing(x, y) {
     if (G.placing >= G.np) { G.lead = 0; G.chooser = 0; G.phase = 'choose'; }
     commit();
   } else if (myAction() && G.role === 'con' && T.cm) conTap(s);
+  else if (T && G.phase === 'act' && (T.mode === 'valve' || !(myAction() && T.mode === 'place')) && cell(s.x, s.y).some(q => q.owner === curIdx())) {
+    // a tap just off the edge, on a customer connection: put a valve there (or open that valve's slider)
+    const fx = [.5, 1, .5, 0][s.dir], fy = [0, .5, 1, .5][s.dir];
+    if (myAction() && T.mode === 'valve') onCell(s.x, s.y, fx, fy); else if (!valveTap(s.x, s.y, fx, fy) && G.players.some(p => p.slot && sameCell(p.slot, s) && p.slot.dir === s.dir)) setTab(1, true);
+  }
   else if (G.players.some(p => p.slot && sameCell(p.slot, s) && p.slot.dir === s.dir)) setTab(1, true);   // a pump: its curve
 }
 function chooseRole(r) {
@@ -852,6 +859,7 @@ function initAction() {
   const pl = cur(), boss = isChooser();
   if (G.phase === 'retake') return;
   if (G.role === 'eng' && boss) pl.patents++;
+  if (G.role === 'eng' && UI.mktFor !== G.step + ':' + curIdx()) { UI.mktFor = G.step + ':' + curIdx(); if (!DOCK.has(5)) UI.tab = 5; }   // the engineer starts in the market
   else if (G.role === 'con') T.inf = boss ? INFLUENCE_BONUS : INFLUENCE;
   else if (G.role === 'qi') { pl.life = Math.min(LIFE, pl.life + REPAIR); T.plugsLeft = boss ? 2 : 1; T.mode = 'plug'; }
   else if (G.role === 'acc') pl.credits = r1(pl.credits + (boss ? ACC_BONUS : ACC));
@@ -925,7 +933,7 @@ function onCell(x, y, fx = .5, fy = .5) {
       || (T.pieces.length ? placeOpts(pp, T.pieces[0], x, y, attachFor()).length > 0
         : T.tents.length > 0 && placeOpts(pp, T.tents[0].shape, x, y, null).length > 0))
     : ['valve', 'plug', 'large'].includes(T.mode));
-  if (!wants) { valveTap(x, y, fx, fy); return; }
+  if (!wants) { if (!(myAction() && T.mode === 'place')) valveTap(x, y, fx, fy); return; }   // no valve taps while placing pipes
   const p = curIdx();
   if (T.mode === 'place') {
     const ti = T.tents.findIndex(t => t.x === x && t.y === y);
@@ -1055,8 +1063,8 @@ function engBuy(what) {
     if (t.tier) { pl.tier = t.tier; pl.life = LIFE; pl.hz = 50; pl.motors = 1; }
     else if (what === 'de') pl.de = true;
     else if (what === 'bms') pl.bms = true;
-    else if (what === 'valve') T.mode = 'valve';
-    else if (what === 'large') { T.mode = 'large'; T.largeLeft = 2; }
+    else if (what === 'valve') { T.mode = 'valve'; if (UI.tab === 5) UI.tab = 0; }      // close the market to fit it on the board
+    else if (what === 'large') { T.mode = 'large'; T.largeLeft = 2; if (UI.tab === 5) UI.tab = 0; }
   }
   T.eng = what; renderAll();
 }
@@ -1286,19 +1294,55 @@ function endRound(msgs0 = []) {
   const table = `<table><tr><th>shift</th><th>credits</th><th>energy</th><th>damage tokens</th></tr>${rows}</table>`;
   reown();
   const left = G.players.filter(q => !q.out);
-  const best = left.slice().sort((a, b) => b.credits - a.credits)[0];
   G.step++;
   if (!left.length) return setOver(null, table);
   if (left.length === 1) return setOver(left[0], table, 'last one standing');
   // credits go on the roles nobody took
   G.roles.forEach(r => { if (G.taken[r] == null) { G.pile[r] += ROLE_PILE; msgs.push(`nobody took ${ROLES[r].name}: it now carries ${G.pile[r]} credits.`); } });
   G.round++;
-  if (G.round >= MAX_ROUNDS) return setOver(best, table, `after ${MAX_ROUNDS} rounds`);
+  if (G.round >= MAX_ROUNDS) return finalScore(table);
   msgs.push(...expireContracts());
   G.taken = {}; G.dice = null; G.role = null;
   G.lead = fromSeat((G.lead + 1) % G.np)[0];
   G.phase = 'choose'; G.chooser = G.lead;
   addNews(msgs, `<p>end of round ${G.round}: every network ran one shift.</p>${table}`);
+}
+// the longest route through a player's own pipes, in squares (the network is a tree: its longest path)
+function longestRoute(p) {
+  const own = ownPieces(p), at = new Map(own.map(o => [o.q.id, o])), adj = new Map(own.map(o => [o.q.id, []]));
+  for (const o of own) for (const d of opens(o.q)) {
+    const nx = o.x + DX[d], ny = o.y + DY[d];
+    if (!inB(nx, ny)) continue;
+    for (const r of cell(nx, ny)) if (r.owner === p && opens(r).includes(OPP(d)) && at.has(r.id)) adj.get(o.q.id).push(r.id);
+  }
+  const far = s => { const dist = new Map([[s, 1]]), st = [s]; let best = s;
+    while (st.length) { const u = st.pop(); for (const v of adj.get(u)) if (!dist.has(v)) { dist.set(v, dist.get(u) + 1); if (dist.get(v) > dist.get(best)) best = v; st.push(v); } }
+    return [best, dist.get(best)]; };
+  let best = 0; const done = new Set();
+  for (const o of own) {              // each separate piece of network (normally just the one)
+    if (done.has(o.q.id)) continue;
+    const [a] = far(o.q.id), [, len] = far(a); best = Math.max(best, len);
+    const st = [o.q.id]; done.add(o.q.id); while (st.length) for (const v of adj.get(st.pop())) if (!done.has(v)) { done.add(v); st.push(v); }
+  }
+  return best;
+}
+// after the last round: energy, longest route and the two bonuses turn into credits; most credits wins
+function finalScore(table) {
+  const left = G.players.map((p, i) => i).filter(i => !G.players[i].out);
+  const sc = left.map(i => { const pl = G.players[i]; return { i, base: pl.credits, energy: Math.floor(pl.energy * 10) / 10, route: longestRoute(i), routeB: 0, patB: 0 }; });
+  const share = (key, bonus, field) => {
+    const top = Math.max(...sc.map(s => s[key])); if (top <= 0) return;
+    const win = sc.filter(s => s[key] === top); win.forEach(s => { s[field] = r1(bonus / win.length); });
+  };
+  share('route', ROUTE_BONUS, 'routeB');
+  sc.forEach(s => { s.pat = G.players[s.i].patents; });
+  share('pat', PATENT_BONUS, 'patB');
+  sc.forEach(s => { s.total = r1(s.base + s.energy + s.route * ROUTE_PT + s.routeB + s.patB); G.players[s.i].credits = s.total; });
+  const fin = `<table style="margin-top:6px"><tr><th>final</th><th>credits</th><th>energy</th><th>route</th><th>longest</th><th>patents</th><th>total</th></tr>${
+    sc.map(s => `<tr><td>${swatch(G.players[s.i])} ${G.players[s.i].name}</td><td>${s.base}</td><td>+${s.energy}</td><td>+${s.route * ROUTE_PT} <span class="muted">(${s.route})</span></td><td>${s.routeB ? '+' + s.routeB : ''}</td><td>${s.patB ? '+' + s.patB : ''} <span class="muted">(${s.pat})</span></td><td><b>${s.total}</b></td></tr>`).join('')}</table>`;
+  const top = Math.max(...sc.map(s => s.total)), win = sc.filter(s => s.total === top);
+  G.over = true;
+  G.result = { winner: win.length === 1 ? win[0].i : null, tie: win.map(s => s.i), why: `after ${MAX_ROUNDS} rounds`, table: table + fin };
 }
 function setOver(winner, table, why = '') {
   G.over = true;
@@ -1308,7 +1352,8 @@ function showResult(fresh) {
   closeRoles(); setTab(0);
   const R = G.result || {}, winner = R.winner != null ? G.players[R.winner] : null;
   const rank = G.players.slice().sort((a, b) => (a.out - b.out) || b.credits - a.credits || b.life - a.life);
-  overlay(`<h2>${winner ? `${swatch(winner)} ${winner.name} wins${R.why ? ` (${R.why})` : ` with ${winner.credits} credits`}!` : 'game over'}</h2>${R.table || ''}${fresh && fresh !== R.table ? '' : ''}
+  const tied = !winner && R.tie && R.tie.length > 1 ? R.tie.map(i => G.players[i].name).join(' and ') : '';
+  overlay(`<h2>${winner ? `${swatch(winner)} ${winner.name} wins${R.why ? ` (${R.why})` : ` with ${winner.credits} credits`}!` : tied ? `${tied} share the win!` : 'game over'}</h2>${R.table || ''}${fresh && fresh !== R.table ? '' : ''}
     <table style="margin-top:8px"><tr><th></th><th>player</th><th>credits</th><th>damage tokens</th></tr>
     ${rank.map((p, i) => `<tr><td>${i + 1}</td><td>${swatch(p)} ${p.name}${p.out ? ' (out)' : ''}</td><td>${p.credits}</td><td>${p.life}</td></tr>`).join('')}</table>
     <p><button class="main" onclick="toMenu()">back to menu</button> <button onclick="closeOverlay()">look at board</button></p>`);
@@ -1440,7 +1485,7 @@ function calc() {
   const sols = allSols();
   VIEW = { sols, shift: shiftFor(p, sols) };
 }
-const UI = { tab: 0, roles: false, focus: null };
+const UI = { tab: 0, roles: false, focus: null, mktFor: '' };
 function renderAll() {
   calc();
   renderTop(); renderPools(); renderTopup(); renderDice(); renderAction(); renderControls(); renderValves(); renderMarket(); renderTables(); renderTabs();
@@ -1521,7 +1566,7 @@ function renderTop() {
   $('#who').style.background = pl.color;
   const role = acting() ? ` · ${ROLES[roleNow()].name}` : G.phase === 'choose' ? (G.chooser === curIdx() ? ' · choose a role' : '') : '';
   $('#who').innerHTML = `<span class="wl">${swatch(pl)} <b>${pl.name}</b>${role}</span>
-    <span class="wr"><span>round ${G.round + 1}</span><button onclick="askMenu()">menu</button></span>`;
+    <span class="wr"><span>round ${Math.min(G.round + 1, MAX_ROUNDS)}/${MAX_ROUNDS}</span><button onclick="askMenu()">menu</button></span>`;
 }
 function renderPools() {
   const pl = cur(), r = VIEW.shift, pre = G.phase === 'start';
@@ -1590,7 +1635,7 @@ function actionBody(pl, boss) {
   }
   if (r === 'eng') {
     let h = `<div>patents: <b>${pl.patents}</b>. ${boss ? 'you produced a patent.' : ''} ${T.eng ? (T.eng === 'patent' ? 'you are producing a patent.' : `your pick: <b>${TECHS[T.eng].short}</b>.`) : 'buy one tech in the market' + (boss ? '.' : ', or produce a patent instead.')}</div>
-      <div style="margin-top:6px"><button class="main" onclick="setTab(5, true)">open the market</button></div><div class="muted">`;
+      ${DOCK.has(5) || UI.tab === 5 ? '' : '<div style="margin-top:6px"><button class="main" onclick="setTab(5, true)">open the market</button></div>'}<div class="muted">`;
     if (T.mode === 'valve') h += T.valveAt == null ? 'tap near a join of your pipes (the dotted circles) to fit the valve there. closed, it shuts off everything beyond it.' : 'valve fitted. tap another join to move it. set it in the valves tab.';
     else if (T.mode === 'large') h += T.largeLeft ? `tap up to ${T.largeLeft} of your small pipes to make them large (tap again to undo).` : 'done. tap one again to undo.';
     else h += 'what you pay is worked out when everyone is done: if someone else buys the same tech in this go, you both pay 20% less.';
@@ -1692,15 +1737,25 @@ function rateClass(rate) {
 }
 function renderTables() {
   const p = curIdx(), r = VIEW.shift;
-  let h = `<tr><th>customer</th><th>l/s</th><th>kPa</th><th>rate</th><th>ends</th><th>you</th><th>pays</th></tr>`;
-  G.customers.forEach((c, i) => {
-    const s = r.per[i], full = s.tot >= .95 * c.contract;
+  const head = t => `<tr><th>${t}</th><th>l/s</th><th>kPa</th><th>rate</th><th>ends</th><th>you</th><th>pays</th></tr>`;
+  // the customers you supply first, with totals; then the rest
+  const mine = G.customers.map((c, i) => i).filter(i => r.per[i].mine > .05), rest = G.customers.map((c, i) => i).filter(i => !mine.includes(i));
+  let h = head(mine.length ? 'you supply' : 'customers');
+  const row = i => {
+    const c = G.customers[i], s = r.per[i], full = s.tot >= .95 * c.contract;
     const endsIn = c.left <= 1 ? 'last' : `${c.left}`;
     h += `<tr><td>${colLetter(i).toLowerCase()} · ${c.name}${c.fresh ? ' <span class="up">new</span>' : ''}</td><td>${c.contract}</td><td>${c.head}</td>
       <td class="${rateClass(c.rate)}">${c.rate.toFixed(1)}</td><td class="${c.left <= 1 ? 'down' : 'muted'}">${endsIn}</td>
       <td class="${s.mine > .05 ? (s.over ? 'down' : full ? 'up' : '') : 'muted'}">${r1(s.mine)}${s.others > .05 ? `<span class="muted"> +${r1(s.others)}</span>` : ''}</td>
       <td>${r1(s.e)}${s.bonus ? ' ★' : ''}${s.over ? ' <span class="down">½</span>' : ''}</td></tr>`;
-  });
+  };
+  mine.forEach(row);
+  if (mine.length) {
+    const need = mine.reduce((t, i) => t + G.customers[i].contract, 0), got = mine.reduce((t, i) => t + r.per[i].mine, 0), pay = mine.reduce((t, i) => t + r.per[i].e, 0);
+    h += `<tr style="background:#fff"><td><b>total</b></td><td><b>${need}</b></td><td></td><td></td><td></td><td class="${got >= .95 * need ? 'up' : ''}"><b>${r1(got)}</b></td><td><b>${r1(pay)}</b></td></tr>`;
+    if (rest.length) h += head('other customers');
+  }
+  rest.forEach(row);
   h += `<tr><td colspan="7" class="muted" style="font-size:12px">rate: credits per l/s (<span class="rg">best</span> to <span class="rr">worst</span>). +n: others' flow. ★ full-supply bonus. <span class="down">½</span>: overloaded (over ${Math.round(OVER * 100)}%), pays half.${r.leak > .05 ? ` <span class="down">spilling ${r1(r.leak)} l/s on the floor.</span>` : ''}</td></tr>`;
   $('#custs').innerHTML = h;
   let o = `<tr><th>player</th><th>credits</th><th>energy</th><th>damage</th><th>patents</th><th>pump</th><th>role</th></tr>`;
