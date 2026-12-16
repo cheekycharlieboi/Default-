@@ -581,7 +581,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
     </ul>
     <h3>Mega scoring</h3>
     <ul class="scoring">
-      <li><img class="sym" data-sym="plant" alt=""><span><b>Two smallest plant rooms:</b> your smallest plant room scores 2 points per section, and your second smallest 1 point per section.</span></li>
+      <li><img class="sym" data-sym="plant" alt=""><span><b>Two smallest plant rooms:</b> your smallest plant room scores 2 points per section, and your second smallest 1 point per section. If you have only one plant room, it scores just 1 point per section.</span></li>
       <li><img class="sym" data-sym="four" alt=""><span><b>Four-sided plant rooms:</b> each scores 1 point for every side joined to another plant room section, and loses 2 points for every side that isn't. It still counts as a plant room section and as a centre square.</span></li>
       <li><img class="sym" data-sym="depot" alt=""><span><b>Depots:</b> the mega board has 16 depots, so a section can link up to 16. Up to 12 they score as in the table above; beyond that:</span></li>
     </ul>
@@ -3127,8 +3127,9 @@ function scoreNow(mode = game ? game.mode : 'standard') {
   const pipe = longest('P'), tray = longest('T');
   const centre = tiles.filter(t => isLogo(t.userData.row, t.userData.col) && placed.has(t)).length;
   const sizes = rooms.map(r => r.length).sort((a, b) => a - b);
-  // advanced: only the smallest plant room scores, 1 a section. Mega: the smallest 2 a section, the next smallest 1 a section
-  const plant = mode === 'mega' ? 2 * (sizes[0] || 0) + (sizes[1] || 0) : sizes[0] || 0;
+  // advanced: only the smallest plant room scores, 1 a section. Mega: the smallest 2 a section, the next smallest 1 a
+  // section; with only one plant room it scores just 1 a section (so it pays to build two of a similar size)
+  const plant = mode === 'mega' && sizes.length >= 2 ? 2 * sizes[0] + sizes[1] : sizes[0] || 0;
   const fs = mode === 'mega' ? fourSided() : { pts: 0, n: 0 };
   return { sections, lone, depotPts, pipe, tray, centre, plant, sizes, rooms: rooms.length, open, four: fs.pts, fourN: fs.n,
     total: depotPts + pipe + tray + centre + plant + fs.pts - open };
@@ -3145,7 +3146,7 @@ function showSummary() {
     ['Centre squares filled', `${s.centre} of ${LOGO_N}`, s.centre, 'centre'],
     ...(game.mode === 'advanced' ? [['Smallest plant room', s.rooms ? `${plural(s.plant, 'section')}, of ${plural(s.rooms, 'room')}` : 'no plant rooms', s.plant, 'plant']] : []),
     ...(game.mode === 'mega' ? [
-      ['Two smallest plant rooms', s.rooms ? `${plural(s.sizes[0], 'section')} × 2${s.rooms > 1 ? ` + ${plural(s.sizes[1], 'section')}` : ''}, of ${plural(s.rooms, 'room')}` : 'no plant rooms', s.plant, 'plant'],
+      ['Two smallest plant rooms', s.rooms > 1 ? `${plural(s.sizes[0], 'section')} × 2 + ${plural(s.sizes[1], 'section')}, of ${plural(s.rooms, 'room')}` : s.rooms ? `only one room: ${plural(s.sizes[0], 'section')} × 1` : 'no plant rooms', s.plant, 'plant'],
       ['Four-sided plant rooms', s.fourN ? `${plural(s.fourN, 'section')}: +1 a side joined, –2 a side not` : 'none placed', s.four, 'four']] : []),
     ['Open ends', `${s.open} unconnected`, -s.open, 'open'],
   ];

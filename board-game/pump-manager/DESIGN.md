@@ -93,7 +93,7 @@ Each option can be used **once per go**.
 |---|---|
 | 1 | Renew: a contract lasts 2 more rounds. |
 | 1 | Negotiate: a contract's rate (credits per l/s) goes up 10 %, rounded up to the next 0.1, but never above the top of the range a new contract can have at that point in the game (1.6 × (1 + 0.5 × min(1.5, round ÷ 20)): 1.6 at the start). |
-| 1 | New customer at a random spot: every free spot on the edge has an equal chance (only the corners and the three spaces round a pump are excluded; it can go right next to another customer). |
+| 1 | New customer at a random spot: every free spot on the edge has an equal chance (only the corners and the squares with a pump are excluded; it can go right next to another customer or a pump). |
 | 2 | New customer on the edge you choose (top, right, bottom or left), at a random free spot along it. |
 | 3 | New customer at the spot you choose. |
 
@@ -104,8 +104,9 @@ Everyone's contract actions are applied together in turn order, so they add up: 
 give +4 rounds, two negotiates raise its rate twice. If two players put a new site on the same space (chosen
 or random), just the one site is placed.
 
-New sites must be at least three spaces from any pump, and never on one of the four corner squares (this holds for
-every customer, at the start and when one moves). The board holds at most its starting number of
+New sites are never on one of the four corner squares (this holds for every customer, at the start and when one
+moves). The three-space gap between pumps and customers only applies when the pumps are placed at the start: new
+customers from the contract manager, and customers that move, can go right next to a pump (not on its square). The board holds at most its starting number of
 customers plus one per player; once it is full, no new contracts until one closes. Unused influence is lost.
 
 **Your three pools**
@@ -252,7 +253,7 @@ the lower types turn up and heights are capped (25 m at the start, rising throug
 - **When a contract ends:** the customer closes. If there are more sites than at the start, it closes for good. In the three squares in front of the old site (the square in
   front and one either side along the edge) DN65 pipes are destroyed with their valves, and bigger pipes are
   knocked down to DN65 (keeping their valves). This can cut networks. Otherwise the customer reopens anywhere else on the
-  edge, even right next to another customer, but at least three spaces from any pump.
+  edge but a corner, even right next to another customer or a pump.
 - Contracts grow as the rounds go by: flow about double and rates about +50 % by round 20, and a little more after.
 
 ---
@@ -306,8 +307,10 @@ it first was, so the red zones on both sides of the curve are wider.
   bottom. On a phone it is a tab; on a screen 1100 px or wider it is a column down the left, and the game and its
   panels move over to make room. There is no summary pop-up after each go.
 - **End of round:** a table pops up with, for each player: credits (income from customers, cost of energy,
-  credits spent in the market, sum), energy (bought, used, sum) and damage tokens (repaired, incurred, sum),
-  with a gap between the three groups.
+  credits spent in the market, sum, now), energy (bought, used, sum, now) and damage tokens (repaired, incurred,
+  sum, now), with units (credits, cubes, tokens) under the column headings. "Now" is what the player has after
+  the round. On a wide screen (720 px and up) it is one wide table with a gap between the three groups; on a
+  narrower screen it is three tables (credits, energy, damage tokens) stacked with a space between them.
 - **Test game (temporary):** a button on the start screen starts a 4-player game on one phone, with no other
   players. Buttons 1–4 in the top bar switch whose view you see; you can act for whoever you are viewing (a go
   half done is put back when you switch). After a done, the view goes back to whoever is next.

@@ -58,6 +58,13 @@ table.rt th[colspan]{text-align:center;border-bottom:1px solid var(--ink)}
 table.rt td:first-child,table.rt th:first-child{text-align:left}
 table.rt .sp{width:10px;border:0}
 table.rt .sm{font-weight:700}
+table.rt .now{color:var(--ink)}
+table.rt tr.ur th{font-weight:400;font-size:10px;color:#8a8478;white-space:nowrap}
+.rtn{display:none}
+.rtn table.rt{margin:0 auto 14px;font-size:14px}
+.rtn table.rt td,.rtn table.rt th{padding:2px 7px}
+.rtn table.rt .nm{max-width:none}
+@media (max-width:719px){table.rt.rtw{display:none}.rtn{display:block}}
 #overlay .panel.wide{max-width:min(680px,100%);overflow-x:auto}
 #actBox .hint{font-size:14px;line-height:1.2}
 #actBox button{min-height:34px;padding:2px 12px}
@@ -455,9 +462,9 @@ function expireContracts() {
       keep.forEach(q => { q.dn = 65; delete q.size; });
       G.cells[y * G.n + x] = keep;
     }
-    // the new site can be anywhere, even next to another customer, but three spaces from any pump
+    // the new site can be anywhere on the edge but a corner, even next to another customer or a pump
     const free = allSlots().filter(s => !sameCell(s, c) && !isCorner(s)
-      && !G.players.some(p => p.slot && (sameCell(p.slot, s) || ringDist(p.slot, s) < GAP))
+      && !G.players.some(p => p.slot && sameCell(p.slot, s))
       && !G.customers.some((o, j) => j !== i && o && sameCell(o, s)));
     const old = c.name;
     // while there are more sites than at the start, a finished contract closes for good
@@ -1234,7 +1241,7 @@ function conCan(w) {
 // the board takes a few more sites than it starts with
 const siteCap = () => SETUP[G.np].cust + G.np;
 function newSiteOk(s) {
-  return !isCorner(s) && !G.players.some(p => p.slot && (sameCell(p.slot, s) || ringDist(p.slot, s) < GAP))
+  return !isCorner(s) && !G.players.some(p => p.slot && sameCell(p.slot, s))      // the gap from pumps is only for placing pumps
     && !G.customers.some(o => sameCell(o, s));
 }
 function conDo(what, ok) {
@@ -1432,11 +1439,12 @@ function endRound(msgs0 = []) {
   ids.forEach(autoTune);
   const sols = allSols(), res = ids.map(p => [p, shiftFor(p, sols)]);
   const msgs = [...msgs0], price = PRICES[priceIdx(G.round)].p;
-  let rows = '';
+  const RT = [];
   res.forEach(([p, r]) => {
     const pl = G.players[p], x = RS(p), n = v => fmt0(v), td = (v, cls = '') => `<td class="${cls} ${Math.abs(v) < .05 ? 'zero' : v > 0 ? 'up' : 'down'}">${n(v)}</td>`;
     const inc = r1(r.earn), ecost = -r1(r.cost), mkt = -x.mkt, bought = pl.topup, used = -r1(r.used), rep = x.rep, hurt = -r1(r.dmg);
-    rows += `<tr><td>${swatch(pl)} <span class="nm">${pl.name}</span></td>${td(inc)}${td(ecost)}${td(mkt)}${td(inc + ecost + mkt, 'sm')}<td class="sp"></td>${td(bought)}${td(used)}${td(bought + used, 'sm')}<td class="sp"></td>${td(rep)}${td(hurt)}${td(rep + hurt, 'sm')}</tr>`;
+    const row = { who: `${swatch(pl)} <span class="nm">${pl.name}</span>`, cr: [inc, ecost, mkt, r1(inc + ecost + mkt)], en: [bought, used, r1(bought + used)], dm: [rep, hurt, r1(rep + hurt)] };
+    RT.push(row);
     msgs.push(`${pl.name}: the shift paid ${r1(r.earn)} credits from customers, energy cost ${r1(r.cost)} credits (${bought} cubes at ${price}), used ${r1(r.used)} energy${r.dmg > .05 ? `, lost ${r1(r.dmg)} damage tokens` : ''}.`);
     pl.credits = r1(pl.credits + r.dCredits);
     pl.energy = r1(Math.max(0, pl.energy + r.dEnergy));
@@ -1444,9 +1452,27 @@ function endRound(msgs0 = []) {
     if (r.stops) { pl.on = false; msgs.push(`${pl.name}'s pump switched off: not enough energy.`); }
     if (pl.life <= 0) { pl.out = true; pl.on = false; msgs.push(`${pl.name}'s pump ran out of damage tokens: out of the game. their pipes are free to claim.`); }
     else if (pl.credits < 0) { pl.out = true; pl.on = false; msgs.push(`${pl.name} went bankrupt: out of the game. their pipes are free to claim.`); }
+    Object.assign(row, { crNow: pl.credits, enNow: pl.energy, dmNow: pl.life });
   });
-  const table = `<table class="rt"><tr><th></th><th colspan="4">credits</th><th class="sp"></th><th colspan="3">energy</th><th class="sp"></th><th colspan="3">damage tokens</th></tr>
-    <tr><th>round ${G.round + 1}</th><th>cust&shy;omers</th><th>energy</th><th>market</th><th class="sm">sum</th><th class="sp"></th><th>bought</th><th>used</th><th class="sm">sum</th><th class="sp"></th><th>re&shy;paired</th><th>in&shy;curred</th><th class="sm">sum</th></tr>${rows}</table>`;
+  // wide screens: one table, three groups side by side. narrow screens: a table for each, stacked.
+  const td = (v, cls = '') => `<td class="${cls} ${Math.abs(v) < .05 ? 'zero' : v > 0 ? 'up' : 'down'}">${fmt0(v)}</td>`;
+  const now = v => `<td class="sm now">${v}</td>`;
+  const G3 = [
+    { k: 'cr', t: 'credits', u: 'credits', cols: ['cust&shy;omers', 'energy', 'market', 'sum', 'now'], n: 'crNow' },
+    { k: 'en', t: 'energy', u: 'cubes', cols: ['bought', 'used', 'sum', 'now'], n: 'enNow' },
+    { k: 'dm', t: 'damage tokens', u: 'tokens', cols: ['re&shy;paired', 'in&shy;curred', 'sum', 'now'], n: 'dmNow' },
+  ];
+  const cells = (row, g) => row[g.k].map((v, k) => td(v, k === row[g.k].length - 1 ? 'sm' : '')).join('') + now(row[g.n]);
+  const heads = g => g.cols.map((c, k) => `<th class="${k >= g.cols.length - 2 ? 'sm' : ''}">${c}</th>`).join('');
+  const units = g => g.cols.map(() => `<th class="un">${g.u}</th>`).join('');
+  const wide = `<table class="rt rtw"><tr><th></th>${G3.map(g => `<th colspan="${g.cols.length}">${g.t}</th>`).join('<th class="sp"></th>')}</tr>
+    <tr><th>round ${G.round + 1}</th>${G3.map(heads).join('<th class="sp"></th>')}</tr>
+    <tr class="ur"><th></th>${G3.map(units).join('<th class="sp"></th>')}</tr>
+    ${RT.map(row => `<tr><td>${row.who}</td>${G3.map(g => cells(row, g)).join('<td class="sp"></td>')}</tr>`).join('')}</table>`;
+  const narrow = `<div class="rtn">${G3.map(g => `<table class="rt"><tr><th></th><th colspan="${g.cols.length}">${g.t}</th></tr>
+    <tr><th>round ${G.round + 1}</th>${heads(g)}</tr><tr class="ur"><th></th>${units(g)}</tr>
+    ${RT.map(row => `<tr><td>${row.who}</td>${cells(row, g)}</tr>`).join('')}</table>`).join('')}</div>`;
+  const table = wide + narrow;
   G.rs = {};
   addNews(msgs.splice(0));                // into the history under this round's number
   reown();
@@ -1826,10 +1852,10 @@ function actionBody(pl, boss) {
     let h = `<div>influence left: <b>${T.inf}</b> <span class="muted">· each option once per go${full ? ` · the board has its ${siteCap()} sites: no new customers until one closes` : ''}</span></div><div class="row" style="justify-content:center;margin-top:4px">
       ${btn('renew', 'renew: +2 rounds')}${btn('nego', 'negotiate: rate +10%')}${btn('rand', 'new customer: random spot')}${btn('edge', 'new customer: pick the edge')}${btn('here', 'new customer: pick the spot')}</div>`;
     if (T.cm === 'edge') h += `<div class="row" style="justify-content:center;margin-top:4px">${[0, 1, 2, 3].map(d => `<button class="small main" onclick="conEdge(${d})" ${freeOnEdge(d).length ? '' : 'disabled'}>${SIDE[d]}</button>`).join('')}</div>`
-      + ([0, 1, 2, 3].some(d => !freeOnEdge(d).length) ? `<div class="muted">${[0, 1, 2, 3].filter(d => !freeOnEdge(d).length).map(d => SIDE[d]).join(' and ')}: no free spot. a new customer needs a space between it and any other customer, three empty spaces from any pump, and can't go on a corner.</div>` : '');
+      + ([0, 1, 2, 3].some(d => !freeOnEdge(d).length) ? `<div class="muted">${[0, 1, 2, 3].filter(d => !freeOnEdge(d).length).map(d => SIDE[d]).join(' and ')}: no free spot (every square along it has a customer or a pump, or is a corner).</div>` : '');
     h += '<div class="muted">';
     if (T.cm === 'renew' || T.cm === 'nego') h += `tap a customer on the board to ${T.cm === 'renew' ? 'add 2 rounds to its contract' : 'raise its rate by 10% (up to a limit for its height, rising through the game)'} (1 influence).`;
-    else if (T.cm === 'here') h += 'tap a dotted spot on the edge for the new customer (three spaces from any pump, never a corner).';
+    else if (T.cm === 'here') h += 'tap a dotted spot on the edge for the new customer (never a corner).';
     else if (T.cm === 'edge') h += 'pick the edge (or tap that side of the board): the customer goes at a random free spot along it. it can\'t be undone.';
     else if (T.ops.length) h += 'done so far: ' + T.ops.map(o => o.op === 'new' ? `new customer (${o.contract.name})${o.lock ? ' – can\'t be undone' : ''}` : `${o.op === 'renew' ? 'renewed' : 'negotiated'} ${o.name}`).join(', ') + '.';
     else h += 'new customers get a random flow, head and rate. a random spot can be anywhere free on the edge. unused influence is lost.';
