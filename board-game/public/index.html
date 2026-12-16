@@ -440,7 +440,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
   <div class="picks">
     <p class="pickhead">select a game</p>
     <button id="pickPL" class="logo pick" aria-label="Pipes and ladders"><span class="lw"><canvas id="pickWord1"></canvas><span class="ttl">pipes &amp; ladders</span></span><canvas id="pickIcon1" class="pic"></canvas></button>
-    <button id="pickPM" class="logo pick" aria-label="Pump manager"><span class="lw"><canvas id="pickWord2"></canvas><span class="ttl">pump manager</span></span><canvas id="pickIcon2" class="pic"></canvas></button>
+    <button id="pickPM" class="logo pick" aria-label="Booster manager"><span class="lw"><canvas id="pickWord2"></canvas><span class="ttl">booster manager</span></span><canvas id="pickIcon2" class="pic"></canvas></button>
   </div>
 </div>
 <div id="start" class="screen show" role="dialog" aria-modal="true" aria-label="Start a game">
@@ -3874,7 +3874,7 @@ $('cancelBtn').addEventListener('click', () => {          // abandon the game in
   showStart();
 });
 $('rulesBtn').addEventListener('click', () => openScreen('rulesScreen'));
-$('pickPL').addEventListener('click', () => closeScreen('picker'));            // the game picker: this game, or pump manager
+$('pickPL').addEventListener('click', () => closeScreen('picker'));            // the game picker: this game, or booster manager
 $('pickPM').addEventListener('click', () => { location.href = 'pump-manager/'; });
 $('gamesBtn').addEventListener('click', () => openScreen('picker'));
 $('copyBtn').addEventListener('click', () => { openScreen('rulesScreen'); setTimeout(() => $('legal').scrollIntoView({ block: 'start' }), 50); });
