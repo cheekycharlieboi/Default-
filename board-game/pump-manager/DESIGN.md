@@ -354,7 +354,7 @@ Live on the same site as Pipes & Ladders (**board-game-7x7.netlify.app**), at `/
 - One server function (`netlify/functions/pump.mjs`, at `/pm-api/...`) plus Netlify Blobs (store `pumpmanager`).
 - **Start screen:** the same look as Pipes & Ladders: the Armstrong banner with "booster manager", nickname,
   number of players, continue/leave game, how to play, then host or join table (no timer or live-scoring
-  switches). There is no pass-the-phone mode.
+  switches). There is no pass-the-phone mode, apart from the temporary test game (section 9).
 - **Host** opens a table with a 4-letter code and a share link. **Join table** lists the tables waiting for
   players (or type a code). The host starts the game when every seat is taken; leaving before then frees the
   seat, and the host leaving closes the table.
