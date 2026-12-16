@@ -61,8 +61,8 @@ are turned into credits, and the most credits wins.
   that would be cut off without it, and must re-place **those same pieces** (not the die they left unused).
   A piece returned from a double is re-placed as a single. Re-placing can clash again; after three retakes
   any piece that still won't fit is lost.
-- **End of the round:** every network runs one shift at once. The role nobody took gets **3 credits** put on
-  it; they build up until someone takes that role and collects them. The lead moves one seat clockwise, and
+- **End of the round:** every network runs one shift at once. The role nobody took gets **5 credits** put on
+  it, **6** more if it is left again the next round, then 7, and so on (back to 5 once someone takes it); they build up until someone takes that role and collects them. The lead moves one seat clockwise, and
   any contracts that have ended close.
 - **Pump and valve settings** (on/off, speed, pumps running on a twin or triple set, valves, energy top-up) can be changed **at any time
   in the round**, not just on your go. Credits, energy and damage only change at the end of the round, using
@@ -70,7 +70,8 @@ are turned into credits, and the most credits wins.
 - Pressing **Done** with something left unused (dice, influence, an unfitted valve, a plug) asks you to check
   first.
 - **Done timer:** once the game sees nothing more you can do (every usable die placed, no influence with an option
-  left to spend it on, and so on), the Done button counts down **10 seconds** and then presses itself. **I'm still
+  left to spend it on, and so on), the Done button counts down **20 seconds** and then presses itself; it flashes for the last 10 seconds. Any
+  change to your go (placing or turning a pipe, a purchase…) starts the count again from 20. **I'm still
   thinking** stops the count for the rest of that go. You can press Done yourself at any time. The count waits
   while a message or the roles cover the game.
 - You can change your mind until you press **Done**: **start over** puts your action back to where it began
@@ -135,7 +136,8 @@ Four pipe dice, 24 faces in all: 9 straights, 9 bends, 2 tees, 2 double straight
 | 3 | straight, straight, bend, bend, double straight, double bend |
 | 4 | straight, straight, straight, bend, bend, bend |
 
-The second pipe of a double straight or double bend must join on to the first. Tapping a die you have used
+The second pipe of a double straight or double bend must join on to the first. If the first was stacked on
+your own pipe to make a tee (or cross), the second must join on to the new side it made. Tapping a die you have used
 takes it back (with any dice you used after it).
 
 **Techs (engineer)**
@@ -374,7 +376,7 @@ Live on the same site as Pipes & Ladders (**board-game-7x7.netlify.app**), at `/
 1. Open ends now take a lot of flow (a small pump spills most of its water through one open end). Is that the
    intended strength?
 2. End of game: are 1 credit per route square and 10-credit bonuses for longest route and most patents right?
-3. Are 3 credits on the unused role, 15 repair, and 8/10 for the accountant about right?
+3. Are 5, 6, 7… credits on the unused role, 15 repair, and 8/10 for the accountant about right?
 4. Pipe upgrade prices by DN size, the open end height (use the test slider) and the booster names (placeholders for the real Armstrong range): to settle by playing.
 5. The starter pump is now fixed at 50 Hz, so it delivers less than before. Is it still strong enough to reach
    the first customers?

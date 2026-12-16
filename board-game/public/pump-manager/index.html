@@ -40,6 +40,8 @@ h1,h2,h3{font-weight:400;margin:.2em 0}
 #infoBar button{min-height:34px;padding:2px 12px}
 #infoBar .drow{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:4px}
 #doneBtn.tick{box-shadow:0 0 0 3px #e0a21b}
+#doneBtn.flash{animation:dflash .8s steps(2,start) infinite}
+@keyframes dflash{0%{background:#c41a26;box-shadow:0 0 0 3px #e0a21b}50%{background:#e0a21b;box-shadow:0 0 0 6px #c41a26}}
 .hist{font-size:14px;line-height:1.25;overflow:hidden}
 .hist .hr{padding:3px 0;border-bottom:1px dashed #cfc6b4}
 .hist .rn{color:var(--muted);font-size:12px;margin-right:4px}
@@ -233,7 +235,7 @@ details summary{cursor:pointer}
   <div class="sheet stack rules">
     <div class="closebar"><h2>how to play</h2><button id="rulesBack">back</button></div>
     <p>2 to 4 players, each on your own phone. one player hosts a table, the others join it. first, each player picks a spot on the edge for their pump, with at least three spaces between it and any customer.</p>
-    <p>each round, starting with the lead player, each player in turn <b>chooses a job role</b>. everyone does that role at the same time; the chooser gets a bonus. actions are worked out in turn order from the chooser: in the pipe fitter, a piece that clashes with an earlier player's piece goes back (with anything it would cut off) to be placed again. there is always one more role than players; the one nobody takes gets 3 credits put on it for whoever takes it later. once everyone has chosen, every network runs one shift and the lead moves one seat on.</p>
+    <p>each round, starting with the lead player, each player in turn <b>chooses a job role</b>. everyone does that role at the same time; the chooser gets a bonus. actions are worked out in turn order from the chooser: in the pipe fitter, a piece that clashes with an earlier player's piece goes back (with anything it would cut off) to be placed again. there is always one more role than players; the one nobody takes gets 5 credits put on it for whoever takes it later; 6 more if it is left again the next round, then 7, and so on. once everyone has chosen, every network runs one shift and the lead moves one seat on.</p>
     <p><b>pipe fitter</b>: the four pipe dice are rolled; everyone places up to three (bonus: all four). <b>engineer</b>: buy one tech from the market or produce a patent (bonus: a patent, then a tech). each purchase drops that tech's price by 10%. a <b>pipe upgrade</b> lets you make any of your pipe sections bigger: tap the section, then pick its size; you pay the difference in price between its size now and the new size (sizes only go up). <b>contract manager</b>: 2 influence (bonus 3). each option once per go: renew a contract (+2 rounds, 1), negotiate (+10% rate, up to a limit that rises through the game, 1), a new customer at a random free spot on the edge (1), at a random spot on the edge you pick (2) or at the spot you pick (3). a customer placed at random can't be undone. customers never go on the four corner squares. <b>quality inspector</b> (3+ players): repair 15 damage tokens and plug one open pipe end (bonus: a second plug). <b>accountant</b> (4 players): +8 credits (bonus +10).</p>
     <p>the board: each square is 25 m of pipe. pipes come in DN sizes from DN65 (where every pipe starts) up to DN300. the friction in a pipe is in Pa per metre, and grows with the square of the flow: 25 m at 200 Pa/m loses 5 kPa. aim for 50 to 300 Pa/m (green); over 600 (red) wastes a lot of pressure.</p>
     <p>every customer is a building with a height in m. water only reaches the taps once the pressure at the building is more than its height (1 m = 9.81 kPa): that is the <b>start</b> pressure (▲ on the board). the full contract flow needs the height plus the pressure the taps need. above the <b>max</b> (▼), the height plus the most the taps will take, the building is overloaded and pays half. ● is the pressure it gets now.</p>
@@ -242,7 +244,7 @@ details summary{cursor:pointer}
     <p>running your pump far from its best flow loses <span class="tok"></span> damage tokens; at 0 you are out, and so you are if you go bankrupt. the last player standing wins.</p>
     <p><b>the end:</b> the game ends after 15 rounds. remaining energy turns into credits (1 per energy, to one decimal place); your longest route (the most squares in a row through your own pipes) scores 1 credit per square; the longest route of all scores a bonus of 10 credits, and the most patents left unspent a bonus of 10 credits (shared on a tie). patents are worth nothing else. most credits wins.</p>
     <p>pipes join your own network, no loops. stacking a pipe on your own pipe makes a tee or a cross: a bend on the bend at the end of your pipe makes a tee, so the pipe can carry straight on; tap it again to point the tee the other way. valves and plugs go on the join between two pipes (or on an open end; a valve can also go where your pipe meets a customer, tap just off the edge): on a tee you choose which side. the second pipe of a double straight or double bend joins on to the first. two players may cross at right angles; side by side only in the square in front of a customer. contracts last 3 to 7 rounds, then the site moves and the pipes in the three squares in front of it are knocked out.</p>
-    <p>the bar at the top tells you what to do, with the <b>done</b> button. once you have done everything you can, done counts down 10 seconds and presses itself; press <b>i'm still thinking</b> to stop the count. what everyone did goes into the <b>history</b> (a column on the left on a wide screen, or the history tab), newest first. at the end of each round a table shows how everyone's credits, energy and damage tokens changed.</p>
+    <p>the bar at the top tells you what to do, with the <b>done</b> button. once you have done everything you can, done counts down 20 seconds (flashing for the last 10) and presses itself; anything you change starts it again; press <b>i'm still thinking</b> to stop the count. what everyone did goes into the <b>history</b> (a column on the left on a wide screen, or the history tab), newest first. at the end of each round a table shows how everyone's credits, energy and damage tokens changed.</p>
     <p>your pump starts off. the first time your pipes reach a customer, your pump is started for you.</p>
     <p>on the board: tap your pump for its curve, a valve for its slider. each customer shows its letter, height and l/s got / contract; next to it, in kPa: <span style="color:#3d6fb0">▲ start</span>, <span class="down">▼ max</span> and ● now (<span style="color:#c98a0b">amber</span> short, <span class="up">green</span> full, <span class="down">red</span> overloaded, grey none). thicker pipes are bigger DN sizes.</p>
     </div>
@@ -319,7 +321,7 @@ const PRICES = [{ name: 'cheap', p: .5 }, { name: 'normal', p: 1 }, { name: 'pea
 // the four pipe dice: 9 straights, 9 bends, 2 tees, 2 double straights, 2 double bends in all
 const DICE = [['S', 'S', 'B', 'B', 'T', 'SS'], ['S', 'S', 'B', 'B', 'T', 'BB'], ['S', 'S', 'B', 'B', 'SS', 'BB'], ['S', 'S', 'S', 'B', 'B', 'B']];
 const BONUS = .5;
-const INFLUENCE = 2, INFLUENCE_BONUS = 3, REPAIR = 15, ACC = 8, ACC_BONUS = 10, ROLE_PILE = 3;
+const INFLUENCE = 2, INFLUENCE_BONUS = 3, REPAIR = 15, ACC = 8, ACC_BONUS = 10, ROLE_PILE = 5;     // credits put on a role nobody takes: 5, then 6, 7 … while it stays untaken
 const VALVE_COST = 5, LARGE_COST = 6, BMS_COST = 12.5, PM_COST = 15, PM_PAT = 1;
 const DROP = .9;                         // each purchase takes 10% off a tech's price (large pipes stay at 6)
 const FIXED_HZ = 50;                     // a pump without an inverter runs at 50 hz; inverters go up to 60 hz
@@ -610,7 +612,7 @@ function placeOpts(p, shape, x, y, attach) {
     if (attach) {
       const d = [0, 1, 2, 3].find(d => x + DX[d] === attach.x && y + DY[d] === attach.y);
       const first = cell(attach.x, attach.y).find(q => q.id === attach.id);
-      if (d == null || !first || !openings(shape, r).includes(d) || !opens(first).includes(OPP(d))) continue;
+      if (d == null || !first || !openings(shape, r).includes(d) || !(attach.sides || opens(first)).includes(OPP(d))) continue;
     }
     res.push({ rot: r, stack: false });
   }
@@ -1084,10 +1086,11 @@ function doTent(t, opt) {
   if (opt.stack) {
     const pc = cell(t.x, t.y).find(q => q.owner === curIdx());
     t.stackOn = { id: pc.id, shape: pc.shape, rot: pc.rot, tent: !!pc.tent, plugs: pc.plugs }; t.set = opt.set;
+    t.id = pc.id; t.sides = opt.set.filter(d => !opens(pc).includes(d));     // a double's second piece joins on to the new side
     pc.shape = opt.set.length === 4 ? 'X' : 'T'; pc.rot = teeFromSet(opt.set); pc.tent = true; delete pc.plugs;
   } else {
     const pc = { id: G.nextId++, owner: curIdx(), shape: t.shape, rot: opt.rot, dn: 65, tent: true };
-    cell(t.x, t.y).push(pc); t.id = pc.id; t.stackOn = null; t.set = null;
+    cell(t.x, t.y).push(pc); t.id = pc.id; t.stackOn = null; t.set = null; t.sides = null;
   }
 }
 function undoTent(t) {
@@ -1373,8 +1376,9 @@ function resolveNow() {
           const opts = placeOpts(p, pc.shape, pc.x, pc.y, k === 1 ? first : null);
           const o = opts.find(o => pc.stack ? (o.stack && sameSet(o.set, pc.set)) : (!o.stack && o.rot === pc.rot));
           if (!o) { lost.push(pc.shape); return; }
+          const was = o.stack ? opens(cell(pc.x, pc.y).find(q => q.owner === p)) : null;
           const id = putPiece(p, pc.shape, pc.x, pc.y, o); put++;
-          if (k === 0) first = { x: pc.x, y: pc.y, id };
+          if (k === 0) first = { x: pc.x, y: pc.y, id, sides: was ? o.set.filter(d => !was.includes(d)) : null };
           reown(p);
         });
         if (lost.length === 2) ret.push({ face: lost.join('') });      // a whole double goes back as a double
@@ -1451,7 +1455,9 @@ function endRound(msgs0 = []) {
   if (!left.length) { addNews(msgs); return setOver(null, table); }
   if (left.length === 1) { addNews(msgs); return setOver(left[0], table, 'last one standing'); }
   // credits go on the roles nobody took
-  G.roles.forEach(r => { if (G.taken[r] == null) { G.pile[r] += ROLE_PILE; msgs.push(`nobody took ${ROLES[r].name}: it now carries ${G.pile[r]} credits.`); } });
+  if (!G.pileN) G.pileN = {};
+  G.roles.forEach(r => { if (G.taken[r] != null) G.pileN[r] = 0; });
+  G.roles.forEach(r => { if (G.taken[r] == null) { G.pile[r] = r1(G.pile[r] + ROLE_PILE + (G.pileN[r] || 0)); G.pileN[r] = (G.pileN[r] || 0) + 1; msgs.push(`nobody took ${ROLES[r].name}: it now carries ${G.pile[r]} credits.`); } });
   G.round++;
   if (G.round >= MAX_ROUNDS) { addNews(msgs); return finalScore(table); }
   msgs.push(...expireContracts());
@@ -1819,7 +1825,8 @@ function actionBody(pl, boss) {
     const full = G.customers.length >= siteCap();
     let h = `<div>influence left: <b>${T.inf}</b> <span class="muted">· each option once per go${full ? ` · the board has its ${siteCap()} sites: no new customers until one closes` : ''}</span></div><div class="row" style="justify-content:center;margin-top:4px">
       ${btn('renew', 'renew: +2 rounds')}${btn('nego', 'negotiate: rate +10%')}${btn('rand', 'new customer: random spot')}${btn('edge', 'new customer: pick the edge')}${btn('here', 'new customer: pick the spot')}</div>`;
-    if (T.cm === 'edge') h += `<div class="row" style="justify-content:center;margin-top:4px">${[0, 1, 2, 3].map(d => `<button class="small main" onclick="conEdge(${d})" ${freeOnEdge(d).length ? '' : 'disabled'}>${SIDE[d]}</button>`).join('')}</div>`;
+    if (T.cm === 'edge') h += `<div class="row" style="justify-content:center;margin-top:4px">${[0, 1, 2, 3].map(d => `<button class="small main" onclick="conEdge(${d})" ${freeOnEdge(d).length ? '' : 'disabled'}>${SIDE[d]}</button>`).join('')}</div>`
+      + ([0, 1, 2, 3].some(d => !freeOnEdge(d).length) ? `<div class="muted">${[0, 1, 2, 3].filter(d => !freeOnEdge(d).length).map(d => SIDE[d]).join(' and ')}: no free spot. a new customer needs a space between it and any other customer, three empty spaces from any pump, and can't go on a corner.</div>` : '');
     h += '<div class="muted">';
     if (T.cm === 'renew' || T.cm === 'nego') h += `tap a customer on the board to ${T.cm === 'renew' ? 'add 2 rounds to its contract' : 'raise its rate by 10% (up to a limit for its height, rising through the game)'} (1 influence).`;
     else if (T.cm === 'here') h += 'tap a dotted spot on the edge for the new customer (three spaces from any pump, never a corner).';
@@ -1855,7 +1862,7 @@ function renderAction() {
   else if (pl.out) h = 'you are out of the game. you can still watch.';
   else if (G.phase === 'choose') h = G.chooser === me ? `<div><b>${pl.name}</b>: choose a job role. everyone does it at the same time; you get the bonus.</div>
     <div style="margin-top:6px"><button class="main" onclick="openRoles()">show the roles</button></div>
-    <div class="muted" style="margin-top:4px">a role nobody takes this round gets ${ROLE_PILE} credits put on it for whoever takes it later.</div>`
+    <div class="muted" style="margin-top:4px">a role nobody takes this round gets ${ROLE_PILE} credits put on it for whoever takes it later (6 the next round it's left, then 7 and so on).</div>`
     : `<b>${G.players[G.chooser].name}</b> is choosing a job role. <span class="muted">you can adjust your pump and valves at any time.</span>`;
   else if (myAction()) {
     const R = ROLES[roleNow()];
@@ -1865,14 +1872,16 @@ function renderAction() {
   else h = `waiting for ${names(waitingFor())}${G.phase === 'retake' ? ' to place pieces that clashed' : ''}.`;
   $('#action').innerHTML = h;
 }
-// once everything you can do is done, the done button counts down 10 seconds and then presses itself.
-// "i'm still thinking" stops the count for the rest of this go; you can always press done yourself.
-const AUTO_DONE = 10;
+// once everything you can do is done, the done button counts down 20 seconds and then presses itself; it flashes
+// for the last 10. any change to your go starts the count again. "i'm still thinking" stops the count for the
+// rest of this go; you can always press done yourself.
+const AUTO_DONE = 20, FLASH_AT = 10;
 function doneButtons() {
-  const ready = !leftUndone() && !T.think;
+  const ready = !leftUndone() && !T.think, sig = JSON.stringify(makeSub());
+  if (sig !== T.sig) { T.sig = sig; T.doneAt = null; }
   if (!ready) T.doneAt = null; else if (!T.doneAt) T.doneAt = Date.now() + AUTO_DONE * 1000;
   const left = T.doneAt ? Math.max(0, Math.ceil((T.doneAt - Date.now()) / 1000)) : 0;
-  return `<button id="doneBtn" class="main${T.doneAt ? ' tick' : ''}" onclick="done()">${T.doneAt ? `done (${left})` : 'done'}</button>`
+  return `<button id="doneBtn" class="main${T.doneAt ? ' tick' : ''}${T.doneAt && left <= FLASH_AT ? ' flash' : ''}" onclick="done()">${T.doneAt ? `done (${left})` : 'done'}</button>`
     + (T.doneAt ? `<button class="small" onclick="stillThinking()">i'm still thinking</button>` : T.think ? '<span class="muted">timer paused</span>' : '');
 }
 function stillThinking() { if (!T) return; T.think = true; T.doneAt = null; renderAll(); }
@@ -1885,7 +1894,7 @@ setInterval(() => {
   if ($('#overlay').style.display !== 'none' || UI.roles) { T.doneAt += dt; return; }
   const left = Math.ceil((T.doneAt - now) / 1000);
   if (left <= 0) { T.doneAt = null; done(true); return; }
-  const b = $('#doneBtn'); if (b) b.textContent = `done (${left})`;
+  const b = $('#doneBtn'); if (b) { b.textContent = `done (${left})`; b.classList.toggle('flash', left <= FLASH_AT); }
 }, 250);
 // the history: newest at the top; older lines run off the bottom
 function renderHist() {
