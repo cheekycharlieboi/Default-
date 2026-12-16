@@ -35,6 +35,28 @@ h1,h2,h3{font-weight:400;margin:.2em 0}
 #mid{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
 #boardBox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 8px 0;overflow:hidden}
 #actBox{flex:none;margin:4px 8px 6px;padding:5px 8px}
+#infoBar{background:#fffdf7;border-bottom:2px solid var(--ink);padding:4px 10px 5px;text-align:center}
+#infoBar .hint{font-size:14px;line-height:1.25}
+#infoBar button{min-height:34px;padding:2px 12px}
+#infoBar .drow{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:4px}
+#doneBtn.tick{box-shadow:0 0 0 3px #e0a21b}
+.hist{font-size:14px;line-height:1.25;overflow:hidden}
+.hist .hr{padding:3px 0;border-bottom:1px dashed #cfc6b4}
+.hist .rn{color:var(--muted);font-size:12px;margin-right:4px}
+#histPanel{position:fixed;left:0;top:0;bottom:0;width:260px;display:none;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;overflow:hidden;z-index:3}
+#histPanel .dh{display:block}
+#histPanel .hist{background:var(--paper);border:2px solid var(--ink);border-radius:14px 11px 15px 12px;padding:6px 10px;height:calc(100% - 30px)}
+table.rt{font-size:12px;width:auto;margin:6px auto 0}
+table.rt td,table.rt th{padding:1px 4px;text-align:right;white-space:nowrap}
+table.rt tr:nth-child(2) th{white-space:normal;vertical-align:bottom;line-height:1.05}
+table.rt th[colspan]{text-align:center;border-bottom:1px solid var(--ink)}
+@media (max-width:520px){table.rt{font-size:11px}table.rt td,table.rt th{padding:1px 2px}table.rt .sp{width:4px}
+  table.rt .nm{display:inline-block;max-width:44px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+  #overlay{padding:16px 6px}#overlay .panel.wide{padding:8px 4px}}
+table.rt td:first-child,table.rt th:first-child{text-align:left}
+table.rt .sp{width:10px;border:0}
+table.rt .sm{font-weight:700}
+#overlay .panel.wide{max-width:min(680px,100%);overflow-x:auto}
 #actBox .hint{font-size:14px;line-height:1.2}
 #actBox button{min-height:34px;padding:2px 12px}
 #dice{gap:6px!important}
@@ -147,6 +169,8 @@ details summary{cursor:pointer}
 .pl .sep,#resumeRow:not([hidden]) + .prow{padding-top:14px;background:var(--wline) center top/100% 6px no-repeat}
 .pl .note{font-size:16px}
 .pl .wait{color:var(--red)}
+.pl button.gamesBtn{width:100%;background:#fff;color:var(--ink)}
+@media (hover:hover){.pl button.gamesBtn:hover{background:#fff8e6}}
 .pl .copy{text-align:center}.pl .copy a{font-size:15px;color:var(--ink);opacity:.7;text-decoration:none}
 .pl .closebar{display:flex;justify-content:space-between;align-items:center;gap:12px}.pl .closebar h2{margin:0}
 .pl .tables{display:grid;gap:10px}.pl .tables:empty{display:none}
@@ -183,7 +207,7 @@ details summary{cursor:pointer}
     <div class="prow"><button id="rulesBtn" style="grid-column:1/-1">how to play</button></div>
     <div class="prow sep"><button id="hostBtn" class="primary">host</button><button id="joinBtn">join table</button></div>
     <p class="err" id="setupErr"></p>
-    <p class="copy"><a href="../">← other games</a></p>
+    <button id="gamesBtn" class="gamesBtn" onclick="location.href='../'">← back to game selection</button>
   </div>
 </div>
 <div id="hostScr" class="screen" role="dialog" aria-label="Your table"><div class="sheet stack" id="lobby"></div></div>
@@ -201,12 +225,13 @@ details summary{cursor:pointer}
     <div class="closebar"><h2>how to play</h2><button id="rulesBack">back</button></div>
     <p>2 to 4 players, each on your own phone. one player hosts a table, the others join it. first, each player picks a spot on the edge for their pump, with at least three spaces between it and any customer.</p>
     <p>each round, starting with the lead player, each player in turn <b>chooses a job role</b>. everyone does that role at the same time; the chooser gets a bonus. actions are worked out in turn order from the chooser: in the pipe fitter, a piece that clashes with an earlier player's piece goes back (with anything it would cut off) to be placed again. there is always one more role than players; the one nobody takes gets 3 credits put on it for whoever takes it later. once everyone has chosen, every network runs one shift and the lead moves one seat on.</p>
-    <p><b>pipe fitter</b>: the four pipe dice are rolled; everyone places up to three (bonus: all four). <b>engineer</b>: buy one tech from the market or produce a patent (bonus: a patent, then a tech). each purchase drops that tech's price by 20%. <b>contract manager</b>: 2 influence (bonus 3) to renew a contract (+2 rounds, 1), negotiate (+10% rate, 1), win a new contract at a random spot (2) or at your spot (3). <b>quality inspector</b> (3+ players): repair 15 damage tokens and plug one open pipe end (bonus: a second plug). <b>accountant</b> (4 players): +8 credits (bonus +10).</p>
-    <p>pumps go up one step at a time: small end suction, then with an inverter (15 credits), the 4300 (60 credits and 2 patents), the tango (120 credits and 3 patents). the pump manager needs 30 credits and 1 patent. a new pump resets your damage tokens to 100.</p>
+    <p><b>pipe fitter</b>: the four pipe dice are rolled; everyone places up to three (bonus: all four). <b>engineer</b>: buy one tech from the market or produce a patent (bonus: a patent, then a tech). each purchase drops that tech's price by 10% (large pipes stay at 6). <b>contract manager</b>: 2 influence (bonus 3). each option once per go: renew a contract (+2 rounds, 1), negotiate (+10% rate, up to a limit that rises through the game, 1), a new customer at a random free spot on the edge (1), at a random spot on the edge you pick (2) or at the spot you pick (3). a customer placed at random can't be undone. customers never go on the four corner squares. <b>quality inspector</b> (3+ players): repair 15 damage tokens and plug one open pipe end (bonus: a second plug). <b>accountant</b> (4 players): +8 credits (bonus +10).</p>
+    <p>pumps go up one step at a time: small end suction, then with an inverter (10 credits), the 4300 (42 credits and 2 patents), the tango (84 credits and 3 patents). the pump manager needs 15 credits and 1 patent, the bms panel 12.5 credits. the small end suction pump has no inverter and runs at a fixed 50 hz; pumps with an inverter run from 25 to 60 hz. a new pump resets your damage tokens to 100.</p>
     <p>you can change your pump, top-up and valves at any time; the credits, energy and damage changes happen at the end of the round. customers pay <span class="coin">A</span> per l/s up to their contract, plus a bonus for full supply. your pump burns <span class="cube"></span> energy. with 3 or 4 players an open pipe end on the board spills like a site needing 10 l/s at 50 kPa that pays nothing: plug it or close a valve upstream. in a 2 player game open ends don't spill.</p>
     <p>running your pump far from its best flow loses <span class="tok"></span> damage tokens; at 0 you are out, and so you are if you go bankrupt. the last player standing wins.</p>
     <p><b>the end:</b> the game ends after 15 rounds. remaining energy turns into credits (1 per energy, to one decimal place); your longest route (the most squares in a row through your own pipes) scores 1 credit per square; the longest route of all scores a bonus of 10 credits, and the most patents left unspent a bonus of 10 credits (shared on a tie). patents are worth nothing else. most credits wins.</p>
     <p>pipes join your own network, no loops. stacking a pipe on your own pipe makes a tee or a cross: a bend on the bend at the end of your pipe makes a tee, so the pipe can carry straight on; tap it again to point the tee the other way. valves and plugs go on the join between two pipes (or on an open end; a valve can also go where your pipe meets a customer, tap just off the edge): on a tee you choose which side. the second pipe of a double straight or double bend joins on to the first. two players may cross at right angles; side by side only in the square in front of a customer. contracts last 3 to 7 rounds, then the site moves and the pipes in the three squares in front of it are knocked out.</p>
+    <p>the bar at the top tells you what to do, with the <b>done</b> button. once you have done everything you can, done counts down 10 seconds and presses itself; press <b>i'm still thinking</b> to stop the count. what everyone did goes into the <b>history</b> (a column on the left on a wide screen, or the history tab), newest first. at the end of each round a table shows how everyone's credits, energy and damage tokens changed.</p>
     <p>your pump starts off. the first time your pipes reach a customer, your pump is started for you.</p>
     <p>on the board: tap your pump for its curve, a valve for its slider. by each customer: left bar flow, right bar head; white line what they need, red line overload. dot: <span style="color:#e0a21b">amber</span> short, <span class="up">green</span> met, <span class="down">red</span> overloaded.</p>
     </div>
@@ -214,10 +239,10 @@ details summary{cursor:pointer}
 </div>
 
 <div id="game" style="display:none">
-  <div id="head"><div id="who"></div><div id="net" style="display:none"></div><div id="pools"></div><div id="topbar"></div><div id="warn" class="panel hint down" style="display:none;border-color:var(--bad)"></div></div>
+  <div id="head"><div id="who"></div><div id="infoBar"><div id="action" class="hint"></div></div><div id="net" style="display:none"></div><div id="pools"></div><div id="topbar"></div><div id="warn" class="panel hint down" style="display:none;border-color:var(--bad)"></div></div>
   <div id="mid">
   <div id="boardBox"><canvas id="board"></canvas></div>
-  <div id="actBox" class="panel"><div id="dice"></div><div id="action" class="hint" style="margin-top:6px;text-align:center"></div></div>
+  <div id="actBox" class="panel"><div id="dice"></div></div>
 
   <div id="sheet" style="display:none">
     <div id="tab1"><div class="dh">pump curve</div><div id="controls"></div><canvas id="chart"></canvas><div id="duty" class="hint" style="padding:2px 6px"></div></div>
@@ -225,14 +250,16 @@ details summary{cursor:pointer}
     <div id="tab5"><div class="dh">market</div><div id="market"></div></div>
     <div id="tab3"><div class="dh">contracts</div><table id="custs"></table></div>
     <div id="tab4"><div class="dh">players</div><table id="others"></table></div>
+    <div id="tab6"><div class="dh">history</div><div id="hist" class="hist"></div></div>
   </div>
   </div>
   <div id="bar" style="display:none"><div id="tabs">
-    <button data-t="1">pump curve</button><button data-t="2">valves</button><button data-t="5">market</button><button data-t="3">contracts</button><button data-t="4">players</button><button data-t="roles">roles</button>
+    <button data-t="1">pump curve</button><button data-t="2">valves</button><button data-t="5">market</button><button data-t="3">contracts</button><button data-t="4">players</button><button data-t="6">history</button><button data-t="roles">roles</button>
   </div></div>
 </div>
 
 <div id="dock"></div><div id="dockM"></div>
+<div id="histPanel"><div class="dh">history</div><div id="histL" class="hist"></div></div>
 <div id="rolesOv"></div>
 <div id="toast" style="display:none"></div>
 
@@ -249,10 +276,11 @@ const openings = (shape, rot) => SHAPE[shape].map(d => (d + rot) % 4);
 const COLORS = ['#c41a26', '#1f5fbf', '#2f8f4e', '#d9822b'], NEUTRAL = '#9a948a';
 const PUMPS = [
   // elow: the lowest efficiency line, which is also the edge of the damage zone; pat: patents used up to buy it
-  { name: 'small end suction', short: 'es', fixed: true, H0: 300, a: 3.0, qbep: 6, eta: .55, elow: .35, idle: .3, motors: 1, cost: 0, pat: 0 },
-  { name: 'small end suction + inverter', short: 'es+', fixed: false, H0: 330, a: 2.73, qbep: 6.6, eta: .58, elow: .38, idle: .3, motors: 1, cost: 15, pat: 0 },
-  { name: '4300 vs + inverter', short: '43', fixed: false, H0: 450, a: 0.9, qbep: 14, eta: .70, elow: .45, idle: .6, motors: 1, cost: 60, pat: 2 },
-  { name: 'tango multi-motor', short: 'tg', fixed: false, H0: 550, a: 0.8, qbep: 16, eta: .80, elow: .55, idle: .5, motors: 2, cost: 120, pat: 3 },
+  // (the damage edge sits one efficiency line, 5 points, in from where it first was: a wider red zone on each side)
+  { name: 'small end suction', short: 'es', fixed: true, H0: 300, a: 3.0, qbep: 6, eta: .55, elow: .40, idle: .3, motors: 1, cost: 0, pat: 0 },
+  { name: 'small end suction + inverter', short: 'es+', fixed: false, H0: 330, a: 2.73, qbep: 6.6, eta: .58, elow: .43, idle: .3, motors: 1, cost: 10, pat: 0 },
+  { name: '4300 vs + inverter', short: '43', fixed: false, H0: 450, a: 0.9, qbep: 14, eta: .70, elow: .50, idle: .6, motors: 1, cost: 42, pat: 2 },
+  { name: 'tango multi-motor', short: 'tg', fixed: false, H0: 550, a: 0.8, qbep: 16, eta: .80, elow: .60, idle: .5, motors: 2, cost: 84, pat: 3 },
 ];
 const R_SMALL = 0.35, R_LARGE = 0.06;   // kPa per (l/s)² per section
 const STATIC = .6;                       // a building takes no flow below 60 % of its head needed
@@ -266,7 +294,9 @@ const PRICES = [{ name: 'cheap', p: .5 }, { name: 'normal', p: 1 }, { name: 'pea
 const DICE = [['S', 'S', 'B', 'B', 'T', 'SS'], ['S', 'S', 'B', 'B', 'T', 'BB'], ['S', 'S', 'B', 'B', 'SS', 'BB'], ['S', 'S', 'S', 'B', 'B', 'B']];
 const BONUS = .5;
 const INFLUENCE = 2, INFLUENCE_BONUS = 3, REPAIR = 15, ACC = 8, ACC_BONUS = 10, ROLE_PILE = 3;
-const VALVE_COST = 5, LARGE_COST = 10, BMS_COST = 25, PM_COST = 30, PM_PAT = 1;
+const VALVE_COST = 5, LARGE_COST = 6, BMS_COST = 12.5, PM_COST = 15, PM_PAT = 1;
+const DROP = .9;                         // each purchase takes 10% off a tech's price (large pipes stay at 6)
+const FIXED_HZ = 50;                     // a pump without an inverter runs at 50 hz; inverters go up to 60 hz
 const ROLES = {
   fit: { name: 'pipe fitter', min: 2, does: 'the four pipe dice are rolled; everyone places up to three of them.', bonus: 'place all four.' },
   eng: { name: 'engineer', min: 2, does: 'everyone may buy one tech (pump, pump manager, bms, valve, large pipes) or produce a patent instead.', bonus: 'a patent, then a tech.' },
@@ -346,8 +376,10 @@ function pumpSlotOk(s, me) {
   if (G.players.some((p, i) => i !== me && p.slot && sameCell(p.slot, s))) return false;
   return true;
 }
+// the four corner squares of the board never take a customer
+const isCorner = s => (s.x === 0 || s.x === G.n - 1) && (s.y === 0 || s.y === G.n - 1);
 function custSlotOk(s, skip) {
-  if (s.x === 0 && s.y === 0 || s.x === G.n - 1 && s.y === 0 || s.x === 0 && s.y === G.n - 1 || s.x === G.n - 1 && s.y === G.n - 1) return false;   // no corners
+  if (isCorner(s)) return false;
   if (G.players.some(p => p.slot && ringDist(p.slot, s) < GAP)) return false;
   if (G.customers.some((c, i) => i !== skip && (adjSlot(c, s) || sameCell(c, s)))) return false;
   return true;
@@ -384,7 +416,7 @@ function expireContracts() {
       G.cells[y * G.n + x] = keep;
     }
     // the new site can be anywhere, even next to another customer, but three spaces from any pump
-    const free = allSlots().filter(s => !sameCell(s, c)
+    const free = allSlots().filter(s => !sameCell(s, c) && !isCorner(s)
       && !G.players.some(p => p.slot && (sameCell(p.slot, s) || ringDist(p.slot, s) < GAP))
       && !G.customers.some((o, j) => j !== i && o && sameCell(o, s)));
     const old = c.name;
@@ -427,7 +459,7 @@ function newGame(np, names) {
       const base = off + Math.floor(g * L / groups) + rnd(2);
       for (let j = 0; j < m && ok; j++) {
         const s = slotAt(base + 2 * j);
-        if (!s || G.customers.some(c => sameCell(c, s))) { ok = false; break; }
+        if (!s || isCorner(s) || G.customers.some(c => sameCell(c, s))) { ok = false; break; }
         G.customers.push(newContract(s, 0, true));
       }
     });
@@ -653,7 +685,7 @@ const damageFor = (eta, P) => eta < P.elow ? 2 + 8 * (P.elow - eta) / P.elow : 0
 
 function solve(p) {
   const pl = G.players[p], P = PUMPS[pl.tier];
-  const hz = P.fixed ? 60 : pl.hz, n = P.motors > 1 ? pl.motors : 1, s = hz / 60;
+  const hz = P.fixed ? FIXED_HZ : pl.hz, n = P.motors > 1 ? pl.motors : 1, s = hz / 60;
   const root = network(p);
   if (root) tabulate(root);
   const need = root ? indexRun(root) : null;
@@ -763,7 +795,7 @@ const priceIdx = r => { while (G.prices.length <= r + 1) G.prices.push(rnd(3)); 
 const active = () => G.players.map((_, i) => i).filter(i => !G.players[i].out);
 // players from seat p round the table, skipping anyone who is out
 const fromSeat = p => { const o = []; for (let k = 0; k < G.np; k++) { const i = (p + k) % G.np; if (!G.players[i].out) o.push(i); } return o; };
-const freshTurn = (snap, who) => ({ snap, who, step: G ? G.step : 0, mode: null, dieUse: [], die: -1, pieces: [], tents: [], largeLeft: 0, larged: [], valveAt: null, eng: null, inf: 0, cm: null, ops: [], plugsLeft: 0, plugged: [], sent: false });
+const freshTurn = (snap, who) => ({ snap, who, step: G ? G.step : 0, mode: null, dieUse: [], die: -1, pieces: [], tents: [], largeLeft: 0, larged: [], valveAt: null, eng: null, inf: 0, cm: null, ops: [], used: {}, plugsLeft: 0, plugged: [], sent: false });
 const swatch = pl => `<span class="swatch" style="background:${pl.color}"></span>`;
 const newsList = msgs => msgs.length ? `<div class="hint" style="text-align:left">${msgs.map(m => '• ' + m).join('<br>')}</div>` : '';
 
@@ -787,11 +819,16 @@ const isChooser = () => acting() && curIdx() === G.chooser;
 const roleNow = () => G.phase === 'retake' ? 'fit' : G.role;
 
 // news for every device: the result of the last action or round
-function addNews(msgs, extra = '') {
-  if (!msgs.length && !extra) return;
+// what happened goes into the history (newest first); only the end of a round pops up, with its table
+function hist(t) { if (!G.hist) G.hist = []; G.hist.unshift({ r: Math.min(G.round + 1, MAX_ROUNDS), t }); if (G.hist.length > 80) G.hist.length = 80; }
+function addNews(msgs, summary = '') {
+  msgs.forEach(hist);
+  if (!summary) return;
   G.newsId = (G.newsId || 0) + 1;
-  G.news = { id: G.newsId, html: extra + newsList(msgs) };
+  G.news = { id: G.newsId, html: summary };
 }
+// round totals for the end of round table: credits spent in the market, damage tokens repaired
+const RS = p => { if (!G.rs) G.rs = {}; return G.rs[p] || (G.rs[p] = { mkt: 0, rep: 0 }); };
 
 // ---------- after any change: set up this device's action, then show what is going on ----------
 let SEEN = { key: '', news: 0 };
@@ -822,8 +859,8 @@ function enter() {
   let first = '';
   if (pl.started && !localStorage.getItem(sk)) { localStorage.setItem(sk, '1'); first = '<p class="up" style="font-size:20px">⚠ you have made your first connection so your pump has been started.</p>'; }
   if (!title && !fresh && !first) return;
-  if (!title) { title = first && !fresh ? 'pump started' : 'news'; }
-  overlay(`<h2>${title}</h2>${first}${fresh}${text}<button class="main" onclick="${go}">ok</button>`);
+  if (!title) { title = first && !fresh ? 'pump started' : `end of round ${G.round}`; }
+  overlay(`<h2>${title}</h2>${first}${fresh}${text}<button class="main" onclick="${go}">ok</button>`, !!fresh);
 }
 function commit() { if (NET) writeState(); else enter(); }
 
@@ -833,6 +870,7 @@ function onRing(x, y) {
   if (G.phase === 'start') {
     if ((NET && G.placing !== NET.seat) || !pumpSlotOk(s, G.placing)) return;
     G.players[G.placing].slot = s;
+    hist(`${G.players[G.placing].name} placed their pump.`);
     buildExt(); reown();
     G.placing++;
     if (G.placing >= G.np) { G.lead = 0; G.chooser = 0; G.phase = 'choose'; }
@@ -848,6 +886,7 @@ function onRing(x, y) {
 function chooseRole(r) {
   if (G.phase !== 'choose' || G.over || curIdx() !== G.chooser || !G.roles.includes(r) || G.taken[r] != null) return;
   const pl = G.players[G.chooser];
+  hist(`${pl.name} chose ${ROLES[r].name}${G.pile[r] ? ` and took the ${G.pile[r]} credits left on it` : ''}.`);
   pl.credits = r1(pl.credits + G.pile[r]); G.pile[r] = 0;      // take the credits left on the role
   G.taken[r] = G.chooser; G.role = r; G.phase = 'act';
   G.order = fromSeat(G.chooser); G.step++; G.subs = {}; G.retake = null; G.retakes = 0;
@@ -875,7 +914,10 @@ function restoreTo(snap) {
 }
 function startOver() {
   if (!myAction()) return;
-  restoreTo(T.snap); T = freshTurn(T.snap, curIdx()); initAction(); renderAll();
+  const keep = T.ops.filter(o => o.lock);          // a customer placed at random stays: that can't be undone
+  restoreTo(T.snap); T = freshTurn(T.snap, curIdx()); initAction();
+  keep.forEach(o => { addOp({ ...o }); T.inf -= CON_COST[o.how]; T.used[o.how] = true; });
+  renderAll();
 }
 
 // pipe fitter: the shared dice; three each, all four for the chooser. retake: the pieces you took back
@@ -1017,7 +1059,7 @@ function undoTent(t) {
 function removeTent(j) { const t = T.tents[j]; undoTent(t); T.tents.splice(j, 1); T.pieces.unshift(t.shape); reown(); }
 
 // ---------- the tech market (engineer) ----------
-// each tech's price drops 20 % every time one is bought; players buying the same tech in the same go
+// each tech's price drops 10 % every time one is bought (large pipes always cost 6); players buying the same tech in the same go
 // all pay the lower price. stock: the tango, pump manager and bms one fewer than the players; valves and
 // large pipes share a pool of 4 per player; the smaller pumps are unlimited.
 const TECHS = {
@@ -1070,7 +1112,7 @@ function engBuy(what) {
 }
 function resolveMarket(order, S, msgs) {
   // patents first (the chooser's bonus too), so they can be spent straight away
-  order.forEach(p => { if (p === G.chooser || (S[p] && S[p].buy === 'patent')) { G.players[p].patents++; if (p !== G.chooser) msgs.push(`${G.players[p].name} produced a patent.`); } });
+  order.forEach(p => { if (p === G.chooser || (S[p] && S[p].buy === 'patent')) { G.players[p].patents++; msgs.push(p === G.chooser ? `${G.players[p].name} received a patent (engineer bonus).` : `${G.players[p].name} produced a patent.`); } });
   const buyers = {};
   order.forEach(p => { const b = S[p] && S[p].buy; if (b && TECHS[b]) (buyers[b] = buyers[b] || []).push(p); });
   TECH_ORDER.forEach(t => {
@@ -1079,10 +1121,11 @@ function resolveMarket(order, S, msgs) {
     const ok = list.filter(p => techFits(p, t) && G.players[p].credits >= price0 && G.players[p].patents >= pat);
     list.filter(p => !ok.includes(p)).forEach(p => msgs.push(`${G.players[p].name} could not buy the ${TECHS[t].short}.`));
     if (!ok.length) return;
-    const price = r1(price0 * Math.pow(.8, ok.length - 1));      // bought together: all pay the lower price
+    const fixed = t === 'large';                                  // large pipes never get cheaper
+    const price = fixed ? price0 : r1(price0 * Math.pow(DROP, ok.length - 1));      // bought together: all pay the lower price
     ok.forEach(p => {
       const pl = G.players[p], s = S[p];
-      pl.credits = r1(pl.credits - price); pl.patents -= pat;
+      pl.credits = r1(pl.credits - price); pl.patents -= pat; RS(p).mkt = r1(RS(p).mkt + price);
       if (TECHS[t].tier) { pl.tier = TECHS[t].tier; pl.life = LIFE; pl.hz = 50; pl.motors = 1; }
       else if (t === 'de') pl.de = true;
       else if (t === 'bms') pl.bms = true;
@@ -1090,46 +1133,72 @@ function resolveMarket(order, S, msgs) {
         const o = allPieces().find(o => o.q.id === s.valve.id);
         if (o && o.q.owner === p && valveJoinOk(o.q, o.x, o.y, s.valve.d)) o.q.valves = { ...(o.q.valves || {}), [s.valve.d]: 1 };
       } else if (t === 'large') (s.large || []).slice(0, 2).forEach(id => { const o = allPieces().find(o => o.q.id === id); if (o && o.q.owner === p) o.q.size = 'l'; });
-      msgs.push(`${pl.name} bought the ${TECHS[t].short} for ${price}.`);
+      msgs.push(`${pl.name} bought the ${TECHS[t].short} for ${price} credits${pat ? ` and ${pat} patent${pat > 1 ? 's' : ''}` : ''}.`);
     });
-    G.market.price[t] = r1(price0 * Math.pow(.8, ok.length));
+    if (!fixed) G.market.price[t] = r1(price0 * Math.pow(DROP, ok.length));
     if (TECHS[t].stock) G.market.stock[TECHS[t].stock] = Math.max(0, G.market.stock[TECHS[t].stock] - ok.length);   // a tie for the last one: both get it
   });
 }
 
 // ---------- contract manager: spend influence on contracts ----------
-const CON_COST = { renew: 1, nego: 1, rand: 2, here: 3 };
+// each option can be used once per go. rand: a random free spot anywhere on the edge; edge: a random spot on the
+// edge you pick; here: the spot you pick. the two random ones can't be undone once placed.
+const CON_COST = { renew: 1, nego: 1, rand: 1, edge: 2, here: 3 };
+const CON_NAME = { renew: 'renew', nego: 'negotiate', rand: 'new customer, random spot', edge: 'new customer, your edge', here: 'new customer, your spot' };
+// negotiating can't push a rate past the top of the range a new contract can have at this point in the game
+const rateCap = () => r1(1.6 * (1 + .5 * Math.min(1.5, G.round / 20)));
+const negoRate = c => Math.min(rateCap(), Math.ceil(c.rate * 11 - 1e-6) / 10);      // +10 %, rounded up to the next 0.1
+const freeOnEdge = side => allSlots().filter(s => newSiteOk(s) && (side == null || s.dir === side));
+// can this option still be used in this go?
+function conCan(w) {
+  if (T.used[w] || T.inf < CON_COST[w]) return false;
+  if (w === 'renew') return G.customers.length > 0;
+  if (w === 'nego') return G.customers.some(c => c.rate < rateCap());
+  if (G.customers.length >= siteCap()) return false;
+  return w === 'edge' ? [0, 1, 2, 3].some(d => freeOnEdge(d).length) : freeOnEdge().length > 0;
+}
 // the board takes a few more sites than it starts with
 const siteCap = () => SETUP[G.np].cust + G.np;
 function newSiteOk(s) {
-  return !G.players.some(p => p.slot && (sameCell(p.slot, s) || ringDist(p.slot, s) < GAP))
+  return !isCorner(s) && !G.players.some(p => p.slot && (sameCell(p.slot, s) || ringDist(p.slot, s) < GAP))
     && !G.customers.some(o => sameCell(o, s));
 }
-function conDo(what) {
-  if (!myAction() || G.role !== 'con' || T.inf < CON_COST[what]) return;
-  if ((what === 'rand' || what === 'here') && G.customers.length >= siteCap()) return;
-  if (what === 'rand') {
-    const free = allSlots().filter(newSiteOk);
-    if (!free.length) return;
-    addOp({ op: 'new', slot: free[rnd(free.length)] });
-    T.inf -= 2; T.cm = null;
-  } else T.cm = what;
+function conDo(what, ok) {
+  if (!myAction() || G.role !== 'con') return;
+  if (T.cm === what && what !== 'rand') { T.cm = null; return renderAll(); }      // tap again: put it down
+  if (!conCan(what)) return;
+  if (what === 'rand' && !ok) return overlay(`<h2>new customer at a random spot?</h2><p>a new customer is placed at a random free spot on the edge (never a corner), for ${CON_COST.rand} influence.</p><p class="down">⚠ this action cannot be undone.</p><button class="main" onclick="closeOverlay();conDo('rand', true)">place it</button> <button onclick="closeOverlay()">cancel</button>`);
+  if (what === 'rand') { const free = freeOnEdge(); placeNew(free[rnd(free.length)], 'rand', true); T.cm = null; }
+  else T.cm = what;
   renderAll();
 }
+// a new customer on the edge you pick, at a random spot along it
+function conEdge(side, ok) {
+  if (!myAction() || G.role !== 'con' || T.cm !== 'edge' || !conCan('edge')) return;
+  const free = freeOnEdge(side); if (!free.length) return;
+  if (!ok) return overlay(`<h2>new customer on the ${SIDE[side]} edge?</h2><p>it goes at a random free spot along that edge (never a corner), for ${CON_COST.edge} influence.</p><p class="down">⚠ this action cannot be undone.</p><button class="main" onclick="closeOverlay();conEdge(${side}, true)">place it</button> <button onclick="closeOverlay()">cancel</button>`);
+  placeNew(free[rnd(free.length)], 'edge', true); T.cm = null; renderAll();
+}
+function placeNew(slot, how, lock) {
+  addOp({ op: 'new', how, slot, lock });
+  T.inf -= CON_COST[how]; T.used[how] = true;
+}
 function addOp(op) {
-  if (op.op === 'new') { op.contract = newContract(op.slot, G.round, false); G.customers.push({ ...op.contract }); buildExt(); reown(); }
+  if (op.op === 'new') { op.contract = op.contract || newContract(op.slot, G.round, false); G.customers.push({ ...op.contract }); buildExt(); reown(); }
   T.ops.push(op);
 }
 function conTap(s) {
+  if (T.cm === 'edge') { if (freeOnEdge(s.dir).length) conEdge(s.dir); return; }      // tapping a side of the board picks that edge
   if (T.cm === 'here') {
     if (!newSiteOk(s) || G.customers.length >= siteCap()) return;
-    addOp({ op: 'new', slot: s }); T.inf -= 3;
+    placeNew(s, 'here', false);
   } else {
     const i = G.customers.findIndex(c => sameCell(c, s) && c.dir === s.dir);
     if (i < 0) return;
     const c = G.customers[i];
-    if (T.cm === 'renew') c.left += 2; else c.rate = Math.ceil(c.rate * 11 - 1e-6) / 10;      // +10 %, rounded up to the next 0.1
-    T.ops.push({ op: T.cm, c: i, name: c.name }); T.inf -= 1;
+    if (T.cm === 'nego' && c.rate >= rateCap()) return toast(`${c.name} already pays the most a contract can now: ${rateCap()}.`);
+    if (T.cm === 'renew') c.left += 2; else c.rate = negoRate(c);
+    T.ops.push({ op: T.cm, c: i, name: c.name }); T.inf -= 1; T.used[T.cm] = true;
   }
   T.cm = null;          // one purchase per tap of a button
   renderAll();
@@ -1141,7 +1210,7 @@ function resolveContracts(order, S, msgs) {
     ((S[p] && S[p].ops) || []).forEach(op => {
       const c = G.customers[op.c];
       if (op.op === 'renew' && c) { c.left += 2; msgs.push(`${pl.name} renewed ${c.name} (+2 rounds).`); }
-      else if (op.op === 'nego' && c) { c.rate = Math.ceil(c.rate * 11 - 1e-6) / 10; msgs.push(`${pl.name} negotiated ${c.name} up to ${c.rate}.`); }
+      else if (op.op === 'nego' && c) { c.rate = negoRate(c); msgs.push(`${pl.name} negotiated ${c.name} up to ${c.rate}.`); }
       else if (op.op === 'new' && op.contract) {
         let s = op.slot;
         const twin = s && added.find(o => sameCell(o.cu, s));
@@ -1154,7 +1223,7 @@ function resolveContracts(order, S, msgs) {
         const n = { ...op.contract, x: s.x, y: s.y, dir: s.dir, fresh: true };
         if (G.customers.some(o => o.name === n.name)) n.name = n.name + ' 2';
         G.customers.push(n); added.push({ cu: n, by: pl.name }); buildExt(); reown(p);
-        msgs.push(`${pl.name} won a new contract: ${n.name}, ${n.contract} l/s at ${n.head} kPa.`);
+        msgs.push(`${pl.name} won a new contract${op.how === 'rand' ? ' at a random spot' : op.how === 'edge' ? ` on the ${SIDE[s.dir]} edge` : ''}: ${n.name}, ${n.contract} l/s at ${n.head} kPa.`);
       }
     });
   });
@@ -1162,14 +1231,21 @@ function resolveContracts(order, S, msgs) {
 
 // ---------- finishing your action ----------
 // anything left undone in this action, to check before finishing
+function canUseFace(f) {
+  const p = curIdx(), sh = PIECES[f][0];
+  for (let y = 0; y < G.n; y++) for (let x = 0; x < G.n; x++) if (placeOpts(p, sh, x, y, null).length) return true;
+  return false;
+}
 function leftUndone() {
   const r = roleNow();
   if (r === 'fit') {
     if (T.pieces.length) return `your ${PIECE_NAME[T.pieces[0]]} is not placed yet.`;
     const n = maxDice() - T.dieUse.length;
-    if (n > 0) return G.phase === 'retake' ? `you still have ${n} of the pieces you took back to place. if they can't go anywhere they are lost.` : `you can still use ${n} more ${n > 1 ? 'dice' : 'die'}.`;
+    // a die left over only counts if its piece could go somewhere
+    const usable = dieFaces().some((f, i) => !T.dieUse.some(u => u.i === i) && canUseFace(f));
+    if (n > 0 && usable) return G.phase === 'retake' ? `you still have ${n} of the pieces you took back to place. if they can't go anywhere they are lost.` : `you can still use ${n} more ${n > 1 ? 'dice' : 'die'}.`;
   }
-  if (r === 'con' && T.inf > 0) return `you still have ${T.inf} influence to spend.`;
+  if (r === 'con' && T.inf > 0 && Object.keys(CON_COST).some(conCan)) return `you still have ${T.inf} influence to spend.`;
   if (r === 'eng') {
     if (!T.eng) return 'you have not bought a tech' + (isChooser() ? '.' : ' or produced a patent.');
     if (T.mode === 'valve' && !T.valveAt) return 'your valve is paid for but not fitted.';
@@ -1218,7 +1294,7 @@ function resolveNow() {
   if (roleNow() === 'fit') {
     const back = {};
     for (const p of order) {
-      const ret = [];
+      const ret = []; let put = 0;
       for (const d of S[p].dice || []) {
         let first = null; const lost = [];
         d.pieces.forEach((pc, k) => {
@@ -1226,33 +1302,35 @@ function resolveNow() {
           const opts = placeOpts(p, pc.shape, pc.x, pc.y, k === 1 ? first : null);
           const o = opts.find(o => pc.stack ? (o.stack && sameSet(o.set, pc.set)) : (!o.stack && o.rot === pc.rot));
           if (!o) { lost.push(pc.shape); return; }
-          const id = putPiece(p, pc.shape, pc.x, pc.y, o);
+          const id = putPiece(p, pc.shape, pc.x, pc.y, o); put++;
           if (k === 0) first = { x: pc.x, y: pc.y, id };
           reown(p);
         });
         if (lost.length === 2) ret.push({ face: lost.join('') });      // a whole double goes back as a double
         else lost.forEach(f => ret.push({ face: f }));
       }
+      if (put) msgs.push(`${G.players[p].name} placed ${put} pipe piece${put > 1 ? 's' : ''}.`);
       if (ret.length) { back[p] = ret; msgs.push(`${G.players[p].name}: ${ret.length} piece${ret.length > 1 ? 's' : ''} clashed and go${ret.length > 1 ? '' : 'es'} back to be placed again.`); }
     }
     autoStart(msgs);
     if (Object.keys(back).length && (G.retakes || 0) < 3) {
       G.phase = 'retake'; G.retake = back; G.retakes = (G.retakes || 0) + 1; G.step++; G.subs = {};
-      addNews(msgs, '<p>pipe fitter: pieces were placed in turn order from the chooser.</p>');
+      addNews(msgs);
       return;
     }
     if (Object.keys(back).length) msgs.push('pieces that still clash are lost.');
   } else if (G.role === 'eng') resolveMarket(order, S, msgs);
   else if (G.role === 'con') resolveContracts(order, S, msgs);
   else if (G.role === 'qi') order.forEach(p => {
-    const pl = G.players[p];
-    pl.life = Math.min(LIFE, pl.life + REPAIR);
+    const pl = G.players[p], was = pl.life; let plugs = 0;
+    pl.life = Math.min(LIFE, pl.life + REPAIR); RS(p).rep = r1(RS(p).rep + pl.life - was);
     ((S[p] && S[p].plugs) || []).slice(0, p === G.chooser ? 2 : 1).forEach(u => {
       const o = allPieces().find(o => o.q.id === u.id);
-      if (o && o.q.owner === p && freeEnds(o.q, o.x, o.y).includes(u.d)) o.q.plugs = [...(o.q.plugs || []), u.d];
+      if (o && o.q.owner === p && freeEnds(o.q, o.x, o.y).includes(u.d)) { o.q.plugs = [...(o.q.plugs || []), u.d]; plugs++; }
     });
+    msgs.push(`${pl.name} repaired ${r1(pl.life - was)} damage tokens${plugs ? ` and plugged ${plugs} open end${plugs > 1 ? 's' : ''}` : ''}.`);
   });
-  else if (G.role === 'acc') order.forEach(p => { const pl = G.players[p]; pl.credits = r1(pl.credits + (p === G.chooser ? ACC_BONUS : ACC)); });
+  else if (G.role === 'acc') order.forEach(p => { const pl = G.players[p], c = p === G.chooser ? ACC_BONUS : ACC; pl.credits = r1(pl.credits + c); msgs.push(`${pl.name} received ${c} credits (accountant).`); });
   G.retake = null; G.retakes = 0; G.subs = {};
   reown(G.chooser);
   autoStart(msgs);
@@ -1271,41 +1349,45 @@ function autoStart(msgs) {
 function nextChooser(msgs) {
   const chosen = new Set(Object.values(G.taken));
   const next = fromSeat(G.lead).find(i => !chosen.has(i));
-  if (next != null) { addNews(msgs, `<p>${ROLES[G.role].name} done.</p>`); G.phase = 'choose'; G.chooser = next; G.role = null; G.step++; return; }
+  if (next != null) { addNews(msgs); G.phase = 'choose'; G.chooser = next; G.role = null; G.step++; return; }
   endRound(msgs);
 }
 function endRound(msgs0 = []) {
   const ids = active();
   ids.forEach(autoTune);
   const sols = allSols(), res = ids.map(p => [p, shiftFor(p, sols)]);
-  const msgs = [...msgs0];
+  const msgs = [...msgs0], price = PRICES[priceIdx(G.round)].p;
   let rows = '';
   res.forEach(([p, r]) => {
-    const pl = G.players[p];
+    const pl = G.players[p], x = RS(p), n = v => fmt0(v), td = (v, cls = '') => `<td class="${cls} ${Math.abs(v) < .05 ? 'zero' : v > 0 ? 'up' : 'down'}">${n(v)}</td>`;
+    const inc = r1(r.earn), ecost = -r1(r.cost), mkt = -x.mkt, bought = pl.topup, used = -r1(r.used), rep = x.rep, hurt = -r1(r.dmg);
+    rows += `<tr><td>${swatch(pl)} <span class="nm">${pl.name}</span></td>${td(inc)}${td(ecost)}${td(mkt)}${td(inc + ecost + mkt, 'sm')}<td class="sp"></td>${td(bought)}${td(used)}${td(bought + used, 'sm')}<td class="sp"></td>${td(rep)}${td(hurt)}${td(rep + hurt, 'sm')}</tr>`;
+    msgs.push(`${pl.name}: the shift paid ${r1(r.earn)} credits from customers, energy cost ${r1(r.cost)} credits (${bought} cubes at ${price}), used ${r1(r.used)} energy${r.dmg > .05 ? `, lost ${r1(r.dmg)} damage tokens` : ''}.`);
     pl.credits = r1(pl.credits + r.dCredits);
     pl.energy = r1(Math.max(0, pl.energy + r.dEnergy));
     pl.life = r1(Math.max(0, pl.life + r.dLife));
-    const c = v => Math.abs(v) < .05 ? 'zero' : v > 0 ? 'up' : 'down';
-    rows += `<tr><td>${swatch(pl)} ${pl.name}</td><td class="${c(r.dCredits)}">${fmt0(r.dCredits)}</td><td class="${c(r.dEnergy)}">${fmt0(r.dEnergy)}</td><td class="${c(r.dLife)}">${fmt0(r.dLife)}</td></tr>`;
     if (r.stops) { pl.on = false; msgs.push(`${pl.name}'s pump switched off: not enough energy.`); }
     if (pl.life <= 0) { pl.out = true; pl.on = false; msgs.push(`${pl.name}'s pump ran out of damage tokens: out of the game. their pipes are free to claim.`); }
     else if (pl.credits < 0) { pl.out = true; pl.on = false; msgs.push(`${pl.name} went bankrupt: out of the game. their pipes are free to claim.`); }
   });
-  const table = `<table><tr><th>shift</th><th>credits</th><th>energy</th><th>damage tokens</th></tr>${rows}</table>`;
+  const table = `<table class="rt"><tr><th></th><th colspan="4">credits</th><th class="sp"></th><th colspan="3">energy</th><th class="sp"></th><th colspan="3">damage tokens</th></tr>
+    <tr><th>round ${G.round + 1}</th><th>cust&shy;omers</th><th>energy</th><th>market</th><th class="sm">sum</th><th class="sp"></th><th>bought</th><th>used</th><th class="sm">sum</th><th class="sp"></th><th>re&shy;paired</th><th>in&shy;curred</th><th class="sm">sum</th></tr>${rows}</table>`;
+  G.rs = {};
+  addNews(msgs.splice(0));                // into the history under this round's number
   reown();
   const left = G.players.filter(q => !q.out);
   G.step++;
-  if (!left.length) return setOver(null, table);
-  if (left.length === 1) return setOver(left[0], table, 'last one standing');
+  if (!left.length) { addNews(msgs); return setOver(null, table); }
+  if (left.length === 1) { addNews(msgs); return setOver(left[0], table, 'last one standing'); }
   // credits go on the roles nobody took
   G.roles.forEach(r => { if (G.taken[r] == null) { G.pile[r] += ROLE_PILE; msgs.push(`nobody took ${ROLES[r].name}: it now carries ${G.pile[r]} credits.`); } });
   G.round++;
-  if (G.round >= MAX_ROUNDS) return finalScore(table);
+  if (G.round >= MAX_ROUNDS) { addNews(msgs); return finalScore(table); }
   msgs.push(...expireContracts());
   G.taken = {}; G.dice = null; G.role = null;
   G.lead = fromSeat((G.lead + 1) % G.np)[0];
   G.phase = 'choose'; G.chooser = G.lead;
-  addNews(msgs, `<p>end of round ${G.round}: every network ran one shift.</p>${table}`);
+  addNews(msgs, `<p>every network ran one shift. how everyone's credits, energy and damage tokens changed this round:</p>${table}`);
 }
 // the longest route through a player's own pipes, in squares (the network is a tree: its longest path)
 function longestRoute(p) {
@@ -1476,7 +1558,7 @@ let toastT = null;
 function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = ''; clearTimeout(toastT); toastT = setTimeout(() => { el.style.display = 'none'; }, 3500); }
 
 // ---------- rendering ----------
-function overlay(html) { $('#ovl').innerHTML = html; $('#overlay').style.display = 'flex'; }
+function overlay(html, wide) { $('#ovl').innerHTML = html; $('#ovl').classList.toggle('wide', !!wide); $('#overlay').style.display = 'flex'; }
 function closeOverlay() { $('#overlay').style.display = 'none'; }
 
 function calc() {
@@ -1488,7 +1570,7 @@ function calc() {
 const UI = { tab: 0, roles: false, focus: null, mktFor: '' };
 function renderAll() {
   calc();
-  renderTop(); renderPools(); renderTopup(); renderDice(); renderAction(); renderControls(); renderValves(); renderMarket(); renderTables(); renderTabs();
+  renderTop(); renderPools(); renderTopup(); renderDice(); renderAction(); renderControls(); renderValves(); renderMarket(); renderTables(); renderHist(); renderTabs();
   drawBoard(); if (UI.tab === 1 || DOCK.has(1)) drawChart();
   if (UI.roles) renderRoles();
 }
@@ -1505,9 +1587,15 @@ let DOCK_KEY = '';
 // on a wide screen the game keeps a phone-sized column at the left, and the tabs go into fixed panels to its right:
 // left-most tab first, column by column, stopping at the first one that doesn't fit whole (no scrolling)
 function dockChartH(colW) { return Math.round(Math.min((colW - 24) * .74, 260)); }
+let HIST_ON = false;
 function layoutDock() {
-  const game = $('#game'), dock = $('#dock'), vw = window.innerWidth, vh = window.innerHeight;
-  const on = G && T && game.style.display !== 'none' && vw >= 720;
+  const game = $('#game'), dock = $('#dock'), vh = window.innerHeight, showing = G && T && game.style.display !== 'none';
+  // wide enough: the history is a column down the left of the screen, and the rest moves over to make room
+  HIST_ON = !!showing && window.innerWidth >= 1100;
+  $('#histPanel').style.display = HIST_ON ? 'block' : 'none';
+  if (HIST_ON && UI.tab === 6) UI.tab = 0;
+  const off = HIST_ON ? 270 : 0, vw = window.innerWidth - off;
+  const on = showing && vw >= 720;
   const gameW = vw >= 900 ? 560 : Math.max(380, vw - 340), avail = vw - gameW - 20;
   const cols = on ? Math.max(1, Math.floor(avail / 340)) : 0, colW = cols ? Math.min(480, Math.floor((avail - (cols - 1) * 10) / cols)) : 0;
   const colH = vh - 16;
@@ -1525,9 +1613,10 @@ function layoutDock() {
       plan.push([k, c]); used += (used ? 10 : 0) + h;
     }
   }
-  const key = (on ? gameW + ':' + colW + ':' : '') + plan.join('|');
-  game.style.cssText = on && plan.length ? `display:${game.style.display};left:0;right:auto;width:${gameW}px;margin:0` : `display:${game.style.display}`;
-  dock.style.display = plan.length ? 'flex' : 'none'; dock.style.left = gameW + 'px';
+  const key = off + ':' + (on ? gameW + ':' + colW + ':' : '') + plan.join('|');
+  game.style.cssText = on && plan.length ? `display:${game.style.display};left:${off}px;right:auto;width:${gameW}px;margin:0`
+    : off ? `display:${game.style.display};left:${off}px;right:0` : `display:${game.style.display}`;
+  dock.style.display = plan.length ? 'flex' : 'none'; dock.style.left = off + gameW + 'px';
   if (key === DOCK_KEY) return;           // nothing to move
   DOCK_KEY = key; DOCK.clear();
   for (const k of TAB_ORDER) $('#sheet').appendChild($('#tab' + k));
@@ -1539,8 +1628,8 @@ function layoutDock() {
 function renderTabs() {
   layoutDock();
   $('#sheet').style.display = UI.tab ? '' : 'none';
-  for (let k = 1; k <= 5; k++) $('#tab' + k).style.display = UI.tab === k || DOCK.has(k) ? 'block' : 'none';
-  document.querySelectorAll('#tabs button').forEach(b => { b.hidden = DOCK.has(+b.dataset.t); });
+  for (let k = 1; k <= 6; k++) $('#tab' + k).style.display = UI.tab === k || DOCK.has(k) ? 'block' : 'none';
+  document.querySelectorAll('#tabs button').forEach(b => { b.hidden = DOCK.has(+b.dataset.t) || (b.dataset.t === '6' && HIST_ON); });
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === String(UI.tab) || (b.dataset.t === 'roles' && UI.roles)));
   if ((UI.tab === 2 || DOCK.has(2)) && UI.focus) { const el = document.querySelector(`.vrow[data-k="${UI.focus}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }
 }
@@ -1608,6 +1697,7 @@ function roleCard(r) {
 }
 function renderDice() {
   const el = $('#dice');
+  $('#actBox').style.display = G.phase !== 'start' && acting() && roleNow() === 'fit' ? '' : 'none';
   if (G.phase === 'start') { el.innerHTML = ''; return; }
   if (!acting() || roleNow() !== 'fit') { el.innerHTML = ''; return; }
   {
@@ -1638,18 +1728,21 @@ function actionBody(pl, boss) {
       ${DOCK.has(5) || UI.tab === 5 ? '' : '<div style="margin-top:6px"><button class="main" onclick="setTab(5, true)">open the market</button></div>'}<div class="muted">`;
     if (T.mode === 'valve') h += T.valveAt == null ? 'tap near a join of your pipes (the dotted circles) to fit the valve there. closed, it shuts off everything beyond it.' : 'valve fitted. tap another join to move it. set it in the valves tab.';
     else if (T.mode === 'large') h += T.largeLeft ? `tap up to ${T.largeLeft} of your small pipes to make them large (tap again to undo).` : 'done. tap one again to undo.';
-    else h += 'what you pay is worked out when everyone is done: if someone else buys the same tech in this go, you both pay 20% less.';
+    else h += 'what you pay is worked out when everyone is done: if someone else buys the same tech in this go, you both pay 10% less (large pipes are always 6).';
     return h + '</div>';
   }
   if (r === 'con') {
-    const btn = (w, label) => `<button class="small${T.cm === w ? ' on' : ''}" onclick="conDo('${w}')" ${T.inf < CON_COST[w] ? 'disabled' : ''}>${label} (${CON_COST[w]})</button>`;
+    const btn = (w, label) => `<button class="small${T.cm === w ? ' on' : ''}" onclick="conDo('${w}')" ${conCan(w) || T.cm === w ? '' : 'disabled'}>${label} (${CON_COST[w]})${T.used[w] ? ' ✓' : ''}</button>`;
     const full = G.customers.length >= siteCap();
-    let h = `<div>influence left: <b>${T.inf}</b>${full ? ` <span class="muted">· the board has its ${siteCap()} sites: no new contracts until one closes</span>` : ''}</div><div class="row" style="justify-content:center;margin-top:4px">
-      ${btn('renew', 'renew: +2 rounds')}${btn('nego', 'negotiate: rate +10%')}${full ? '' : btn('rand', 'new contract, random spot') + btn('here', 'new contract, your spot')}</div><div class="muted">`;
-    if (T.cm === 'renew' || T.cm === 'nego') h += `tap a customer on the board to ${T.cm === 'renew' ? 'add 2 rounds to its contract' : 'raise its rate by 10%'} (1 influence).`;
-    else if (T.ops.length) h += 'done so far: ' + T.ops.map(o => o.op === 'new' ? `new contract (${o.contract.name})` : `${o.op === 'renew' ? 'renewed' : 'negotiated'} ${o.name}`).join(', ') + '.';
-    else if (T.cm === 'here') h += 'tap a dotted spot on the edge for the new customer (three spaces from any pump).';
-    else h += 'new contracts get a random flow, head and rate. unused influence is lost.';
+    let h = `<div>influence left: <b>${T.inf}</b> <span class="muted">· each option once per go${full ? ` · the board has its ${siteCap()} sites: no new customers until one closes` : ''}</span></div><div class="row" style="justify-content:center;margin-top:4px">
+      ${btn('renew', 'renew: +2 rounds')}${btn('nego', 'negotiate: rate +10%')}${btn('rand', 'new customer: random spot')}${btn('edge', 'new customer: pick the edge')}${btn('here', 'new customer: pick the spot')}</div>`;
+    if (T.cm === 'edge') h += `<div class="row" style="justify-content:center;margin-top:4px">${[0, 1, 2, 3].map(d => `<button class="small main" onclick="conEdge(${d})" ${freeOnEdge(d).length ? '' : 'disabled'}>${SIDE[d]}</button>`).join('')}</div>`;
+    h += '<div class="muted">';
+    if (T.cm === 'renew' || T.cm === 'nego') h += `tap a customer on the board to ${T.cm === 'renew' ? 'add 2 rounds to its contract' : `raise its rate by 10% (never above ${rateCap()} at this stage of the game)`} (1 influence).`;
+    else if (T.cm === 'here') h += 'tap a dotted spot on the edge for the new customer (three spaces from any pump, never a corner).';
+    else if (T.cm === 'edge') h += 'pick the edge (or tap that side of the board): the customer goes at a random free spot along it. it can\'t be undone.';
+    else if (T.ops.length) h += 'done so far: ' + T.ops.map(o => o.op === 'new' ? `new customer (${o.contract.name})${o.lock ? ' – can\'t be undone' : ''}` : `${o.op === 'renew' ? 'renewed' : 'negotiated'} ${o.name}`).join(', ') + '.';
+    else h += 'new customers get a random flow, head and rate. a random spot can be anywhere free on the edge. unused influence is lost.';
     return h + '</div>';
   }
   if (r === 'qi') return `<div>repaired: +${REPAIR} damage tokens (never above ${LIFE}).</div>
@@ -1670,10 +1763,40 @@ function renderAction() {
   else if (myAction()) {
     const R = ROLES[roleNow()];
     h = `${G.phase === 'retake' ? '<div><b>pieces that clashed</b></div>' : ''}<div>${actionBody(pl, boss)}</div>
-      <div class="row" style="justify-content:center;margin-top:4px"><button class="small" onclick="startOver()">start over</button><button class="main" onclick="done()">done</button></div>`;
+      <div class="drow"><button class="small" onclick="startOver()">start over</button>${doneButtons()}</div>`;
   } else if (needSub().includes(me)) h = `done. waiting for ${names(waitingFor())}. <span class="muted">you can still adjust your pump and valves.</span>`;
   else h = `waiting for ${names(waitingFor())}${G.phase === 'retake' ? ' to place pieces that clashed' : ''}.`;
   $('#action').innerHTML = h;
+}
+// once everything you can do is done, the done button counts down 10 seconds and then presses itself.
+// "i'm still thinking" stops the count for the rest of this go; you can always press done yourself.
+const AUTO_DONE = 10;
+function doneButtons() {
+  const ready = !leftUndone() && !T.think;
+  if (!ready) T.doneAt = null; else if (!T.doneAt) T.doneAt = Date.now() + AUTO_DONE * 1000;
+  const left = T.doneAt ? Math.max(0, Math.ceil((T.doneAt - Date.now()) / 1000)) : 0;
+  return `<button id="doneBtn" class="main${T.doneAt ? ' tick' : ''}" onclick="done()">${T.doneAt ? `done (${left})` : 'done'}</button>`
+    + (T.doneAt ? `<button class="small" onclick="stillThinking()">i'm still thinking</button>` : T.think ? '<span class="muted">timer paused</span>' : '');
+}
+function stillThinking() { if (!T) return; T.think = true; T.doneAt = null; renderAll(); }
+let lastTick = Date.now();
+setInterval(() => {
+  const now = Date.now(), dt = now - lastTick; lastTick = now;
+  if (!G || !T || !T.doneAt) return;
+  if (!myAction()) { T.doneAt = null; return; }
+  // the clock waits while a message or the roles are covering the game
+  if ($('#overlay').style.display !== 'none' || UI.roles) { T.doneAt += dt; return; }
+  const left = Math.ceil((T.doneAt - now) / 1000);
+  if (left <= 0) { T.doneAt = null; done(true); return; }
+  const b = $('#doneBtn'); if (b) b.textContent = `done (${left})`;
+}, 250);
+// the history: newest at the top; older lines run off the bottom
+function renderHist() {
+  const names = G.players.map(pl => [pl.name, pl.color]).sort((a, b) => b[0].length - a[0].length);
+  const esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const line = e => { let t = esc(e.t); const m = names.find(([nm]) => t.startsWith(esc(nm))); if (m) t = `<span class="swatch" style="background:${m[1]}"></span> <b>${esc(m[0])}</b>${t.slice(esc(m[0]).length)}`; return `<div class="hr"><span class="rn">r${e.r}</span>${t}</div>`; };
+  const h = (G.hist || []).map(line).join('') || '<div class="muted">nothing has happened yet.</div>';
+  $('#hist').innerHTML = h; $('#histL').innerHTML = h;
 }
 const valveText = v => v === 0 ? 'closed' : v >= 1 ? 'fully open' : Math.round(v * 100) + '% open';
 // the energy top-up: a bar under the pools
@@ -1693,7 +1816,7 @@ function renderControls() {
   if (pl.out) h += `<div class="down">out of the game.</div>`;
   else h += `<div class="hint muted">change these at any time: they count at the end of the round.</div>`;
   if (!P.fixed) h += `<div class="ctl"><span>speed</span><input type="range" id="hz" min="25" max="60" step="0.5" ${pl.de ? 'disabled' : ''}><span id="hzv"></span></div>`;
-  else h += `<div class="muted hint">fixed speed: always 60 hz.</div>`;
+  else h += `<div class="muted hint">no inverter: fixed speed, always ${FIXED_HZ} hz.</div>`;
   if (P.motors > 1) h += `<div class="ctl"><span>motors</span><span class="row"><button id="m1" class="small">1</button><button id="m2" class="small">2</button></span><span></span></div>`;
   $('#controls').innerHTML = h;
   $('#onBtn').onclick = () => { pl.on = !pl.on; sendSet(); renderAll(); };
@@ -1788,7 +1911,7 @@ function renderMarket() {
   const cell = (t, name, price, note, can, picked) => `<div class="tech${picked ? ' sel' : ''}${can || picked ? '' : ' gone'}" ${buying && (can || picked) ? `onclick="engBuy('${t}')"` : ''}>
     ${techSvg(t)}<div class="tn">${name}</div><div class="tp">${price}</div><div class="tl">${note}</div></div>`;
   let h = `<div class="hint muted">${buying ? (T.eng ? 'tap your pick again to change your mind.' : boss ? 'you produced a patent: now pick one tech (or none).' : 'pick one tech, or produce a patent instead.') : 'you can buy here when the engineer role is chosen.'}
-    each buy drops the price 20%. you have <b>${pl.credits}</b> credits, <b>${pl.patents}</b> patent${pl.patents === 1 ? '' : 's'}.</div><div class="techs">`;
+    each buy drops the price 10% (large pipes stay at 6). you have <b>${pl.credits}</b> credits, <b>${pl.patents}</b> patent${pl.patents === 1 ? '' : 's'}.</div><div class="techs">`;
   if (!boss) h += cell('patent', 'patent', 'free', 'instead of a tech', buying && !T.eng, T.eng === 'patent');
   TECH_ORDER.forEach(t => {
     const price = G.market.price[t], pat = techPat(t), left = techLeft(t);
@@ -1852,6 +1975,7 @@ function drawBoard() {
   if (T && T.mode === 'valve' && !T.valveAt) joinDots(ownPieces(p).flatMap(o => validJoins(o.q, o.x, o.y).map(d => [o.x, o.y, d])));
   if (T && T.mode === 'plug' && T.plugsLeft) joinDots(ownPieces(p).flatMap(o => freeEnds(o.q, o.x, o.y).map(d => [o.x, o.y, d])));
   // pipes
+  const valvesTop = [];
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const arr = cell(x, y);
     arr.forEach((pc, k) => {
@@ -1866,16 +1990,8 @@ function drawBoard() {
       g.lineWidth = pc.size === 'l' ? cs * .3 : cs * .16;
       for (const d of opens(pc)) { g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + DX[d] * cs / 2, cy + DY[d] * cs / 2); g.stroke(); }
       if (pc.tent) { g.globalAlpha = 1; g.strokeStyle = '#b8860b'; g.lineWidth = 2; g.setLineDash([4, 3]); g.strokeRect(X(x) + 3, Y(y) + 3, cs - 6, cs - 6); g.setLineDash([]); }
-      // valves: a bow-tie across the join, red when closed
-      for (const d in (pc.valves || {})) {
-        const vv = pc.valves[d], k = +d, ex = cx + DX[k] * cs * .5, ey = cy + DY[k] * cs * .5, v = cs * .16;
-        g.globalAlpha = 1; g.fillStyle = vv === 0 ? '#d9342b' : '#2a2826'; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
-        g.beginPath();
-        if (k % 2 === 0) { g.moveTo(ex - v, ey - v); g.lineTo(ex + v, ey - v); g.lineTo(ex - v, ey + v); g.lineTo(ex + v, ey + v); }
-        else { g.moveTo(ex - v, ey - v); g.lineTo(ex - v, ey + v); g.lineTo(ex + v, ey - v); g.lineTo(ex + v, ey + v); }
-        g.closePath(); g.fill(); g.stroke();
-        if (UI.focus === pc.id + ':' + d) { g.strokeStyle = '#b8860b'; g.lineWidth = 3; g.beginPath(); g.arc(ex, ey, v * 1.7, 0, 7); g.stroke(); }
-      }
+      // valves: drawn after everything else so they are always on top
+      for (const d in (pc.valves || {})) valvesTop.push([pc, d, cx, cy]);
       g.globalAlpha = 1;
       // plugs: a cap across the end of the pipe
       (pc.plugs || []).forEach(d => {
@@ -1924,6 +2040,16 @@ function drawBoard() {
     const barH = a.h - 2 * pad - cs * .1, barY = a.y + pad + cs * .05;
     bar(bx + boxW + gap, barY, bw, barH, s.tot, cu.contract);
     bar(bx + boxW + 2 * gap + bw, barY, bw, barH, s.hIn, cu.head);
+  });
+  // valves last, in front of pipes, pumps and customers: a bow-tie across the join, red when closed
+  valvesTop.forEach(([pc, d, cx, cy]) => {
+    const vv = pc.valves[d], k = +d, ex = cx + DX[k] * cs * .5, ey = cy + DY[k] * cs * .5, v = cs * .16;
+    g.globalAlpha = 1; g.fillStyle = vv === 0 ? '#d9342b' : '#2a2826'; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+    g.beginPath();
+    if (k % 2 === 0) { g.moveTo(ex - v, ey - v); g.lineTo(ex + v, ey - v); g.lineTo(ex - v, ey + v); g.lineTo(ex + v, ey + v); }
+    else { g.moveTo(ex - v, ey - v); g.lineTo(ex - v, ey + v); g.lineTo(ex + v, ey - v); g.lineTo(ex + v, ey + v); }
+    g.closePath(); g.fill(); g.stroke();
+    if (UI.focus === pc.id + ':' + d) { g.strokeStyle = '#b8860b'; g.lineWidth = 3; g.beginPath(); g.arc(ex, ey, v * 1.7, 0, 7); g.stroke(); }
   });
 }
 $('#board').addEventListener('click', e => {

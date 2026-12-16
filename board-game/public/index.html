@@ -149,6 +149,8 @@ button.primary::before{border-width:3px}
 #timerIn,#maxIn{width:84px;font-size:21px;color:var(--ink);background:#fff;border:0;border-radius:12px;min-height:42px;padding:0 10px}
 #maxIn{width:110px}
 .btnrow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.gamesBtn{width:100%;background:#fff;color:var(--ink);margin-top:6px}
+.gamesBtn:hover:not(:disabled){background:#fff8e6}
 #resumeRow:not([hidden]) + .btnrow,.btnrow + .btnrow3{padding-top:14px;background:var(--wline) center top/100% 6px no-repeat}
 .closebar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
 .closebar h2{margin:0}
@@ -465,7 +467,7 @@ figure.ex .c1{color:#1f6fd1}figure.ex .c2{color:#e07a10}
     <div class="row btnrow"><button id="rulesBtn">How to play</button><button id="lbBtn">Leaderboard</button></div>
     <div class="btnrow3"><button id="soloBtn" class="primary">Solo</button><button id="hostBtn">Host</button><button id="joinBtn">Join table</button></div>
     <p class="note" id="mpNote" hidden>Hosting and joining tables need the game's website.</p>
-    <p class="copy"><button id="gamesBtn" class="linkish">← other games</button></p>
+    <button id="gamesBtn" class="gamesBtn">← back to game selection</button>
     <p class="copy"><button id="copyBtn" class="linkish">© 2026 Charles Jordan. All rights reserved.</button></p>
   </div>
 </div>
@@ -2289,6 +2291,7 @@ for (const [row, col, dir, kind] of DEPOT_SPEC) {
 /* ---------- little animations: water pours from open pipe ends, open cable ends spark ---------- */
 // An end is open when nothing joins it: no matching piece next to it, no matching depot beyond the board edge,
 // or (for a depot) nothing on its square joining back to it.
+// Water only pours from a pipe end whose pipe is joined (pipe to pipe) to a pipe depot: isolated pipes are dry.
 const dotTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 32;
   const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
@@ -2305,10 +2308,34 @@ function dotCloud(max, size, additive) {
 }
 const WATER_PER = 64, WATER_MAX = 40, SPARK_PER = 22, SPARK_MAX = 90, TILE_TOP = FRAME_H + 0.08;
 const fx = { water: dotCloud(WATER_PER * WATER_MAX, 0.11, false), spark: dotCloud(SPARK_PER * SPARK_MAX, 0.085, false), w: [], s: [], sig: '' };
+// the pipe that has water in it: every pipe run joined, pipe to pipe, back to a pipe depot at the edge of the board.
+// Returns a test for one end of a piece. Pipes cut off from every depot are dry and pour nothing.
+function wetPipes() {
+  const wet = new Set(), todo = [], on = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+  const groupAt = (t, d) => { const p = placed.get(t); return p && groupsOf(p).findIndex(g => g.includes(d)); };
+  const wetten = (t, d) => { const g = groupAt(t, d); if (g == null || g < 0) return; const k = t.userData.coord + '|' + g; if (!wet.has(k)) { wet.add(k); todo.push([t, g]); } };
+  for (const dp of depots.values()) {
+    if (dp.kind !== 'P') continue;
+    const t = grid[dp.row][dp.col], q = placed.get(t);
+    if (q && q.conn[dp.dir] === 'P') wetten(t, dp.dir);
+  }
+  while (todo.length) {
+    const [t, g] = todo.pop(), p = placed.get(t), { row, col } = t.userData;
+    for (const d of groupsOf(p)[g]) {
+      if (p.conn[d] !== 'P') continue;
+      const [dr, dc] = STEP[d], r = row + dr, c = col + dc;
+      if (!on(r, c)) continue;
+      const n = grid[r][c], q = placed.get(n);
+      if (q && q.conn[OPP[d]] === 'P') wetten(n, OPP[d]);
+    }
+  }
+  return (t, d) => wet.has(t.userData.coord + '|' + groupAt(t, d));
+}
 function openEnds() {
-  const out = [], on = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+  const out = [], on = (r, c) => r >= 0 && r < N && c >= 0 && c < N, isWet = wetPipes();
   for (const [t, p] of placed) for (const [d, k] of Object.entries(p.conn)) {
     if (k === '?') continue;                // a double bend that hasn't joined anything yet
+    if (k === 'P' && !isWet(t, d)) continue;   // a pipe cut off from every depot has no water in it
     const { row, col } = t.userData, [dr, dc] = STEP[d], r = row + dr, c = col + dc;
     if (!on(r, c)) continue;                // off the board: a depot, or capped off
     const q = placed.get(grid[r][c]); if (q && q.conn[OPP[d]] === k) continue;
@@ -3488,7 +3515,7 @@ function renderResults() {
       ...(advRules(v.meta.mode) ? [['plant', 'plant', 'plant room']] : []), ...(v.meta.mode === 'mega' ? [['four', 'four', 'four-sided']] : []), ['open', 'open', 'open ends']];
     const cell = (i, k) => { const q = parts[i]; if (!q) return '<td class="na">·</td>'; const n = k === 'open' ? -q[k] : q[k]; return `<td class="${n < 0 ? 'neg' : ''}">${num(n)}</td>`; };
     el.innerHTML = `<h3>Table ${v.meta.id}: final scores</h3><table class="mpt"><thead><tr><th></th>` +
-      rows.map(({ p, g }, i) => `<th class="${p.id === myPid ? 'me' : ''}" scope="col"><span class="pos">${rows[i].pos}</span>${esc(p.name)}${p.id === myPid ? '<small>(you)</small>' : g ? `<small>(${v.removed[p.id] ? 'skipped' : 'left'})</small>` : ''}</th>`).join('') +
+      rows.map(({ p, g }, i) => `<th class="${p.id === myPid ? 'me' : ''}" scope="col"><span class="pos">${rows[i].pos}</span>${esc(p.name)}${p.id === myPid ? '' : g ? `<small>(${v.removed[p.id] ? 'skipped' : 'left'})</small>` : ''}</th>`).join('') +
       '</tr></thead><tbody>' +
       cats.map(([sym, k, label]) => `<tr><th scope="row"><img class="sym" src="${SYM[sym]}" alt="">${label}</th>${rows.map((_, i) => cell(i, k)).join('')}</tr>`).join('') +
       `<tr class="tot"><th scope="row">total</th>${rows.map(({ sc, g }) => `<td>${sc != null ? num(sc) : `<small>${g ? 'no score' : 'still playing'}</small>`}</td>`).join('')}</tr>` +
@@ -3497,7 +3524,7 @@ function renderResults() {
     return;
   }
   el.innerHTML = `<h3>Table ${v.meta.id}: final scores</h3><ol>` + rows.map(({ p, sc, g, pos }) =>
-    `<li class="${p.id === myPid ? 'me' : ''}"><span class="pos">${pos}</span><span>${esc(p.name)}${p.id === myPid ? ' (you)' : ''}${g ? ` <small>(${v.removed[p.id] ? 'skipped' : 'left'})</small>` : ''}</span>
+    `<li class="${p.id === myPid ? 'me' : ''}"><span class="pos">${pos}</span><span>${esc(p.name)}${g ? ` <small>(${v.removed[p.id] ? 'skipped' : 'left'})</small>` : ''}</span>
       <span class="fs">${sc != null ? (sc < 0 ? '–' : '') + Math.abs(sc) : g ? '<small>no score</small>' : '<small>still playing</small>'}</span>
       <span>${has(p) ? `<button class="bd" data-board="${esc(p.id)}">board</button>` : ''}</span></li>`).join('') + '</ol>' + tieNote;
 }

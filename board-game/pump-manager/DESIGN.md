@@ -66,6 +66,10 @@ are turned into credits, and the most credits wins.
   the settings as they are then.
 - Pressing **Done** with something left unused (dice, influence, an unfitted valve, a plug) asks you to check
   first.
+- **Done timer:** once the game sees nothing more you can do (every usable die placed, no influence with an option
+  left to spend it on, and so on), the Done button counts down **10 seconds** and then presses itself. **I'm still
+  thinking** stops the count for the rest of that go. You can press Done yourself at any time. The count waits
+  while a message or the roles cover the game.
 - You can change your mind until you press **Done**: **start over** puts your action back to where it began
   (keeping your pump settings). Once chosen, a role can't be swapped (everyone has started on it).
 
@@ -79,18 +83,25 @@ are turned into credits, and the most credits wins.
 
 **Contract manager options**
 
+Each option can be used **once per go**.
+
 | Influence | Option |
 |---|---|
 | 1 | Renew: a contract lasts 2 more rounds. |
-| 1 | Negotiate: a contract's rate (credits per l/s) goes up 10 %, rounded up to the next 0.1. |
-| 2 | New contract at a random spot on the edge, with random flow, head and rate. |
-| 3 | New contract at a spot you choose, with random flow, head and rate. |
+| 1 | Negotiate: a contract's rate (credits per l/s) goes up 10 %, rounded up to the next 0.1, but never above the top of the range a new contract can have at that point in the game (1.6 × (1 + 0.5 × min(1.5, round ÷ 20)): 1.6 at the start). |
+| 1 | New customer at a random spot: every free spot on the edge has an equal chance (only the corners and the three spaces round a pump are excluded; it can go right next to another customer). |
+| 2 | New customer on the edge you choose (top, right, bottom or left), at a random free spot along it. |
+| 3 | New customer at the spot you choose. |
+
+New customers get a random flow, head and rate. Before a random placement (1 or 2 influence) a warning says it
+**cannot be undone**; start over keeps it.
 
 Everyone's contract actions are applied together in turn order, so they add up: two renews on one customer
 give +4 rounds, two negotiates raise its rate twice. If two players put a new site on the same space (chosen
 or random), just the one site is placed.
 
-New sites must be at least three spaces from any pump. The board holds at most its starting number of
+New sites must be at least three spaces from any pump, and never on one of the four corner squares (this holds for
+every customer, at the start and when one moves). The board holds at most its starting number of
 customers plus one per player; once it is full, no new contracts until one closes. Unused influence is lost.
 
 **Your three pools**
@@ -129,10 +140,10 @@ takes it back (with any dice you used after it).
 | Tech | Cost |
 |---|---|
 | Next pump (one step at a time, no skipping) | see section 7 |
-| Pump manager: sets your speed and Tango motors for you (variable speed pumps only) | 30 credits + 1 patent |
-| BMS panel: sets your valves for you | 25 credits |
+| Pump manager: sets your speed and Tango motors for you (variable speed pumps only) | 15 credits + 1 patent |
+| BMS panel: sets your valves for you | 12.5 credits |
 | Control valve on a join of your pipes (or an end), on any piece: on a tee you choose which side | 5 credits |
-| 2 large pipes: swap two of your small sections for large | 10 credits |
+| 2 large pipes: swap two of your small sections for large | 6 credits, always (no discount) |
 
 Patents are used up when spent.
 
@@ -140,9 +151,10 @@ Patents are used up when spent.
 
 Techs are shown as pictures with their price underneath. Everyone buys at the same time:
 
-- The first buyer of a tech pays the full price; then the price drops 20 % for the next buyer, and so on.
+- The first buyer of a tech pays the full price; then the price drops 10 % for the next buyer, and so on.
 - If several players buy the same tech in the same go, they all pay the lower price: with n buyers, each
-  pays price × 0.8^(n−1), and the price afterwards is price × 0.8^n.
+  pays price × 0.9^(n−1), and the price afterwards is price × 0.9^n.
+- Large pipes are the exception: always 6 credits.
 - **Stock:** the es+ and 4300 pumps are unlimited. The Tango pump, pump manager and BMS panel are limited to
   one fewer than the number of players. Control valves and large pipes share one pool of 4 × players (16 in a
   4-player game), each purchase using one. If more players buy in the same go than there is stock, they all
@@ -214,14 +226,15 @@ peaks at the best efficiency point (BEP).
 
 | | Small end suction | Small end suction + inverter | 4300 VS with inverter | Tango (multi-motor) |
 |---|---|---|---|---|
-| Speed | Fixed 60 Hz | 25–60 Hz | 25–60 Hz | 25–60 Hz, 1 or 2 motors |
+| Speed | Fixed 50 Hz (no inverter) | 25–60 Hz | 25–60 Hz | 25–60 Hz, 1 or 2 motors |
 | Curve at 60 Hz (per motor) | H = 300 − 3.0 Q² | H = 330 − 2.73 Q² | H = 450 − 0.9 Q² | H = 550 − 0.8 Q² |
 | Flow at BEP (60 Hz) | 6 l/s | 6.6 l/s | 14 l/s | 16 l/s per motor |
 | Peak efficiency | 55 % | 58 % | 70 % | 80 % |
-| Damage edge (lowest efficiency line) | 35 % | 38 % | 45 % | 55 % |
-| Cost | start | 15 credits | 60 credits + 2 patents | 120 credits + 3 patents |
+| Damage edge (lowest efficiency line) | 40 % | 43 % | 50 % | 60 % |
+| Cost | start | 10 credits | 42 credits + 2 patents | 84 credits + 3 patents |
 
-Pumps are upgraded in order; you can't skip one.
+Pumps are upgraded in order; you can't skip one. The damage edge sits one efficiency line (5 points) in from where
+it first was, so the red zones on both sides of the curve are wider.
 
 - **Power** = motor losses + flow × head ÷ efficiency.
 - **Damage:** running below the lowest efficiency line (either side of best efficiency) loses damage tokens
@@ -243,11 +256,19 @@ Pumps are upgraded in order; you can't skip one.
 - **The whole game fits on a phone screen without scrolling**, and so does every tab: the board takes whatever
   space is left and shrinks to fit; the pump curve chart does the same inside its tab.
 - **Top (always visible):** one line in the player's colour: name, role and round, with the menu button on the
-  right (no "bonus" there, so it never wraps). Under it credits, energy and damage, each with its +/− for the
+  right (no "bonus" there, so it never wraps). Under it, its own **info bar**, centred: what to do now, any
+  option buttons, and **start over / done** (with the done timer and "i'm still thinking"). Under it credits, energy and damage, each with its +/− for the
   round-end shift, then the **energy top-up bar**.
-- **Middle:** the board, then the action panel (dice, role options, start over, Done).
+- **Middle:** the board, then the pipe dice (shown only for the pipe fitter).
+- **History:** what everyone did (who, what, what they got or paid), newest at the top; older lines run off the
+  bottom. On a phone it is a tab; on a screen 1100 px or wider it is a column down the left, and the game and its
+  panels move over to make room. There is no summary pop-up after each go.
+- **End of round:** a table pops up with, for each player: credits (income from customers, cost of energy,
+  credits spent in the market, sum), energy (bought, used, sum) and damage tokens (repaired, incurred, sum),
+  with a gap between the three groups.
+- **Valves** are drawn last on the board, so they are always in front of pipes, pumps and customers.
 - **Bottom tabs:** pump curve (pump on/off, speed, motors and the chart), valves (sliders), market,
-  contracts, players (with who has finished their go), roles. Tapping the open tab closes it, so none need be open.
+  contracts, players (with who has finished their go), history, roles. Tapping the open tab closes it, so none need be open.
 - **Contracts tab:** the customers you supply come first, with a total row (l/s they need, l/s you deliver and
   what they pay), then the other customers.
 - **Engineer:** the market opens on its own when your engineer go starts (buying a valve or large pipes closes it
@@ -295,6 +316,7 @@ Live on the same site as Pipes & Ladders (**board-game-7x7.netlify.app**), at `/
   players (or type a code). The host starts the game when every seat is taken; leaving before then frees the
   seat, and the host leaving closes the table.
 - **Game picker:** the site opens on "select a game" with two buttons that look like the two games' banners.
+  Each game's start screen has a full-width "← back to game selection" button.
 - Each device checks every 1.5 seconds. When you press Done your action is sent; when everyone's is in, any
   device applies them all and saves the new state. A check on the version number makes sure only the first
   save counts.
@@ -310,4 +332,6 @@ Live on the same site as Pipes & Ladders (**board-game-7x7.netlify.app**), at `/
    intended strength?
 2. End of game: are 1 credit per route square and 10-credit bonuses for longest route and most patents right?
 3. Are 3 credits on the unused role, 15 repair, and 8/10 for the accountant about right?
-4. Large pipes are now an engineer tech (2 for 10 credits): keep them there?
+4. Large pipes are now an engineer tech (2 for 6 credits, no discount): keep them there?
+5. The starter pump is now fixed at 50 Hz, so it delivers less than before. Is it still strong enough to reach
+   the first customers?
