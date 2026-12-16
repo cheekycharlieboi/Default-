@@ -43,35 +43,75 @@ html,body{margin:0;height:100%;background:#1d1c1a;color:#fff;font-family:'Gochi 
 <script>
 'use strict';
 // ---------------- the pump model: the same numbers and formulas as the game ----------------
-// small end suction + inverter (es+)
-const P = { H0: 330, a: 2.73, qbep: 6.6, eta: .58, elow: .43, idle: .3 };
-const R = .35, SMIN = 25 / 60, STATIC = .6;
+// small end suction + inverter (es+) and the 4300 vertical in-line + inverter (43)
+const PUMPS = {
+  es: { name: 'small end suction + inverter (es+)', short: 'es+', H0: 330, a: 2.73, qbep: 6.6, eta: .58, elow: .43, idle: .3 },
+  vs: { name: '4300 vertical in-line + inverter (43)', short: '43', H0: 450, a: .9, qbep: 14, eta: .70, elow: .50, idle: .6 },
+};
+let P = PUMPS.es, EK, QMAX, HMAX, PMAX, ZLOW, ZHIGH, LEVELS;
+const R = .35, RL = .06, SMIN = 25 / 60, STATIC = .6;
 const A = { q: 5, head: 120 }, B = { q: 6, head: 140 };
 const cf = (C, h) => { const st = STATIC * C.head; return h > st ? C.q * Math.sqrt((h - st) / (C.head - st)) : 0; };
+// an open pipe end spills like a site needing 10 l/s at 50 kPa that pays nothing (3 or 4 players)
+const leakF = h => h > 30 ? 10 * Math.sqrt((h - 30) / 20) : 0;
 const pumpH = (q, s) => s * s * P.H0 - P.a * q * q;
 const kwAt = (q, s) => { const H = pumpH(q, s), x = q / (s * P.qbep); return P.idle * s ** 3 + Math.max(0, H) * s * P.qbep / (1000 * P.eta * Math.max(.1, 2 - x)); };
-const EK = Math.sqrt(1 - P.elow / P.eta);
 const bis = (f, hi) => { let lo = 0; for (let i = 0; i < 50; i++) { const q = (lo + hi) / 2; if (q < f(q)) lo = q; else hi = q; } return (lo + hi) / 2; };
-// flow into n small sections in a row that end at customer C, for head h at the inlet
-const br = (h, n, C) => h <= 0 ? 0 : bis(q => cf(C, h - n * R * q * q), Math.sqrt(h / (n * R)));
-const net1 = h => br(h, 5, A);
-const net2 = h => h <= 0 ? 0 : bis(q => { const ht = h - 3 * R * q * q; return br(ht, 2, A) + br(ht, 3, B); }, Math.sqrt(h / (3 * R)));
-const HT = 420, TAB1 = [], TAB2 = [];
-for (let h = 0; h <= HT; h++) { TAB1.push(net1(h)); TAB2.push(net2(h)); }
+// the networks: each section is a node; its flow at an inlet head comes from a table worked out from the far ends back (as in the game)
+const HT = 600;
 const netT = (tab, h) => { if (h <= 0) return 0; if (h >= HT) return tab[HT]; const i = Math.floor(h), f = h - i; return tab[i] + (tab[i + 1] - tab[i]) * f; };
-function duty(tab, hz) {
-  const s = hz / 60;
-  const Q = bis(q => netT(tab, Math.max(0, pumpH(q, s))), s * Math.sqrt(P.H0 / P.a));
-  const H = pumpH(Q, s), x = Q / (s * P.qbep);
-  return { Q, H, x, eta: P.eta * Math.max(0, x * (2 - x)), kW: kwAt(Q, s), hz };
+function tabulate(n) {
+  n.kids.forEach(tabulate);
+  const t = new Float64Array(HT + 1);
+  const S = h => { let q = n.leak ? leakF(h) : 0; for (const k of n.kids) q += netT(k.t, h); if (n.cust) q += cf(n.cust, h); return q; };
+  for (let i = 1; i <= HT; i++) t[i] = bis(q => S(i - n.R * q * q), Math.sqrt(i / n.R));
+  n.t = t;
 }
-const D2 = duty(TAB2, 60), TEE = D2.H - 3 * R * D2.Q * D2.Q, GA = br(TEE, 2, A), GB = br(TEE, 3, B);
-const NEED1 = { Q: 5, H: A.head + 5 * R * 25 }, NEED2 = { Q: 11, H: 3 * R * 121 + 3 * R * 36 + B.head };
+const sec = (R, kids = [], o = {}) => ({ R, kids, ...o });
+const CFG = {
+  one: {}, two: { two: 1 }, large: { two: 1, large: 1 }, v50: { two: 1, large: 1, valve: .5 }, v20: { two: 1, large: 1, valve: .2 }, open: { two: 1, large: 1, open: 1 },
+};
+const NETS = {};
+function net(name) {
+  if (NETS[name]) return NETS[name];
+  const c = CFG[name]; let root, tee = null;
+  if (!c.two) root = sec(R, [sec(R, [sec(R, [sec(R, [sec(R, [], { cust: A, id: 'A' })])])])]);
+  else {
+    const vr = c.valve ? .15 * (1 / (c.valve * c.valve) - 1) : 0, Rt = c.large ? RL : R;
+    const a = sec(R + vr, [sec(R, [], { cust: A, id: 'A' })]);
+    const b5 = sec(R, [], { cust: B, id: 'B' }), b4 = sec(R, c.open ? [b5, sec(R, [], { leak: 1 })] : [b5]);
+    tee = sec(Rt, [a, sec(R, [b4])], { id: 'tee' });
+    root = sec(Rt, [sec(Rt, [tee])]);
+  }
+  tabulate(root);
+  return NETS[name] = { root, tab: root.t, cache: {} };
+}
+// where the pump runs, and what each customer gets
+function solveNet(name, hz) {
+  const N = net(name), key = P.short + '|' + Math.round(hz * 20);
+  if (N.cache[key]) return N.cache[key];
+  const s = hz / 60;
+  const Q = bis(q => netT(N.tab, Math.max(0, pumpH(q, s))), s * Math.sqrt(P.H0 / P.a));
+  const H = pumpH(Q, s), x = Q / (s * P.qbep);
+  const r = { Q, H, x, eta: P.eta * Math.max(0, x * (2 - x)), kW: kwAt(Q, s), hz, A: 0, B: 0, leak: 0, tee: 0 };
+  const walk = (n, h) => { const q = netT(n.t, h), ho = h - n.R * q * q; n.kids.forEach(k => walk(k, ho)); if (n.cust) r[n.id] = cf(n.cust, ho); if (n.leak) r.leak = leakF(ho); if (n.id === 'tee') r.tee = ho; };
+  walk(N.root, H);
+  return N.cache[key] = r;
+}
+const duty = (name, hz) => solveNet(name, hz);
+const NEED1 = { Q: 5, H: A.head + 5 * R * 25 }, NEED2 = { Q: 11, H: 3 * R * 121 + 3 * R * 36 + B.head }, NEED3 = { Q: 11, H: 3 * RL * 121 + 3 * R * 36 + B.head };
+function setPump(k) {
+  P = PUMPS[k]; EK = Math.sqrt(1 - P.elow / P.eta);
+  QMAX = Math.sqrt(P.H0 / P.a) * 1.05; HMAX = P.H0 * 1.12;
+  let m = 0; for (let i = 0; i <= 60; i++) m = Math.max(m, kwAt(i / 60 * Math.sqrt(P.H0 / P.a), 1));
+  PMAX = Math.ceil(m * 1.1);
+  ZLOW = zone(0, 1 - EK); ZHIGH = zone(1 + EK, Math.sqrt(P.H0 / P.a) / P.qbep - 1e-6);
+  LEVELS = []; for (let e = Math.round(P.elow * 100); e < P.eta * 100 - .5; e += 5) LEVELS.push(e);
+}
 
 // ---------------- layout (logical 1280 × 720) ----------------
 const W = 1280, H = 720;
 const L = 612, T = 66, PW = 556, PH = 468, BOT = T + PH;
-const QMAX = Math.sqrt(P.H0 / P.a) * 1.05, HMAX = P.H0 * 1.12, PMAX = 4;
 const sx = q => L + q / QMAX * PW, sy = h => T + PH - h / HMAX * PH, syP = k => T + PH - k / PMAX * PH;
 const C = (q, h) => () => [sx(q), sy(h)];
 const BX = 40, BY = 78, CS = 52;
@@ -80,6 +120,7 @@ const BC = (c, r) => () => [cx(c), cy(r)];
 const PUMP = [-1, 2], CA = [2, -1], CB = [6, 2];
 const PATH_A = [PUMP, [0, 2], [1, 2], [2, 2], [2, 1], [2, 0], CA];
 const PATH_B = [[2, 2], [3, 2], [4, 2], [5, 2], CB];
+const TRUNK = [PUMP, [0, 2], [1, 2], [2, 2]], OPEN_P = [[4, 2], [4, 3], [4, 3.62]];
 
 const r1 = v => (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, '');
 const dutyAnchor = () => { const d = curDuty(); return [sx(d.Q), sy(d.H)]; };
@@ -113,7 +154,7 @@ const STEPS = [
   { say: "So the pump needs to give 5 l/s at 164 kPa. That's the white 'needed' circle. It sits between the red zones, so this job is inside the pump's range.", set: { nd1: [1, .5, .8] },
     notes: [{ t: 'needed: 5 l/s at 164 kPa, inside the safe range', a: C(NEED1.Q, NEED1.H), p: C(8.6, 330), d: 1.5 }] },
   { say: "The blue line is the system curve: how much water your pipes and customer take at each pressure. Below 72 kPa, 60% of what A needs, the building takes nothing. Above that, more pressure pushes more flow.", set: { sys1: [1, .5, 2] },
-    notes: [{ t: 'system curve: what the network takes', a: () => [sx(netT(TAB1, 280)), sy(280)], p: C(9.4, 335), d: 1.5 }, { t: 'nothing flows below 72 kPa', a: C(0, 72), p: C(2.6, 18), d: 6 }] },
+    notes: [{ t: 'system curve: what the network takes', a: () => [sx(netT(net('one').tab, 280)), sy(280)], p: C(9.4, 335), d: 1.5 }, { t: 'nothing flows below 72 kPa', a: C(0, 72), p: C(2.6, 18), d: 6 }] },
   { say: "The pump always runs where its curve crosses the system curve. That red dot is the duty point. At 60 Hz, it's 6.3 l/s at 220 kPa. But customer A only pays for 5, so the extra water is wasted.", set: { duty: [1, 2, .8], water: [1, 2, 1] },
     notes: [{ t: 'duty point: 6.3 l/s at 220 kPa', a: dutyAnchor, p: C(9, 330), d: 3 }, { t: 'a gets 6.3 l/s but only pays for 5', a: BC(...CA), p: () => [262, 338], d: 8 }] },
 
@@ -136,11 +177,46 @@ const STEPS = [
       { t: 'to b: 127 + 38 + 140 = 305 kPa: the index run', a: BC(5, 2), p: () => [262, 426], d: 18, w: 360 }] },
   { say: "So now the pump needs 11 l/s at 305 kPa. That point is here: well beyond even the 60 Hz curve. This duty is outside the pump's range. No speed setting can reach it.", set: { nd2: [1, 1, .8] },
     notes: [{ t: "needed: 11 l/s at 305 kPa. beyond the 60 hz curve: outside the pump's range", a: C(NEED2.Q, NEED2.H), p: C(6.2, 352), d: 2, w: 290 }] },
-  { say: "So what really happens? The new system curve is further right. The pump still runs where its curve crosses the system curve: 7.5 l/s, at 175 kPa.", set: { sys2: [1, 1, 2], duty: [1, 4, .8], water: [1, 4, 1] },
+  { say: "So what really happens? The new system curve is further right. The pump still runs where its curve crosses the system curve: 7.5 l/s, at 175 kPa.", cfg: ['two', 1], set: { sys2: [1, 1, 2], duty: [1, 4, .8], water: [1, 4, 1] },
     notes: [{ t: 'duty point: 7.5 l/s at 175 kPa', a: dutyAnchor, p: C(9.6, 245), d: 5 }] },
-  { say: "That 7.5 l/s gets shared out. After the shared pipes, only 115 kPa reaches the tee. A gets 4.1 of its 5 l/s. B is further away and needs more pressure, so it gets just 3.5 of its 6. Both customers get less than they'd like, and they only pay for what they get.", set: { got: [1, 5, 1], short: [1, 12, 1] },
+  { say: "That 7.5 l/s gets shared out. After the shared pipes, only 115 kPa reaches the tee. A gets 4.1 of its 5 l/s. B is further away and needs more pressure, so it gets just 3.5 of its 6. Both customers get less than they'd like, and they only pay for what they get.", set: { got: [1, 5, 1], teeL: [1, 2, 1], short: [1, 12, 1] },
     notes: [{ t: 'only 115 kPa reaches the tee', a: BC(2, 2), p: () => [262, 338], d: 2 }] },
-  { ch: 'the end', say: "To reach both customers, you'd need to cut the pipe losses, with large pipes on the shared run, or fit a bigger pump. And that's the pump curve.", set: { end: [1, 7, 1] } },
+
+  { ch: 'bigger pipes', say: "So how do we get water to both of them? First, let's upgrade the shared run. We swap its three sections for large pipes. A large section loses only 0.06 times the flow squared. At 11 l/s, that's 7.3 kPa a section, instead of 42.",
+    set: { short: [0, 0, .8], teeL: [0, 0, .8], large: [1, 6, 1.5] },
+    notes: [{ t: 'large pipes: 0.06 × 11² = 7.3 kPa a section', a: BC(1, 2), p: () => [262, 338], d: 9, w: 330 }] },
+  { say: "The head target drops. B's run now needs 22, plus 38, plus 140. That's 200 kPa, still at 11 l/s. The system curve swings to the right, and the duty point slides down the 60 Hz curve, to 8.4 l/s at 137 kPa. A now gets 4.5 l/s, and B gets 3.9. Better, but the needed point is still beyond the pump's range.",
+    cfg: ['large', 9, 2.5], set: { nq2: [0, 0, .8], nh2: [0, 0, .8], nd2: [0, 0, .8], nq3: [1, 1, 1], nh3: [1, 1, 1.5], nd3: [1, 1.5, .8] },
+    notes: [{ t: 'needed: 11 l/s at 22 + 38 + 140 = 200 kPa', a: C(NEED3.Q, NEED3.H), p: C(6.4, 345), d: 2, w: 300 }, { t: 'duty: 8.4 l/s at 137 kPa', a: dutyAnchor, p: C(4.2, 40), d: 13 }] },
+
+  { ch: 'a valve', say: "Now let's fit a valve on the branch to customer A, and close it half way. The valve adds resistance on A's branch, so A gets less: 4.3 l/s. The pressure at the tee rises a little, so B gets a little more: 4.1.",
+    cfg: ['v50', 7, 2], set: { valve: [1, 2, 1], teeL: [1, 7, 1] },
+    notes: [{ t: 'valve half closed: a gets less, b a little more', a: () => [cx(2), (cy(2) + cy(1)) / 2], p: () => [262, 338], d: 8, w: 300 }] },
+  { say: "Close it further, to 20% open. A drops to 3.4 l/s, and B rises to 4.7. The valve doesn't make any more water. It only shares out the pump's water differently, and the total actually falls a little, from 8.4 to 8.1 l/s.",
+    cfg: ['v20', 1, 2],
+    notes: [{ t: 'a valve shares the water out. it never adds any', a: dutyAnchor, p: C(4.2, 40), d: 9, w: 320 }] },
+
+  { ch: 'a bigger pump', say: "Let's take the valve out again, and upgrade the pump, to the 4300 vertical in-line pump with an inverter.",
+    cfg: ['large', .5, 1.5], pump: ['vs', 3, 2.5], set: { valve: [0, .5, 1], teeL: [0, 0, .8] } },
+  { say: "The chart rescales. This pump gives 450 kPa with no flow, and it can push over 20 l/s. Our needed point, 11 l/s at 200 kPa, is now well inside its range. At 60 Hz, it's too much: 14.6 l/s at 257 kPa. A would get 7.5 l/s, more than 130% of its contract, so it's overloaded, and only pays half.",
+    notes: [{ t: 'no flow: 450 kPa', a: C(0, 450), p: C(6, 480), d: 2 }, { t: 'needed point: inside the range', a: C(NEED3.Q, NEED3.H), p: C(4.5, 60), d: 6 }, { t: '60 hz: 14.6 l/s at 257 kPa. too much', a: dutyAnchor, p: C(19, 330), d: 11, w: 230 }, { t: 'a overloaded: over 130%, pays half', a: BC(...CA), p: () => [262, 338], d: 19 }] },
+  { say: "So we turn it down. At 50 Hz, the pump curve passes very close to the needed point. But A is nearer the pump, so it takes a little extra: 6 l/s. And B gets 5.6, just short of its 6.",
+    set: { hz: [50, 1, 4] },
+    notes: [{ t: 'a is nearer: it takes extra', a: BC(...CA), p: () => [262, 338], d: 8 }] },
+  { say: "Nudge it up to 52.5 Hz, and B gets its full 6 l/s, with A on 6.4. A only pays for its 5, but both customers are now fully supplied.",
+    set: { hz: [52.5, 1, 2.5] },
+    notes: [{ t: '52.5 hz: both fully supplied', a: dutyAnchor, p: C(19, 330), d: 4 }] },
+  { ch: 'efficiency', say: "Now look at the efficiency. The small pump was working at 54%, close to its red edge. The 4300's best efficiency is 70%, and this duty sits right on its best line. So more of every kW you pay for goes into moving the water.",
+    set: { effc: [1, 3, 1] },
+    notes: [{ t: 'right on the best line: 70%', a: dutyAnchor, p: C(4.5, 60), d: 9 }] },
+
+  { ch: 'an open end', say: "Finally, someone adds a branch near B, and leaves its end open. In a 3 or 4 player game, an open pipe end spills like a site that wants 10 l/s at 50 kPa, and pays nothing.",
+    set: { effc: [0, 0, .8], openb: [1, 3, 2] },
+    notes: [{ t: 'an open end: spills like a site wanting 10 l/s at 50 kPa', a: () => centre(OPEN_P[2]), p: () => [262, 400], d: 6, w: 300 }] },
+  { say: "The open end needs so little pressure that the water takes the easy way out. The system curve swings far to the right, and the duty point slides to 14 l/s at 169 kPa. But 9.1 l/s of that pours out of the open end. A drops to 4.9 l/s, and B gets nothing at all.",
+    cfg: ['open', 3, 2.5], set: { spill: [1, 3, 1.5] },
+    notes: [{ t: 'duty: 14 l/s at 169 kPa', a: dutyAnchor, p: C(19, 330), d: 7 }, { t: 'b gets nothing', a: BC(...CB), p: () => [262, 338], d: 15 }] },
+  { ch: 'the end', say: "The pump works just as hard, but most of its water is wasted, and B pays nothing. So plug your open ends, or close a valve in front of them. And that's the pump curve.", set: { end: [1, 9, 1] } },
 ];
 
 // ---------------- timing ----------------
@@ -156,7 +232,7 @@ const starts = []; let TOTAL = 0;
 STEPS.forEach(st => { starts.push(TOTAL); TOTAL += st.dur; });
 const stepAt = t => { let i = 0; while (i + 1 < STEPS.length && starts[i + 1] <= t) i++; return i; };
 
-const KEYS = ['title', 'axes', 'board', 'curve', 'grey', 'eff', 'red', 'power', 'custA', 'pipeA', 'nq1', 'lossA', 'nh1', 'nd1', 'sys1', 'duty', 'water', 'pw', 'cmp', 'custB', 'pipeB', 'nq2', 'lossB', 'nh2', 'nd2', 'sys2', 'got', 'short', 'end'];
+const KEYS = ['nq3', 'nh3', 'nd3', 'large', 'valve', 'effc', 'openb', 'spill', 'teeL', 'title', 'axes', 'board', 'curve', 'grey', 'eff', 'red', 'power', 'custA', 'pipeA', 'nq1', 'lossA', 'nh1', 'nd1', 'sys1', 'duty', 'water', 'pw', 'cmp', 'custB', 'pipeB', 'nq2', 'lossB', 'nh2', 'nd2', 'sys2', 'got', 'short', 'end'];
 const ease = p => p < 0 ? 0 : p > 1 ? 1 : p * p * (3 - 2 * p);
 function stateAt(t) {
   const s = { hz: 60 }; KEYS.forEach(k => s[k] = 0);
@@ -170,7 +246,24 @@ function stateAt(t) {
   return s;
 }
 let ST = stateAt(0);
-const curDuty = () => duty(ST.sys2 > 0 ? TAB2 : TAB1, ST.hz);
+// which network (cfg) and pump each moment uses: set by a step, with an optional [name, delay, tween]
+function scene(t) {
+  let cfg = 'one', prev = 'one', cs = 0, ctw = .01, pump = 'es', ppump = 'es', ps = 0, ptw = .01;
+  for (let i = 0; i < STEPS.length && starts[i] <= t; i++) {
+    const st = STEPS[i];
+    if (st.cfg) { const [n, d = 0, tw = .01] = [].concat(st.cfg); prev = cfg; cfg = n; cs = starts[i] + d; ctw = tw; }
+    if (st.pump) { const [n, d = 0, tw = 2] = [].concat(st.pump); ppump = pump; pump = n; ps = starts[i] + d; ptw = tw; }
+  }
+  const blend = ease((t - cs) / ctw), pp = Math.max(0, Math.min(1, (t - ps) / ptw));
+  return { cfg, prev, blend, pump: pp < .5 ? ppump : pump, fade: pump === ppump ? 1 : Math.abs(1 - 2 * pp) };
+}
+let SC = { cfg: 'one', prev: 'one', blend: 1, pump: 'es', fade: 1 };
+// the duty point, sliding from the old network to the new one
+function curDuty() {
+  const a = duty(SC.prev, ST.hz), b = duty(SC.cfg, ST.hz), f = SC.blend;
+  if (f >= 1) return b; if (f <= 0) return a;
+  const o = {}; for (const k in b) o[k] = a[k] + (b[k] - a[k]) * f; return o;
+}
 
 // ---------------- drawing ----------------
 const cv = document.getElementById('cv'), g = cv.getContext('2d');
@@ -186,7 +279,7 @@ function zone(x1, x2) {
   for (let i = 0; i <= N; i++) pts.push(ptAt(x1, SMIN + (1 - SMIN) * i / N));
   return pts;
 }
-const ZLOW = zone(0, 1 - EK), ZHIGH = zone(1 + EK, Math.sqrt(P.H0 / P.a) / P.qbep - 1e-6);
+setPump('es');
 function effLine(x, label, edge, dash) {
   g.strokeStyle = edge ? '#d9342b' : 'rgba(47,143,78,.85)'; g.lineWidth = edge ? 2.5 : 1.5; g.setLineDash(dash || []); g.beginPath();
   let last = null;
@@ -228,12 +321,12 @@ function drawChart(s, now) {
   g.beginPath(); g.rect(L, T, PW, PH); g.clip();
   if (s.red > 0) { g.globalAlpha = s.red; poly(ZLOW, 'rgba(217,52,43,.16)'); poly(ZHIGH, 'rgba(217,52,43,.16)'); }
   if (s.eff > 0 || s.red > 0) {
-    [43, 48, 53].forEach(e => {
-      const k = Math.sqrt(1 - e / 100 / P.eta), edge = e === 43;
+    LEVELS.forEach((e, li) => {
+      const k = Math.sqrt(1 - e / 100 / P.eta), edge = li === 0;
       g.globalAlpha = edge ? Math.max(s.red, s.eff * .0) : s.eff;
       if (g.globalAlpha > 0) { effLine(1 - k, e + '%', edge); effLine(1 + k, e + '%', edge); }
     });
-    g.globalAlpha = s.eff; if (s.eff > 0) effLine(1, 'best 58%', false, [3, 4]);
+    g.globalAlpha = s.eff; if (s.eff > 0) effLine(1, 'best ' + Math.round(P.eta * 100) + '%', false, [3, 4]);
   }
   if (s.grey > 0) { g.globalAlpha = s.grey; [30, 40, 50, 60].forEach(hz => pumpCurve(hz, 'rgba(42,40,38,.32)', 1.2, Math.abs(hz - s.hz) > 3 ? hz + ' hz' : '')); }
   if (s.curve > 0) {
@@ -242,7 +335,7 @@ function drawChart(s, now) {
     g.strokeStyle = INK; g.lineWidth = 3.5; g.beginPath();
     for (let i = 0; i <= 80; i++) { const q = i / 80 * cut; i ? g.lineTo(sx(q), sy(pumpH(q, s0))) : g.moveTo(sx(q), sy(pumpH(q, s0))); }
     g.stroke();
-    g.fillStyle = INK; g.font = FONT(18); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(Math.round(s.hz) + ' hz', sx(0) + 5, sy(s0 * s0 * P.H0) - 6);
+    g.fillStyle = INK; g.font = FONT(18); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(Math.round(s.hz * 2) / 2 + ' hz', sx(0) + 5, sy(s0 * s0 * P.H0) - 6);
   }
   if (s.power > 0) {
     g.globalAlpha = s.power; const s0 = s.hz / 60, qe = s0 * Math.sqrt(P.H0 / P.a);
@@ -250,10 +343,14 @@ function drawChart(s, now) {
     for (let i = 0; i <= 60; i++) { const q = i / 60 * qe; i ? g.lineTo(sx(q), syP(kwAt(q, s0))) : g.moveTo(sx(q), syP(kwAt(q, s0))); }
     g.stroke(); g.setLineDash([]);
   }
-  if (s.sys1 > 0) { g.globalAlpha = s.sys1; sysCurve(TAB1, '#2f6fd0'); }
-  if (s.sys2 > 0) { g.globalAlpha = s.sys2; sysCurve(TAB2, '#2f6fd0'); }
+  if (s.sys1 > 0) { g.globalAlpha = s.sys1; sysCurve(net('one').tab, '#2f6fd0'); }
+  if (s.sys2 > 0) {
+    if (SC.prev !== 'one' && SC.blend < 1) { g.globalAlpha = s.sys2 * (1 - SC.blend); sysCurve(net(SC.prev).tab, '#2f6fd0'); }
+    if (SC.cfg !== 'one') { g.globalAlpha = s.sys2 * (SC.prev === 'one' ? 1 : SC.blend); sysCurve(net(SC.cfg).tab, '#2f6fd0'); }
+  }
   needPt(NEED1, s.nq1, s.nh1, s.nd1, 'needed');
   needPt(NEED2, s.nq2, s.nh2, s.nd2, 'needed');
+  needPt(NEED3, s.nq3, s.nh3, s.nd3, 'needed');
   const d = curDuty();
   if (s.short > 0) {
     g.globalAlpha = s.short; g.strokeStyle = '#c41a26'; g.lineWidth = 2.5; g.setLineDash([6, 5]);
@@ -275,21 +372,21 @@ function drawChart(s, now) {
   g.save(); g.globalAlpha = s.axes;
   g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(L, T, PW, PH);
   g.fillStyle = INK; g.font = FONT(17); g.textAlign = 'center'; g.textBaseline = 'top';
-  for (let q = 0; q <= QMAX; q += 2) g.fillText(q, sx(q), BOT + 5);
+  for (let q = 0; q <= QMAX; q += QMAX > 15 ? 5 : 2) g.fillText(q, sx(q), BOT + 5);
   g.font = FONT(21); g.fillText('flow l/s', L + PW / 2, BOT + 24);
   g.font = FONT(17); g.textAlign = 'right'; g.textBaseline = 'middle';
-  for (let h = 0; h <= HMAX; h += 50) g.fillText(h, L - 6, sy(h));
+  for (let h = 0; h <= HMAX; h += HMAX > 400 ? 100 : 50) g.fillText(h, L - 6, sy(h));
   g.save(); g.translate(L - 46, T + PH / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.font = FONT(21); g.fillText('head kPa', 0, 0); g.restore();
   if (s.power > 0) {
     g.globalAlpha = s.axes * s.power; g.fillStyle = '#b8860b'; g.textAlign = 'left'; g.font = FONT(17);
-    for (let k = 0; k <= PMAX; k++) g.fillText(k, L + PW + 6, syP(k));
+    for (let k = 0; k <= PMAX; k += PMAX > 5 ? 2 : 1) g.fillText(k, L + PW + 6, syP(k));
     g.save(); g.translate(L + PW + 36, T + PH / 2); g.rotate(Math.PI / 2); g.textAlign = 'center'; g.font = FONT(21); g.fillText('power kW', 0, 0); g.restore();
   }
   g.restore();
   // the comparison card
   if (s.cmp > 0) {
     g.save(); g.globalAlpha = s.cmp;
-    const d60 = duty(TAB1, 60), d50 = duty(TAB1, 50), x = sx(6.25), y = sy(366), w = sx(11.35) - x, h = 128;
+    const d60 = duty('one', 60), d50 = duty('one', 50), x = L + PW * .54, y = T + 8, w = PW * .44, h = 128;
     card(x, y, w, h, '#fffdf7');
     g.fillStyle = INK; g.font = FONT(19); g.textAlign = 'left'; g.textBaseline = 'top';
     g.fillText(`60 hz: ${r1(d60.Q)} l/s · ${r1(d60.kW)} kW`, x + 14, y + 10);
@@ -298,6 +395,18 @@ function drawChart(s, now) {
     g.fillText(`${Math.round((1 - d50.kW / d60.kW) * 100)}% less energy,`, x + 14, y + 70); g.fillText('same income', x + 14, y + 96);
     g.restore();
   }
+}
+function effCard(s) {
+  if (s.effc <= 0) return;
+  g.save(); g.globalAlpha = s.effc * SC.fade;
+  const x = L + PW * .5, y = T + 8, w = PW * .48, h = 128;
+  card(x, y, w, h, '#fffdf7');
+  g.fillStyle = INK; g.font = FONT(19); g.textAlign = 'left'; g.textBaseline = 'top';
+  g.fillText('es+: 8.4 l/s at 54% efficiency', x + 14, y + 10);
+  g.fillText('43: 12.4 l/s at 70% efficiency', x + 14, y + 38);
+  g.fillStyle = '#2f8f4e'; g.font = FONT(22);
+  g.fillText('more of each kW', x + 14, y + 70); g.fillText('goes into the water', x + 14, y + 96);
+  g.restore();
 }
 function card(x, y, w, h, fill) {
   g.fillStyle = fill; g.strokeStyle = INK; g.lineWidth = 2;
@@ -359,6 +468,24 @@ function drawBoard(s, now) {
     strokePath(PATH_A, 1, '#5aa0e6', 7); strokePath(PATH_A, 1, '#e8f3ff', 3, [6, 12], -now * 40);
     if (s.pipeB > .99) { strokePath(PATH_B, 1, '#5aa0e6', 7); strokePath(PATH_B, 1, '#e8f3ff', 3, [6, 12], -now * 40); }
   }
+  // the open branch near b
+  if (s.openb > 0) {
+    g.globalAlpha = s.board * Math.min(1, s.openb * 3); strokePath(OPEN_P, s.openb, '#5d5850', 13); strokePath(OPEN_P, s.openb, '#cfc8ba', 7);
+    const [ex, ey] = centre(OPEN_P[OPEN_P.length - 1]);
+    g.globalAlpha = s.board * s.openb; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.ellipse(ex, ey, 7, 3, 0, 0, 7); g.stroke();
+  }
+  if (s.large > 0) {
+    g.globalAlpha = s.board * s.large; strokePath(TRUNK, 1, '#3c3a36', 21); strokePath(TRUNK, 1, '#cfc8ba', 13);
+    if (water > 0) { g.globalAlpha = s.board * s.large * water; strokePath(TRUNK, 1, '#5aa0e6', 13); strokePath(TRUNK, 1, '#e8f3ff', 4, [6, 12], -now * 40); }
+  }
+  const spill = SC.cfg === 'open' ? s.spill : 0;
+  if (spill > 0 && water > 0) {
+    g.globalAlpha = s.board * water * spill; strokePath(OPEN_P, 1, '#5aa0e6', 7); strokePath(OPEN_P, 1, '#e8f3ff', 3, [6, 12], -now * 40);
+    const [ex, ey] = centre(OPEN_P[OPEN_P.length - 1]);
+    g.fillStyle = 'rgba(90,160,230,.55)'; g.beginPath(); g.ellipse(ex, ey + 14, 30 + 4 * Math.sin(now * 3), 11, 0, 0, 7); g.fill();
+    for (let k = 0; k < 3; k++) { const ph = (now * 1.6 + k / 3) % 1; g.beginPath(); g.arc(ex + (k - 1) * 8, ey + 2 + ph * 14, 3, 0, 7); g.fill(); }
+    pill(`spilling ${r1(curDuty().leak)} l/s`, ex, ey + 40, '#2f6fd0', 16);
+  }
   // section joins
   g.globalAlpha = s.board;
   const joins = (cells, a) => { if (a <= 0) return; g.globalAlpha = s.board * a; g.fillStyle = INK; cells.forEach(([c, r]) => { g.beginPath(); g.arc(cx(c), cy(r), 3, 0, 7); g.fill(); }); };
@@ -368,27 +495,37 @@ function drawBoard(s, now) {
   g.globalAlpha = s.board;
   const [px, py] = centre(PUMP);
   g.fillStyle = '#2a9d8f'; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.arc(px, py, 21, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = '#fff'; g.font = FONT(17); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('es+', px, py + 1);
+  g.fillStyle = '#fff'; g.font = FONT(17); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(PUMPS[SC.pump].short, px, py + 1);
   // customers
+  const live = curDuty(), gotCol = (v, want) => v > 1.3 * want ? '#c98a0b' : v >= .95 * want ? '#2f8f4e' : '#c41a26';
   if (s.custA > 0) {
     g.globalAlpha = s.board * s.custA * (1 - s.got);
     house(CA, 'a', '5 l/s @ 120 kPa', cx(3) - 6, cy(-1), 'left');
-    if (s.got > 0) { g.globalAlpha = s.board * s.got; house(CA, 'a', '', 0, 0, 'left'); g.fillStyle = '#c41a26'; g.font = FONT(17); g.textAlign = 'left'; g.fillText(`gets ${r1(GA)} of 5 l/s`, cx(3) - 6, cy(-1)); }
+    if (s.got > 0) { g.globalAlpha = s.board * s.got; house(CA, 'a', '', 0, 0, 'left'); g.fillStyle = gotCol(live.A, 5); g.font = FONT(17); g.textAlign = 'left'; g.fillText(`gets ${r1(live.A)} of 5 l/s`, cx(3) - 6, cy(-1)); }
   }
   if (s.custB > 0) {
     g.globalAlpha = s.board * s.custB * (1 - s.got);
     house(CB, 'b', '6 l/s @ 140 kPa', cx(6) + 22, cy(1) - 4, 'right');
-    if (s.got > 0) { g.globalAlpha = s.board * s.got; house(CB, 'b', '', 0, 0, 'left'); g.fillStyle = '#c41a26'; g.font = FONT(17); g.textAlign = 'right'; g.fillText(`gets ${r1(GB)} of 6 l/s`, cx(6) + 22, cy(1) - 4); }
+    if (s.got > 0) { g.globalAlpha = s.board * s.got; house(CB, 'b', '', 0, 0, 'left'); g.fillStyle = gotCol(live.B, 6); g.font = FONT(17); g.textAlign = 'right'; g.fillText(`gets ${r1(live.B)} of 6 l/s`, cx(6) + 22, cy(1) - 4); }
+  }
+  // the valve on a's branch
+  if (s.valve > 0) {
+    g.globalAlpha = s.board * s.valve;
+    const vx = cx(2), vy = (cy(2) + cy(1)) / 2, open = CFG[SC.cfg].valve || 1;
+    g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = 2.5;
+    g.beginPath(); g.moveTo(vx - 13, vy - 9); g.lineTo(vx + 13, vy + 9); g.lineTo(vx + 13, vy - 9); g.lineTo(vx - 13, vy + 9); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#c41a26'; g.beginPath(); g.arc(vx, vy, 4, 0, 7); g.fill();
+    pill(`valve ${Math.round(open * 100)}% open`, vx + 74, vy, INK, 16);
   }
   // section losses
   const lossAt = (cells, txt, a, dx, dy) => { if (a <= 0) return; g.globalAlpha = s.board * a; cells.forEach(([c, r]) => pill(txt, cx(c) + dx, cy(r) + dy, '#c41a26')); };
   lossAt([[0, 2], [1, 2], [2, 2]], '−8.8', s.lossA, 0, -22); lossAt([[2, 1], [2, 0]], '−8.8', s.lossA, -32, 0);
-  lossAt([[0, 2], [1, 2], [2, 2]], '−42', s.lossB, 0, -22); lossAt([[2, 1], [2, 0]], '−8.8', s.lossB, -32, 0); lossAt([[3, 2], [4, 2], [5, 2]], '−12.6', s.lossB, 0, 22);
-  if (s.got > 0) { g.globalAlpha = s.board * s.got; pill(`${Math.round(TEE)} kPa at the tee`, cx(3) + 10, cy(3) + 2, '#2f6fd0', 16); }
+  lossAt([[0, 2], [1, 2], [2, 2]], '−42', s.lossB * (1 - s.large), 0, -22); lossAt([[0, 2], [1, 2], [2, 2]], '−7.3', s.lossB * s.large, 0, -22); lossAt([[2, 1], [2, 0]], '−8.8', s.lossB, -32, 0); lossAt([[3, 2], [4, 2], [5, 2]], '−12.6', s.lossB, 0, 22);
+  if (s.got > 0 && s.teeL > 0) { g.globalAlpha = s.board * s.got * s.teeL; pill(`${Math.round(live.tee)} kPa at the tee`, cx(3) + 10, cy(3) + 2, '#2f6fd0', 16); }
   g.restore();
 }
 function drawReadout(s) {
-  const a = Math.max(s.duty, s.cmp * 0);
+  const a = s.duty * SC.fade;
   if (a <= 0) return;
   const d = curDuty();
   g.save(); g.globalAlpha = a;
@@ -396,7 +533,8 @@ function drawReadout(s) {
   g.fillStyle = INK; g.font = FONT(19); g.textAlign = 'left'; g.textBaseline = 'top';
   g.fillText(`speed ${Math.round(s.hz * 2) / 2} hz`, BX + 14, 486);
   g.fillStyle = '#c41a26'; g.fillText(`● duty ${r1(d.Q)} l/s at ${Math.round(d.H)} kPa`, BX + 14, 512);
-  g.fillStyle = INK; g.fillText(`efficiency ${Math.round(d.eta * 100)}% · safe zone`, BX + 14, 538);
+  const z = d.x < 1 - EK ? 'too little flow' : d.x > 1 + EK ? 'too much flow' : 'safe zone';
+  g.fillStyle = INK; g.fillText(`efficiency ${Math.round(d.eta * 100)}% · ${z}`, BX + 14, 538);
   g.fillStyle = '#b8860b'; g.fillText(`power ${r1(d.kW)} kW = ${r1(d.kW)} energy cubes a shift`, BX + 14, 562);
   g.restore();
 }
@@ -437,16 +575,18 @@ function drawSubs(i, lt) {
 }
 function render(now) {
   const t = clock, i = stepAt(t), lt = t - starts[i];
-  ST = stateAt(t);
+  ST = stateAt(t); SC = scene(t); if (PUMPS[SC.pump] !== P) setPump(SC.pump);
   g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
   g.fillStyle = '#f5f1e8'; g.fillRect(0, 0, W, H);
   // chapter heading
   const ch = (() => { let c = ''; for (let j = 0; j <= i; j++) if (STEPS[j].ch) c = STEPS[j].ch; return c; })();
   g.fillStyle = INK; g.font = FONT(26); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   if (ST.title < .5) g.fillText('the pump curve · ' + ch, 40, 40);
-  g.fillStyle = '#6e6860'; g.font = FONT(18); g.textAlign = 'right'; g.fillText('small end suction + inverter (es+)', W - 40, 38);
+  g.fillStyle = '#6e6860'; g.font = FONT(18); g.textAlign = 'right'; g.fillText(PUMPS[SC.pump].name, W - 40, 38);
   drawBoard(ST, now);
   drawChart(ST, now);
+  effCard(ST);
+  if (SC.fade < 1) { g.fillStyle = `rgba(245,241,232,${1 - SC.fade})`; g.fillRect(L - 70, T - 12, PW + 120, PH + 74); }
   drawReadout(ST);
   (STEPS[i].notes || []).forEach(n => { const a = ease((lt - n.d) / .5); if (a > 0) note(n, a); });
   if (ST.title > 0) {
@@ -546,7 +686,7 @@ window.addEventListener('resize', fit); document.addEventListener('fullscreencha
 document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); $('play').click(); } });
 // a quick way to look at any moment: ?t=seconds
 const qt = new URLSearchParams(location.search).get('t'); if (qt) clock = Math.min(TOTAL - .01, +qt);
-window.__video = { STEPS, starts, get TOTAL() { return TOTAL; }, seek: t => { clock = t; }, D2, TEE, GA, GB, NEED1, NEED2, duty, TAB1, TAB2 };
+window.__video = { STEPS, starts, get TOTAL() { return TOTAL; }, seek: t => { clock = t; }, NEED1, NEED2, NEED3, solve: (pump, cfg, hz) => { const o = P; P = PUMPS[pump]; const r = Object.assign({}, solveNet(cfg, hz)); P = o; return r; } };
 fit();
 (document.fonts ? document.fonts.load("20px 'Gochi Hand'") : Promise.resolve()).then(() => requestAnimationFrame(tick), () => requestAnimationFrame(tick));
 </script>
